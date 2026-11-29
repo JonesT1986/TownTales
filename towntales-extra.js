@@ -7,7 +7,9 @@
    6. Honour Pages: order form (photos + story → Stripe), offer after a family adds someone, admin review queue
    9. Train start: lands on the signed-in visitor's home town, else the stop matching their location
    8. Whole-book upload (/share-a-book): many page photos at once → private book-pages bucket; admin "Book uploads" queue
+   10. "Part of the RM of …" link under the town name
    7. Homepage "Recently remembered" carousel (Honour Pages first, then the newest names, max 3 per town)
+   11. RM pages: "Add history" (saved once per chosen town, approved once) and "Know of a map?" suggestions
    Nothing here can break the main app: every step is wrapped, and the app never depends on it. */
 (function () {
   "use strict";
@@ -106,14 +108,18 @@
       if (!v("name")) return (err.textContent = "Please enter your name.");
       if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address.");
       btn.disabled = true; btn.textContent = "Sending…";
-      fetch(SB + "/rest/v1/book_interest", { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }),
-        body: JSON.stringify({ town: f.getAttribute("data-town"), name: v("name").slice(0, 120), email: v("email").slice(0, 200).toLowerCase(), format: v("format"), copies: parseInt(v("copies"), 10) || 1, updates_ok: f.elements.updates.type === "hidden" ? true : !!f.elements.updates.checked }) })
+      // Nov 27 2026: RM pages use the same form with data-rm; those go to rm_book_interest.
+      var rmSlug = f.getAttribute("data-rm");
+      var row = { name: v("name").slice(0, 120), email: v("email").slice(0, 200).toLowerCase(), format: v("format"), copies: parseInt(v("copies"), 10) || 1, updates_ok: f.elements.updates.type === "hidden" ? true : !!f.elements.updates.checked };
+      if (rmSlug) row.rm = rmSlug; else row.town = f.getAttribute("data-town");
+      fetch(SB + "/rest/v1/" + (rmSlug ? "rm_book_interest" : "book_interest"), { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }),
+        body: JSON.stringify(row) })
         .then(function (r) {
           if (!r.ok) throw new Error("save");
           f.hidden = true;
           var share = f.getAttribute("data-share");
           $("#bk-done").innerHTML = f.getAttribute("data-waitlist")
-            ? '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you at <b>' + esc(v("email")) + '</b> when this town\'s book is ready, with a link to look through it first.</p>' +
+            ? '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you at <b>' + esc(v("email")) + '</b> when ' + (rmSlug ? "the RM\'s" : "this town\'s") + ' book is ready, with a link to look through it first.</p>' +
               (share ? '<p>Know someone from here? The more people ask, the sooner the book gets built.</p><div class="btns"><a class="btn sm" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(location.href.split("#")[0]) + '" rel="noopener" target="_blank">Share on Facebook</a><a class="btn sm alt" href="mailto:?subject=' + encodeURIComponent("A history book about " + (document.title.split(",")[0] || "our town")) + "&body=" + share + '">Email a friend</a></div>' : "") + "</div>"
             : '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you the price and let you know when your copy is ready to order.</p></div>';
         })
@@ -143,6 +149,67 @@
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) { rows && rows.length ? ready() : ask(); })
       .catch(function () { ask(); });
+  }
+
+  /* ---------- 11: RM page forms (Nov 28 2026) ---------- */
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function (_, i) { b[i] = Math.floor(Math.random() * 256); });
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  function yearOf(s) { var m = String(s || "").match(/\b(1[89]\d\d|20\d\d)\b/); return m ? parseInt(m[1], 10) : null; }
+  function wireRmHist(f) {
+    var det = f.closest("details");
+    if (det && location.hash === "#add-history") det.open = true;
+    window.addEventListener("hashchange", function () { if (det && location.hash === "#add-history") det.open = true; });
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = $("#rh-err"), btn = f.querySelector('button[type="submit"]');
+      var v = function (n) { return String(f.elements[n].value || "").trim(); };
+      err.textContent = "";
+      if (v("website")) return;
+      var towns = $$('input[name="town"]:checked', f).map(function (c) { return c.value; });
+      if (!towns.length) return (err.textContent = "Please tick at least one town it belongs to.");
+      if (!v("title")) return (err.textContent = "Please give it a short name.");
+      if (v("body").length < 30) return (err.textContent = "Tell us a little more of the story.");
+      if (v("email") && !okEmail(v("email"))) return (err.textContent = "That email doesn't look right. You can leave it blank.");
+      if (!f.elements.rights.checked) return (err.textContent = "Please tick the box to confirm it's OK to share.");
+      var gid = uuid(), when = v("when");
+      var rows = towns.map(function (t) {
+        return { town: t, kind: "story", title: v("title").slice(0, 200), body: v("body").slice(0, 8000), year: yearOf(when), date_label: when || null,
+          source: v("source") || null, contributor: v("name") || null, contact_email: v("email") ? v("email").toLowerCase() : null, scope: "rm", group_id: gid };
+      });
+      btn.disabled = true; btn.textContent = "Saving…";
+      fetch(SB + "/rest/v1/items", { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }), body: JSON.stringify(rows) })
+        .then(function (r) {
+          if (!r.ok) throw new Error("save");
+          f.hidden = true;
+          $("#rh-done").innerHTML = '<div class="rm-ok"><h3>Got it. Thank you' + (v("name") ? ", " + esc(v("name")) : "") + '.</h3><p>We take a quick look first. Once it\'s approved it appears on this page and in ' + (towns.length === 1 ? "that town's archive" : "each of those " + towns.length + " towns' archives") + ", and their timelines update.</p></div>";
+        })
+        .catch(function () { err.textContent = "Couldn't save that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Add this history"; });
+    });
+  }
+  function wireMapForm(f) {
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = $("#mp-err"), btn = f.querySelector('button[type="submit"]');
+      var v = function (n) { return String(f.elements[n].value || "").trim(); };
+      err.textContent = "";
+      if (v("website")) return;
+      if (!v("title")) return (err.textContent = "Please tell us what the map is.");
+      var link = v("link").replace(/\s+/g, "");
+      if (link && !/^https?:\/\//i.test(link)) link = "https://" + link.replace(/^\/+/, "");
+      if (link && !/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(link)) return (err.textContent = "That link doesn't look right. Copy it from the address bar and paste it again.");
+      if (v("email") && !okEmail(v("email"))) return (err.textContent = "That email doesn't look right. You can leave it blank.");
+      btn.disabled = true; btn.textContent = "Sending…";
+      var row = { rm: f.getAttribute("data-rm"), title: v("title").slice(0, 200), year_label: v("year").slice(0, 40) || null, link: link.slice(0, 500) || null,
+        note: v("note").slice(0, 2000) || null, name: v("name").slice(0, 120) || null, email: v("email") ? v("email").slice(0, 200).toLowerCase() : null };
+      fetch(SB + "/rest/v1/rm_map_suggestions", { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }), body: JSON.stringify(row) })
+        .then(function (r) { if (!r.ok) throw new Error("save"); f.hidden = true; $("#mp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We\'ll look for it and add it to this page.</p></div>'; })
+        .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send"; });
+    });
   }
 
   /* ---------- copy-to-clipboard (contact page email) ---------- */
@@ -230,6 +297,25 @@
     qi.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(draw, 300); }); if (ci) ci.addEventListener("change", draw);
     $(".tt-rm-search", sec).addEventListener("submit", function (e) { e.preventDefault(); clearTimeout(timer); draw(); });
     draw();
+  }
+
+  /* ---------- 10: "Part of the RM of …" under the town's name (Nov 27 2026; hidden until the town is linked) ---------- */
+  var rmCache = {};
+  function rmTitle(r) {
+    if (r.full_name) return r.full_name;
+    var kl = r.kind_label || "Rural Municipality";
+    return /^rural municipality$/i.test(kl) ? "RM of " + r.name + (r.number ? " No. " + r.number : "") : kl + " of " + r.name;
+  }
+  function rmLink(t) {
+    var view = $("#view"); if (!view || $("#tt-rmlink", view)) return;
+    rmCache[t.slug] = rmCache[t.slug] || get("towns?slug=eq." + encodeURIComponent(t.slug) + "&select=rm:rms(slug,name,number,kind_label,full_name)").catch(function () { return []; });
+    rmCache[t.slug].then(function (rows) {
+      var r = rows && rows[0] && rows[0].rm; if (!r || !r.slug) return;
+      var h1 = $("#view h1"); if (!h1 || $("#tt-rmlink", view)) return;
+      var p = document.createElement("p"); p.id = "tt-rmlink"; p.className = "mun-link small";
+      p.innerHTML = 'Part of the <a href="/rm/' + esc(r.slug) + '">' + esc(rmTitle(r)) + "</a>";
+      h1.parentNode.insertBefore(p, h1.nextSibling);
+    });
   }
 
   /* ---------- 5: Sports & Teams on the town page (hidden when the town has no teams) ---------- */
@@ -445,6 +531,64 @@
     });
   }
 
+
+  /* ---------- free Remembrance photo (one per person, reviewed first) ---------- */
+  function wireMemPhoto(f) {
+    if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
+    var fi = f.elements.file, prev = $("#mp-prev", f);
+    fi.addEventListener("change", function () { var x = fi.files[0]; prev.innerHTML = x && /^image\//.test(x.type) ? '<img alt="" src="' + URL.createObjectURL(x) + '">' : ""; });
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };
+      var err = $("#mp-err", f), btn = f.querySelector('button[type="submit"]'), mem = f.getAttribute("data-mem"), file = fi.files[0];
+      err.textContent = "";
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return (err.textContent = "Please choose a JPG, PNG or WebP photo.");
+      if (!v("name")) return (err.textContent = "Please enter your name.");
+      if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
+      if (!f.elements.ok.checked) return (err.textContent = "Please tick the box to confirm you can share this photo.");
+      btn.disabled = true; btn.textContent = "Uploading…";
+      shrink(file).then(function (blob) {
+        if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("That photo is too large (15 MB maximum)."), { user: 1 });
+        var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+        var path = "photo/" + mem + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+        return fetch(SB + "/storage/v1/object/honour/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
+          .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/honour/" + path; });
+      }).then(function (url) {
+        return rpc("submit_memorial_photo", { p_memorial_id: mem, p_url: url, p_caption: v("caption"), p_kind: v("kind"), p_shared_by: v("name"), p_relation: v("rel"), p_email: v("email") });
+      }).then(function (r) {
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        f.hidden = true;
+        $("#mp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We got your photo. We look at every photo before it goes up, usually within a few days.</p></div>';
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send the photo"; });
+    });
+  }
+
+  /* ---------- admin: free Remembrance photos waiting for review ---------- */
+  function ph(action, payload) {
+    var body = { action: action }; for (var k in payload) body[k] = payload[k];
+    return fetch(SB + "/functions/v1/photos", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey() }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Request failed"); return j; }); });
+  }
+  function loadMemPhotos(out) {
+    out.innerHTML = '<p class="muted">Loading…</p>';
+    ph("queue").then(function (r) {
+      var rows = r.photos || [];
+      if (!rows.length) { out.innerHTML = '<div class="empty">No photos waiting.</div>'; return; }
+      out.innerHTML = "<h3>Remembrance photos waiting (" + rows.length + ")</h3><p class=\"small muted\">One free photo per person. Approve shows it on their page with \"Photo shared by\".</p>" + rows.map(function (x) {
+        var m = x.memorial || {};
+        return '<div class="mp-q" data-id="' + esc(x.id) + '"><a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img alt="" src="' + esc(x.url) + '"></a><div class="stack" style="gap:6px">' +
+          '<p><a href="/' + esc(x.town) + '/remembrance/' + encodeURIComponent(x.memorial_id) + '" target="_blank" rel="noopener"><b>' + esc(m.name || x.memorial_id) + "</b></a> " + esc([m.birth_date_label, m.death_date_label].filter(Boolean).join(" – ")) + " · " + esc(x.kind) + "</p>" +
+          (x.caption ? "<p>" + esc(x.caption) + "</p>" : "") +
+          '<p class="small">From <b>' + esc(x.shared_by) + "</b>" + (x.relation ? " (" + esc(x.relation) + ")" : "") + ' · <a href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a> · " + esc(String(x.created_at).slice(0, 10)) + "</p>" +
+          '<div class="btns"><button class="btn sm" data-tt="mp-ok" data-id="' + esc(x.id) + '">Approve</button><button class="btn sm alt" data-tt="mp-no" data-id="' + esc(x.id) + '">Reject</button></div></div></div>';
+      }).join("");
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
+  }
+  function memPhotoDecide(b, out, ok) {
+    b.disabled = true;
+    ph("decide", { id: b.getAttribute("data-id"), ok: ok }).then(function () { loadMemPhotos(out); }, function (e) { b.disabled = false; window.alert(e.message); });
+  }
+
   /* ---------- 4: admin review queue ---------- */
   function adminKey() { try { return sessionStorage.getItem("tt-admin") || localStorage.getItem("tt-admin-saved") || ""; } catch (e) { return ""; } }
   function api(action, payload) {
@@ -459,7 +603,7 @@
     sec.innerHTML = '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
       '<div class="tt-qgroups">' +
       '<div class="tt-qg"><h3>Archive review</h3><p class="small muted">Newspaper clippings, photos, stories and documents. Clippings go here, never to Remembrance.</p><div class="btns"><button class="btn sm" data-tt="cl-load">Clippings waiting</button><button class="btn sm alt" data-tt="cl-all">All clippings (incl. approved)</button></div></div>' +
-      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button></div></div>' +
+      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button></div></div>' +
       '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Book waitlist</button></div></div>' +
       '</div><div id="tt-adm-out" class="stack"></div>';
     host.parentNode.insertBefore(sec, host.nextSibling);
@@ -472,6 +616,9 @@
       if (a === "cl-all") return loadCl(out, true);
       if (a === "ct-load") return loadContacts(out);
       if (a === "wl-load") return loadWaitlist(out);
+      if (a === "mp-load") return loadMemPhotos(out);
+      if (a === "mp-ok") return memPhotoDecide(b, out, true);
+      if (a === "mp-no") return memPhotoDecide(b, out, false);
       if (a === "bk-ready") return bkReady(b, out);
       if (a === "bk-changes") return bkChanges(b);
       if (a === "bk-revise") return bkRevise(b, out);
@@ -1048,14 +1195,17 @@
       var h = (location.hash || "").slice(1);
       if (h === "admin" || h.indexOf("admin/") === 0) return adminBlock();
       var t = currentTown(); if (!t) { homeBooksBlock(); return recentBlock(); }
-      if (t.archive) clipBlock(t); else { rmBlock(t); teamsBlock(t); bookBlock(t); }
+      if (t.archive) clipBlock(t); else { rmLink(t); rmBlock(t); teamsBlock(t); bookBlock(t); }
     } catch (e) { if (window.console) console.error("towntales-extra", e); }
   }
   function boot() {
     try { wireIndexFilter(); } catch (e) {}
     $$("[data-tt-memform]").forEach(function (f) { try { wireMemForm(f); } catch (e) {} });
     $$("[data-tt-contact]").forEach(function (f) { try { wireContact(f); } catch (e) {} });
+    $$("[data-tt-memphoto]").forEach(function (f) { try { wireMemPhoto(f); } catch (e) {} });
     $$("[data-tt-bookform]").forEach(function (f) { try { wireBookForm(f); } catch (e) {} });
+    $$("[data-tt-rmhist]").forEach(function (f) { try { wireRmHist(f); } catch (e) {} });
+    $$("[data-tt-mapform]").forEach(function (f) { try { wireMapForm(f); } catch (e) {} });
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });
     $$("[data-tt-bookupload]").forEach(function (f) { try { wireBookUpload(f); } catch (e) {} });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(b.getAttribute("data-copy")); }); });

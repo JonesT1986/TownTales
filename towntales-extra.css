@@ -283,3 +283,39 @@ input[type=search]:focus{border-color:var(--ink)}
 .bk-cover::after{content:"";position:absolute;right:-7px;top:5px;bottom:5px;width:7px;background:repeating-linear-gradient(180deg,#fffaf0 0 2px,#d9cfb8 2px 3px);border-radius:0 3px 3px 0;box-shadow:1px 1px 3px rgba(0,0,0,.3)}
 .bk-fig{width:260px;padding-right:8px}
 @media (prefers-reduced-motion:reduce){.bk-cover{transform:none}}
+
+/* Free Remembrance photo (Nov 26 2026) */
+.rm-photo{margin:0;max-width:420px}
+.rm-photo img{width:100%;height:auto;display:block;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--rule);background:#fff}
+.rm-photo figcaption{margin-top:8px;line-height:1.45}
+.rm-addphoto{max-width:760px}
+.rm-addphoto summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.rm-addphoto summary::-webkit-details-marker{display:none}
+#mp-prev img{max-width:220px;max-height:220px;display:block;margin-top:8px;border:1px solid var(--rule)}
+.mp-q{display:grid;grid-template-columns:160px 1fr;gap:14px;align-items:start;border-bottom:1px solid var(--rule);padding:12px 0}
+.mp-q img{width:160px;height:auto;border:1px solid var(--rule)}
+
+/* Rural municipality pages (Nov 27 2026). Prefix mun- (rm- is taken by Remembrance). */
+.mun-az a{padding:0 10px}
+.mun-list a{font-size:1.08rem}
+.mun-facts{max-width:520px}
+.mun-group{margin-top:8px}
+.mun-link{margin:-4px 0 6px}
+.mun-link a{font-weight:700}
+.mun-tl details{border-bottom:1px solid var(--rule);padding:10px 0}
+.mun-tl summary{cursor:pointer;font-size:1.12rem;min-height:44px;display:flex;align-items:center;gap:10px}
+.mun-tl ol{list-style:none;padding:0;margin:6px 0 0}
+.mun-tl li{padding:7px 0;line-height:1.45}
+.mun-yr{display:inline-block;min-width:7.5em;font-weight:700;color:var(--muted,#555)}
+.mun-tl li a{font-weight:600}
+.mun-town{font-size:.9rem;background:var(--sunk);border:1px solid var(--rule);border-radius:3px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.tt-ai-pre{white-space:pre-wrap;font:15px/1.5 Georgia,serif;background:var(--sunk);border:1px solid var(--rule);padding:10px;max-height:320px;overflow:auto}
+
+/* RM maps and add-history (Nov 28 2026) */
+.mun-maps{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.mun-mapyr{font-family:Georgia,serif;font-size:1.6rem;font-weight:700;margin:0}
+.mun-mapimg{width:100%;height:auto;display:block;border:1px solid var(--rule);margin:6px 0}
+.mun-suggest summary,.mun-hist summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.mun-pick{border:1px solid var(--rule);padding:10px 14px;margin:0 0 14px}
+.mun-pick legend{font-weight:700;padding:0 6px}
+.mun-pick .check{display:flex;gap:8px;align-items:center;min-height:44px}
