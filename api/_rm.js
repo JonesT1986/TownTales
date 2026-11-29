@@ -39,6 +39,39 @@ function rmLong(r) { // for page titles and Google
 }
 const inList = (slugs) => 'in.(' + slugs.map((s) => '"' + encodeURIComponent(s) + '"').join(',') + ')';
 const MAP_COVER = { yes: 'Covers the whole RM', part: 'Covers part of the RM', unknown: '' };
+const MERIDIAN_WORD = { W1: 'West of the 1st Meridian', W2: 'West of the 2nd Meridian', W3: 'West of the 3rd Meridian', W4: 'West of the 4th Meridian', W5: 'West of the 5th Meridian', W6: 'West of the 6th Meridian', E1: 'East of the 1st Meridian' };
+const QUARTER_ORDER = { NE: 0, NW: 1, SE: 2, SW: 3 };
+function firstOwnersHtml(rows, title, slug) {
+  const groups = new Map();
+  for (const r of rows) {
+    const key = `${r.township}|${r.range}|${r.meridian}`;
+    if (!groups.has(key)) groups.set(key, { township: r.township, range: r.range, meridian: r.meridian, rows: [] });
+    groups.get(key).rows.push(r);
+  }
+  const ordered = [...groups.values()].sort((a, b) => a.township - b.township || a.range - b.range || String(a.meridian).localeCompare(String(b.meridian)));
+  const listed = ordered.map((g) => `Township ${g.township}, Range ${g.range}, ${MERIDIAN_WORD[g.meridian] || g.meridian}`);
+  const groupHtml = ordered.map((g) => {
+    const secs = new Set(g.rows.map((r) => r.section));
+    const items = g.rows.map((r) => {
+      const notes = r.notes ? `<p class="small muted">${esc(r.notes)}</p>` : '';
+      return `<li><span>${esc(r.part)} — ${esc(r.grantee_name)}</span>${r.grant_reference ? ` <span class="small muted">· ${esc(r.grant_reference)}</span>` : ''}${r.grant_date ? ` <span class="small muted">· Patented ${esc(r.grant_date)}</span>` : ''}${notes}</li>`;
+    }).join('');
+    return `<details class="formbox mun-hist" style="max-width:820px"><summary><b>Township ${g.township}, Range ${g.range}, ${esc(MERIDIAN_WORD[g.meridian] || g.meridian)}</b> <span class="small muted">${g.rows.length} entries · grants recorded for ${secs.size} of this township's 36 sections</span></summary><ol class="mun-fo">${items}</ol></details>`;
+  }).join('');
+  const coverage = listed.length ? `<p class="small"><b>Listed so far:</b> ${esc(listed.join('; '))}. More townships will follow.</p>` : '';
+  return `<section class="wrap stack" id="first-owners"><h2>First owners of the ${esc(title)}</h2>
+<p class="muted">Every farm here began with a patent — the first title the Crown granted for that piece of land. A homesteader earned a patent by living on the quarter, breaking the land and putting up buildings. Not every first owner was a settler, though: the Canadian Pacific Railway and the Hudson's Bay Company received whole sections by grant, and sold the land on from there. The lists below name the first owners of record, parcel by parcel, from the federal land-grant records. The Cummins maps in the Maps section above pick the story up a generation later, showing who held the same land in the 1920s.</p>
+${rows.length ? `${coverage}<div class="rm-cems mun-maps">${groupHtml}</div>` : `<div class="pv-soon"><p>No first owners are listed for the ${esc(title)} yet. If your family took up land in this RM, or you hold a copy of an old patent, tell us below.</p></div>`}
+<details class="formbox mun-suggest" style="max-width:820px"><summary><b>Know a first owner who belongs on this list?</b> Tell us where to find the record</summary>
+<form data-tt-mapform data-rm="${esc(slug)}" novalidate>
+<p class="small">Send the record details below and we'll check them against the land-grant records before anything is added.</p>
+<div class="field"><label for="fo-note">Who, which quarter, and where you found the record</label><textarea id="fo-note" name="note" rows="3" maxlength="2000"></textarea></div>
+<input type="hidden" name="title" value="First owner record">
+<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<p class="err" role="alert"></p><button class="btn" type="submit">Send</button>
+</form></details>
+</section>`;
+}
 function mapsHtml(maps, title, slug) {
   const cards = maps.map((m) => {
     const yr = m.year_label || m.year || 'Undated';
@@ -153,6 +186,7 @@ async function rmPage(res, slug) {
     soft(q(`rm_places?rm=eq.${s}&select=*&order=sort,name`, { all: true })),
     soft(q(`rm_maps?rm=eq.${s}&select=*&order=year.asc.nullslast,sort,title`, { all: true })),
   ]);
+  const firstOwners = await soft(q(`rm_first_owners?rm=eq.${s}&status=eq.published&select=township,range,meridian,section,quarter,part,grantee_name,grant_reference,grant_date,notes,sort&order=sort`, { all: true }));
   maps.sort((a, b) => (a.year == null) - (b.year == null) || (a.year || 0) - (b.year || 0) || (a.sort || 0) - (b.sort || 0));
   const slugs = towns.map((t) => t.slug);
   const tname = Object.fromEntries(towns.map((t) => [t.slug, t.name]));
@@ -230,11 +264,12 @@ ${histFormHtml(towns, title, slug)}
 <h1>${esc(title)}</h1>
 <p class="lede">The history of the ${esc(title)}: ${towns.length ? (towns.length === 1 ? 'its town' : 'its ' + towns.length + ' towns') + ', ' : ''}the hamlets, country schools, churches and cemeteries out on the land, and the stories of the families who farmed it.</p>
 <dl class="kv mun-facts">${facts}</dl>
-<div class="btns"><a class="btn" href="#add-history">Add history</a><a class="btn alt" href="#maps">See the maps</a><a class="btn alt" href="#book">Request the RM book</a></div>
+<div class="btns"><a class="btn" href="#add-history">Add history</a><a class="btn alt" href="#maps">See the maps</a><a class="btn alt" href="#first-owners">See the first owners</a><a class="btn alt" href="#book">Request the RM book</a></div>
 </section>
 <section class="wrap stack"><h2>About the ${esc(title)}</h2>${intro}</section>
 <section class="wrap stack" id="towns"><h2>Towns in the ${esc(title)}</h2>${townsHtml}</section>
 ${mapsHtml(maps, title, slug)}
+${firstOwnersHtml(firstOwners, title, slug)}
 ${others.length ? `<section class="wrap stack" id="places"><h2>Out in the country</h2><p class="muted">Places in the RM that are small now, or gone. ${pill('documented')} from records, ${pill('community')} from local memory.</p>${placesHtml(others, townSet)}</section>` : ''}
 ${cemHtml}
 ${wideHtml}
