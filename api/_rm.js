@@ -38,6 +38,50 @@ function rmLong(r) { // for page titles and Google
   return kl + ' of ' + r.name + (r.number && /^rural municipality$/i.test(kl) ? ' No. ' + r.number : '');
 }
 const inList = (slugs) => 'in.(' + slugs.map((s) => '"' + encodeURIComponent(s) + '"').join(',') + ')';
+const MAP_COVER = { yes: 'Covers the whole RM', part: 'Covers part of the RM', unknown: '' };
+function mapsHtml(maps, title, slug) {
+  const cards = maps.map((m) => {
+    const yr = m.year_label || m.year || 'Undated';
+    const meta = [m.map_type, m.holder, MAP_COVER[m.covers_whole_rm] || '', m.access].filter(Boolean).map(esc).join(' · ');
+    const img = m.image_cleared && okUrl(m.image_url)
+      ? `<a href="${esc(m.url)}" rel="nofollow noopener" target="_blank"><img class="mun-mapimg" loading="lazy" alt="${esc(m.title)}" src="${esc(m.image_url)}"></a>` : '';
+    return `<article class="rm-cem mun-map" id="map-${esc(m.id)}"><p class="mun-mapyr">${esc(yr)}</p><h4>${esc(m.title)}</h4>${img}${meta ? `<p class="small">${meta}</p>` : ''}${okUrl(m.url) ? `<p><a class="btn sm alt" href="${esc(m.url)}" rel="nofollow noopener" target="_blank">Open the map ↗</a></p>` : ''}${m.notes ? `<p class="small">${esc(m.notes)}</p>` : ''}<p class="small muted">${m.verified ? '<span class="rm-pill rm-ver">Link checked</span> ' : '<span class="rm-pill rm-mem">Link not yet checked</span> '}${m.copyright_note ? esc(m.copyright_note) : ''}</p></article>`;
+  }).join('');
+  return `<section class="wrap stack" id="maps"><h2>Maps of the ${esc(title)} through the years</h2>
+<p class="muted">Old land-ownership maps, school district maps and survey maps, oldest first. We link to the archive or library that holds each one; the maps themselves stay with them.</p>
+${maps.length ? `<div class="rm-cems mun-maps">${cards}</div>` : `<div class="pv-soon"><p>No maps are listed for the ${esc(title)} yet. If you know of one, tell us below.</p></div>`}
+<details class="formbox mun-suggest" style="max-width:820px"><summary><b>Know of a map of the ${esc(title)}?</b> Tell us where to find it</summary>
+<form data-tt-mapform data-rm="${esc(slug)}" novalidate>
+<div class="grid2"><div class="field"><label for="mp-title">What is it?</label><input type="text" id="mp-title" name="title" maxlength="200" required placeholder="e.g. 1922 Cummins map, sheet 14"></div>
+<div class="field"><label for="mp-year">Year</label><input type="text" id="mp-year" name="year" maxlength="40" placeholder="e.g. 1922 or about 1950"></div></div>
+<div class="field"><label for="mp-link">Link <span class="hint">(optional)</span></label><input type="text" id="mp-link" name="link" maxlength="500" placeholder="Paste the web address if it's online"></div>
+<div class="field"><label for="mp-note">Where is it, or what should we know? <span class="hint">(optional)</span></label><textarea id="mp-note" name="note" rows="3" maxlength="2000"></textarea></div>
+<div class="grid2"><div class="field"><label for="mp-name">Your name <span class="hint">(optional)</span></label><input type="text" id="mp-name" name="name" maxlength="120"></div>
+<div class="field"><label for="mp-email">Your email <span class="hint">(optional, never shown)</span></label><input type="email" id="mp-email" name="email" maxlength="200"></div></div>
+<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<p class="err" id="mp-err" role="alert"></p><button class="btn" type="submit">Send</button>
+</form><div id="mp-done" role="status"></div></details>
+</section>`;
+}
+function histFormHtml(towns, title, slug) {
+  if (!towns.length) return `<div class="btns"><a class="btn alt" href="/#upload">Share history from the ${esc(title)}</a><a class="btn alt" href="/share-a-book">Share an RM history book</a></div>`;
+  return `<details class="formbox mun-hist" id="add-history" style="max-width:820px"><summary><b>Add history to the ${esc(title)}</b></summary>
+<form data-tt-rmhist data-rm="${esc(slug)}" novalidate>
+<fieldset class="field mun-pick"><legend>Which towns should it also appear on? <span class="hint">Pick every town's page it belongs on, at least one. It will show on this RM page too.</span></legend>
+${towns.map((t, i) => `<label class="check"><input type="checkbox" name="town" value="${esc(t.slug)}"${towns.length === 1 ? ' checked' : ''}> <span>${esc(t.name)}</span></label>`).join('')}
+</fieldset>
+<div class="grid2"><div class="field"><label for="rh-title">A short name for it</label><input type="text" id="rh-title" name="title" maxlength="200" required placeholder="e.g. The Earlswood school picnic"></div>
+<div class="field"><label for="rh-when">When? <span class="hint">(optional)</span></label><input type="text" id="rh-when" name="when" maxlength="60" placeholder="e.g. 1948 or the 1930s"></div></div>
+<div class="field"><label for="rh-body">The story</label><textarea id="rh-body" name="body" rows="6" minlength="30" required placeholder="What happened, who was there, what you remember."></textarea></div>
+<div class="field"><label for="rh-src">Where does this come from? <span class="hint">(optional)</span></label><input type="text" id="rh-src" name="source" maxlength="200" placeholder="e.g. my grandfather, the 1980 RM history book"></div>
+<div class="grid2"><div class="field"><label for="rh-name">Your name <span class="hint">(optional)</span></label><input type="text" id="rh-name" name="name" maxlength="120"></div>
+<div class="field"><label for="rh-email">Your email <span class="hint">(optional, never shown)</span></label><input type="email" id="rh-email" name="email" maxlength="200"></div></div>
+<label class="check"><input type="checkbox" name="rights"> <span>It's mine to share, or it's old enough to be public.</span></label>
+<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<p class="err" id="rh-err" role="alert"></p><button class="btn" type="submit">Add this history</button>
+</form><div id="rh-done" role="status"></div>
+<p class="small">Have photos? <a href="/#upload">Share them from a town's page</a>. Whole books: <a href="/share-a-book">share a book</a>.</p></details>`;
+}
 const decade = (y) => (y ? Math.floor(Number(y) / 10) * 10 : null);
 
 async function indexPage(res) {
@@ -97,10 +141,12 @@ async function rmPage(res, slug) {
   const rows = await soft(q(`rms?slug=eq.${s}&hidden=eq.false&select=*`));
   const r = rows[0];
   if (!r) return notFound(res, "We don't have a rural municipality at that address yet.");
-  const [towns, places] = await Promise.all([
+  const [towns, places, maps] = await Promise.all([
     soft(q(`towns?hidden=eq.false&rm=eq.${s}&select=slug,name,est,place_kind&order=name`, { all: true })),
     soft(q(`rm_places?rm=eq.${s}&select=*&order=sort,name`, { all: true })),
+    soft(q(`rm_maps?rm=eq.${s}&select=*&order=year.asc.nullslast,sort,title`, { all: true })),
   ]);
+  maps.sort((a, b) => (a.year == null) - (b.year == null) || (a.year || 0) - (b.year || 0) || (a.sort || 0) - (b.sort || 0));
   const slugs = towns.map((t) => t.slug);
   const tname = Object.fromEntries(towns.map((t) => [t.slug, t.name]));
   const townSet = new Set(slugs);
@@ -108,11 +154,14 @@ async function rmPage(res, slug) {
   if (slugs.length) {
     const IN = inList(slugs);
     [wide, tl, cems] = await Promise.all([
-      soft(q(`items?town=${IN}&scope=eq.rm&status=eq.published&select=id,town,title,body,year,date_label,source,source_url&order=year.asc.nullslast&limit=200`)),
+      soft(q(`items?town=${IN}&scope=eq.rm&status=eq.published&select=id,town,title,body,year,date_label,source,source_url,group_id&order=year.asc.nullslast&limit=300`)),
       soft(q(`timeline?town=${IN}&select=town,year,label,title&order=year,sort`, { all: true })),
       soft(q(`cemeteries?town=${IN}&select=id,town,name,location_desc&order=name`, { all: true })),
     ]);
   }
+  // One piece of history saved to several towns shows once here.
+  const seenGroup = new Set();
+  wide = wide.filter((it) => { if (!it.group_id) return true; if (seenGroup.has(it.group_id)) return false; seenGroup.add(it.group_id); return true; });
   tl = tl.filter((e) => e.title).sort((a, b) => (a.year == null) - (b.year == null) || (a.year || 0) - (b.year || 0)).slice(0, 600);
   const prov = PROV[r.prov] || r.prov;
   const title = rmTitle(r);
@@ -140,8 +189,8 @@ ${rmCems.length ? `<div class="rm-cems">${rmCems.map((p) => `<article class="rm-
 ${wide.length ? `<div class="rm-cems">${wide.map((it) => {
     const b = String(it.body || '');
     return `<article class="rm-cem"><p class="eyebrow">${esc(it.date_label || it.year || '')}</p><h4>${esc(it.title || 'Untitled')}</h4>${b ? `<p>${esc(b.slice(0, 420))}${b.length > 420 ? '…' : ''}</p>` : ''}<p class="small">Shared on <a href="/${esc(it.town)}/archive">${esc(tname[it.town] || 'the town')}'s archive</a></p>${srcLine(it.source, it.source_url)}</article>`;
-  }).join('')}</div>` : `<div class="pv-soon"><p>Some history belongs to the whole RM rather than one town: the threshing crews, the country schools, the dry years, the rural telephone company, the church picnics. Have something like that? Share it on any town's page in the RM and tick <b>"This is about the whole RM or district"</b>. It will show up here.</p></div>`}
-<div class="btns"><a class="btn alt" href="/#upload">Share history from the ${esc(title)}</a><a class="btn alt" href="/share-a-book">Share an RM history book</a></div>
+  }).join('')}</div>` : `<div class="pv-soon"><p>Some history belongs to the whole RM rather than one town: the threshing crews, the country schools, the dry years, the rural telephone company, the church picnics. Have something like that? Add it below, or share it on any town's page and tick <b>"This is about the whole RM or district"</b>. It will show up here.</p></div>`}
+${histFormHtml(towns, title, slug)}
 </section>`;
 
   const url = `${SITE}/rm/${slug}`;
@@ -171,10 +220,11 @@ ${wide.length ? `<div class="rm-cems">${wide.map((it) => {
 <h1>${esc(title)}</h1>
 <p class="lede">The history of the ${esc(title)}: ${towns.length ? (towns.length === 1 ? 'its town' : 'its ' + towns.length + ' towns') + ', ' : ''}the hamlets, country schools, churches and cemeteries out on the land, and the stories of the families who farmed it.</p>
 <dl class="kv mun-facts">${facts}</dl>
-<div class="btns"><a class="btn" href="/#upload">Share history from the ${esc(title)}</a><a class="btn alt" href="#book">Request the RM book</a></div>
+<div class="btns"><a class="btn" href="#add-history">Add history</a><a class="btn alt" href="#maps">See the maps</a><a class="btn alt" href="#book">Request the RM book</a></div>
 </section>
 <section class="wrap stack"><h2>About the ${esc(title)}</h2>${intro}</section>
 <section class="wrap stack" id="towns"><h2>Towns in the ${esc(title)}</h2>${townsHtml}</section>
+${mapsHtml(maps, title, slug)}
 ${others.length ? `<section class="wrap stack" id="places"><h2>Out in the country</h2><p class="muted">Places in the RM that are small now, or gone. ${pill('documented')} from records, ${pill('community')} from local memory.</p>${placesHtml(others, townSet)}</section>` : ''}
 ${cemHtml}
 ${wideHtml}
@@ -182,7 +232,7 @@ ${timelineHtml(tl, tname)}
 ${bookHtml}
 <section class="wrap"><p class="small">Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></section>`;
 
-  const thin = !towns.length && !places.length && !wide.length && !r.intro;
+  const thin = !towns.length && !places.length && !wide.length && !maps.length && !r.intro;
   send(res, 200, page({
     title: `${rmLong(r)}, ${prov} — History, Towns, Schools and Cemeteries | TownTales`,
     desc: `History of the ${title}, ${prov}${towns.length ? ': ' + towns.slice(0, 6).map((t) => t.name).join(', ') + (towns.length > 6 ? ' and more' : '') : ''}. Hamlets, country school districts, churches, cemeteries and a district timeline.`,

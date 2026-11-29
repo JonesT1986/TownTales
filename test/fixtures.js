@@ -155,6 +155,14 @@ tables.rm_places = [
   { id: 'p3', rm: 'martin-122-sk', kind: 'cemetery', name: 'Buck Lake Cemetery', location_desc: 'SE of town', tier: 'documented', source: 'SGS index', status: 'published', sort: 0 },
   { id: 'p4', rm: 'martin-122-sk', kind: 'hamlet', name: 'Hidden place', tier: 'documented', source: 'x', status: 'hidden', sort: 0 },
 ];
+tables.rm_maps = [
+  { id: 'm2', rm: 'martin-122-sk', title: 'Cummins map, sheet 14', year: 1922, year_label: null, map_type: 'cummins', holder: 'Provincial Archives of Saskatchewan', url: 'https://example.org/cummins-1922', covers_whole_rm: 'part', access: 'free online', copyright_note: 'Published 1922', verified: true, image_url: 'https://example.org/m2.jpg', image_cleared: true, notes: null, sort: 0, status: 'published' },
+  { id: 'm1', rm: 'martin-122-sk', title: 'Homesteader map <b>x</b>', year: 1914, year_label: 'c. 1914', map_type: 'homesteader', holder: 'Map project', url: 'https://example.org/h1914', covers_whole_rm: 'yes', access: 'free online', copyright_note: null, verified: false, image_url: 'https://example.org/secret.jpg', image_cleared: false, notes: null, sort: 0, status: 'published' },
+  { id: 'm3', rm: 'martin-122-sk', title: 'Bad link map', year: null, url: 'javascript:alert(1)', covers_whole_rm: 'unknown', verified: true, status: 'published', sort: 0 },
+  { id: 'm4', rm: 'martin-122-sk', title: 'Hidden map', year: 1930, url: 'https://example.org/hid', covers_whole_rm: 'yes', verified: true, status: 'hidden', sort: 0 },
+];
+tables.items.push({ id: 'rmw2', town: 'whitewood-sk', kind: 'story', title: 'Grouped RM story', body: 'Saved to two towns at once.', year: 1930, date_label: '1930', status: 'published', scope: 'rm', group_id: 'g1' });
+tables.items.push({ id: 'rmw3', town: 'wapella-sk', kind: 'story', title: 'Grouped RM story', body: 'Saved to two towns at once.', year: 1930, date_label: '1930', status: 'published', scope: 'rm', group_id: 'g1' });
 tables.items.push({ id: 'rmw1', town: 'wapella-sk', kind: 'story', title: 'Threshing crews across the RM', body: 'Every fall the crews moved farm to farm.', year: 1925, date_label: '1920s', source: 'Family memory', status: 'published', scope: 'rm' });
 // extra operators the RM pages use: in.(…), not.is.null, is.null, and the towns→rms embed
 const _filt = filt;
@@ -182,7 +190,7 @@ filt = function (rows, params) {
       return new Response(JSON.stringify(t ? [{ rm: r || null }] : []), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     const res = await base(url, opts);
-    if (table !== 'rm_places' || res.status !== 200) return res;
+    if (!['rm_places', 'rm_maps'].includes(table) || res.status !== 200) return res;
     const rows = (await res.json()).filter((r) => r.status === 'published');
     return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
   };

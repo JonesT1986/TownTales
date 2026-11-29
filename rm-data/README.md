@@ -40,3 +40,23 @@ Same rules as the rest of TownTales: every row has a source, nothing copied word
 History only: no council, taxes, services or current RM business.
 
 Town cemeteries already on TownTales show on the RM page automatically; only add `cemetery` rows for country cemeteries that aren't already a town's.
+
+
+## 4. `rm_maps` — dated historic maps for each RM (from Muse)
+Import after `rms`. One row per map. The RM page lists them oldest first, with a link to the map. Nothing is hosted.
+| Column | Required | Notes |
+|---|---|---|
+| `external_id` | Yes | Your own unique id, e.g. `martin-122-sk:cummins-1922`. |
+| `rm` | Yes | RM slug. |
+| `title` | Yes | The map's own title. |
+| `year`, `year_label` | No | `year` is a number for sorting (1922); `year_label` is how it reads ("c. 1916"). |
+| `map_type` | No | cummins, township plan, school district, homesteader, railway, current RM map, other. |
+| `holder` | No | Who has it (an archive, a library, the RM office). |
+| `url` | Yes | A real link that was opened and checked. No link, no row. |
+| `covers_whole_rm` | Yes | `yes`, `part` or `unknown`. |
+| `access` | No | free online / for sale / in-person only. |
+| `copyright_note` | No | Shown small under the map. |
+| `verified` | Yes | `true` only if the link was opened and matches. Unchecked links show an "unchecked link" tag. |
+| `notes`, `sort`, `status` | | `status` is `published` or `hidden`. |
+`image_url` and `image_cleared` are left blank: a picture of a map is shown only when Travis sets `image_cleared` to true.
+Visitors can also suggest maps from the RM page; those land in the `rm_map_suggestions` table.

@@ -9,6 +9,7 @@
    8. Whole-book upload (/share-a-book): many page photos at once → private book-pages bucket; admin "Book uploads" queue
    10. "Part of the RM of …" link under the town name
    7. Homepage "Recently remembered" carousel (Honour Pages first, then the newest names, max 3 per town)
+   11. RM pages: "Add history" (saved once per chosen town, approved once) and "Know of a map?" suggestions
    Nothing here can break the main app: every step is wrapped, and the app never depends on it. */
 (function () {
   "use strict";
@@ -148,6 +149,67 @@
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) { rows && rows.length ? ready() : ask(); })
       .catch(function () { ask(); });
+  }
+
+  /* ---------- 11: RM page forms (Nov 28 2026) ---------- */
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function (_, i) { b[i] = Math.floor(Math.random() * 256); });
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  function yearOf(s) { var m = String(s || "").match(/\b(1[89]\d\d|20\d\d)\b/); return m ? parseInt(m[1], 10) : null; }
+  function wireRmHist(f) {
+    var det = f.closest("details");
+    if (det && location.hash === "#add-history") det.open = true;
+    window.addEventListener("hashchange", function () { if (det && location.hash === "#add-history") det.open = true; });
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = $("#rh-err"), btn = f.querySelector('button[type="submit"]');
+      var v = function (n) { return String(f.elements[n].value || "").trim(); };
+      err.textContent = "";
+      if (v("website")) return;
+      var towns = $$('input[name="town"]:checked', f).map(function (c) { return c.value; });
+      if (!towns.length) return (err.textContent = "Please tick at least one town it belongs to.");
+      if (!v("title")) return (err.textContent = "Please give it a short name.");
+      if (v("body").length < 30) return (err.textContent = "Tell us a little more of the story.");
+      if (v("email") && !okEmail(v("email"))) return (err.textContent = "That email doesn't look right. You can leave it blank.");
+      if (!f.elements.rights.checked) return (err.textContent = "Please tick the box to confirm it's OK to share.");
+      var gid = uuid(), when = v("when");
+      var rows = towns.map(function (t) {
+        return { town: t, kind: "story", title: v("title").slice(0, 200), body: v("body").slice(0, 8000), year: yearOf(when), date_label: when || null,
+          source: v("source") || null, contributor: v("name") || null, contact_email: v("email") ? v("email").toLowerCase() : null, scope: "rm", group_id: gid };
+      });
+      btn.disabled = true; btn.textContent = "Saving…";
+      fetch(SB + "/rest/v1/items", { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }), body: JSON.stringify(rows) })
+        .then(function (r) {
+          if (!r.ok) throw new Error("save");
+          f.hidden = true;
+          $("#rh-done").innerHTML = '<div class="rm-ok"><h3>Got it. Thank you' + (v("name") ? ", " + esc(v("name")) : "") + '.</h3><p>We take a quick look first. Once it\'s approved it appears on this page and in ' + (towns.length === 1 ? "that town's archive" : "each of those " + towns.length + " towns' archives") + ", and their timelines update.</p></div>";
+        })
+        .catch(function () { err.textContent = "Couldn't save that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Add this history"; });
+    });
+  }
+  function wireMapForm(f) {
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = $("#mp-err"), btn = f.querySelector('button[type="submit"]');
+      var v = function (n) { return String(f.elements[n].value || "").trim(); };
+      err.textContent = "";
+      if (v("website")) return;
+      if (!v("title")) return (err.textContent = "Please tell us what the map is.");
+      var link = v("link").replace(/\s+/g, "");
+      if (link && !/^https?:\/\//i.test(link)) link = "https://" + link.replace(/^\/+/, "");
+      if (link && !/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(link)) return (err.textContent = "That link doesn't look right. Copy it from the address bar and paste it again.");
+      if (v("email") && !okEmail(v("email"))) return (err.textContent = "That email doesn't look right. You can leave it blank.");
+      btn.disabled = true; btn.textContent = "Sending…";
+      var row = { rm: f.getAttribute("data-rm"), title: v("title").slice(0, 200), year_label: v("year").slice(0, 40) || null, link: link.slice(0, 500) || null,
+        note: v("note").slice(0, 2000) || null, name: v("name").slice(0, 120) || null, email: v("email") ? v("email").slice(0, 200).toLowerCase() : null };
+      fetch(SB + "/rest/v1/rm_map_suggestions", { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }), body: JSON.stringify(row) })
+        .then(function (r) { if (!r.ok) throw new Error("save"); f.hidden = true; $("#mp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We\'ll look for it and add it to this page.</p></div>'; })
+        .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send"; });
+    });
   }
 
   /* ---------- copy-to-clipboard (contact page email) ---------- */
@@ -1142,6 +1204,8 @@
     $$("[data-tt-contact]").forEach(function (f) { try { wireContact(f); } catch (e) {} });
     $$("[data-tt-memphoto]").forEach(function (f) { try { wireMemPhoto(f); } catch (e) {} });
     $$("[data-tt-bookform]").forEach(function (f) { try { wireBookForm(f); } catch (e) {} });
+    $$("[data-tt-rmhist]").forEach(function (f) { try { wireRmHist(f); } catch (e) {} });
+    $$("[data-tt-mapform]").forEach(function (f) { try { wireMapForm(f); } catch (e) {} });
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });
     $$("[data-tt-bookupload]").forEach(function (f) { try { wireBookUpload(f); } catch (e) {} });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(b.getAttribute("data-copy")); }); });
