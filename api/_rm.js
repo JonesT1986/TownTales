@@ -2,7 +2,7 @@
 //   /rm               → every RM on TownTales, by province
 //   /rm/<slug>        → one RM: its towns, hamlets, ghost towns, school districts, cemeteries,
 //                       district-wide history (uploads marked "covers the whole RM") and a combined timeline,
-//                       plus "Request the RM book".
+//
 // History only. Data is loaded by Travis's assistant (tables rms, rm_places, towns.rm; see db/2026-11-27-rms.sql).
 // Every table read is soft: before the migration runs, /rm shows "coming soon" and nothing else breaks.
 const { SITE, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
@@ -240,25 +240,6 @@ ${histFormHtml(towns, title, slug)}
 </section>`;
 
   const url = `${SITE}/rm/${slug}`;
-  const share = encodeURIComponent(`A history book about the ${title} is on the way if enough people ask: ${url}#book`);
-  const bookHtml = `<section class="wrap stack" id="book"><h2>Request the ${esc(title)} book</h2>
-<p>Many of the old local history books covered the whole RM. We'd like to build a new one from everything on this page and its towns' pages. Ask for it below and we'll email you once, when it's ready, with a link to look through it first.</p>
-<form class="formbox" data-tt-bookform data-rm="${esc(slug)}" data-waitlist="1" data-share="${esc(share)}" novalidate style="max-width:820px">
-<div class="grid2">
-<div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" name="name" required autocomplete="name"></div>
-<div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">We'll email you once, when the book is ready. Never shown, never shared.</span></div>
-</div>
-<div class="grid2">
-<div class="field"><label for="bk-format">Which would you want?</label><select id="bk-format" name="format"><option value="digital">Digital edition</option><option value="print">Printed book</option><option value="both">Both</option><option value="unsure">Not sure yet</option></select></div>
-<div class="field"><label for="bk-copies">How many copies?</label><select id="bk-copies" name="copies">${[1, 2, 3, 4, 5, 10].map((c) => `<option>${c}</option>`).join('')}</select></div>
-</div>
-<input type="hidden" name="updates" value="on">
-<p class="err" id="bk-err" role="alert"></p>
-<button class="btn" type="submit">Request the book</button>
-</form>
-<div id="bk-done" role="status"></div>
-<p class="small">The more history on this page, the fuller the book will be.</p>
-</section>`;
 
   const main = `<section class="wrap stack" style="padding-top:22px">
 <p class="crumbs"><a href="/">TownTales</a> › <a href="/province/${esc(PROV_SLUG[r.prov] || '')}">${esc(prov)}</a> › <a href="/rm">Rural municipalities</a> › ${esc(title)}</p>
@@ -266,7 +247,7 @@ ${histFormHtml(towns, title, slug)}
 <h1>${esc(title)}</h1>
 <p class="lede">The history of the ${esc(title)}: ${towns.length ? (towns.length === 1 ? 'its town' : 'its ' + towns.length + ' towns') + ', ' : ''}the hamlets, country schools, churches and cemeteries out on the land, and the stories of the families who farmed it.</p>
 <dl class="kv mun-facts">${facts}</dl>
-<div class="btns"><a class="btn" href="#add-history">Add history</a><a class="btn alt" href="#maps">See the maps</a><a class="btn alt" href="#first-owners">See the first owners</a><a class="btn alt" href="#book">Request the RM book</a></div>
+<div class="btns"><a class="btn" href="#add-history">Add history</a><a class="btn alt" href="#maps">See the maps</a><a class="btn alt" href="#first-owners">See the first owners</a></div>
 </section>
 <section class="wrap stack"><h2>About the ${esc(title)}</h2>${intro}</section>
 <section class="wrap stack" id="towns"><h2>Towns in the ${esc(title)}</h2>${townsHtml}</section>
@@ -276,7 +257,6 @@ ${others.length ? `<section class="wrap stack" id="places"><h2>Out in the countr
 ${cemHtml}
 ${wideHtml}
 ${timelineHtml(tl, tname)}
-${bookHtml}
 <section class="wrap"><p class="small">Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></section>`;
 
   const thin = !towns.length && !places.length && !wide.length && !maps.length && !r.intro;
