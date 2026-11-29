@@ -160,8 +160,28 @@
     return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
   }
   function yearOf(s) { var m = String(s || "").match(/\b(1[89]\d\d|20\d\d)\b/); return m ? parseInt(m[1], 10) : null; }
+  function watchUploadRm() {
+    var last = null;
+    setInterval(function () {
+      var t = $("#u-town"), box = $("#u-rmask");
+      if (!t || !box) { last = null; return; }
+      var slug = String(t.value || "");
+      if (slug === last && box.getAttribute("data-for") === slug) return;
+      last = slug; box.setAttribute("data-for", slug); box.innerHTML = "";
+      if (!slug) return;
+      fetch(SB + "/rest/v1/towns?slug=eq." + encodeURIComponent(slug) + "&select=rm:rms(slug,name,number,prov,kind_label,full_name)", { headers: H() })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (rows) {
+          var r = rows && rows[0] && rows[0].rm;
+          if (!r || box.getAttribute("data-for") !== slug) return;
+          var nm = r.full_name || ((r.kind_label || "RM") + " of " + r.name + (r.number ? " No. " + r.number : ""));
+          box.innerHTML = '<label class="check" style="margin-top:10px"><input type="checkbox" name="rmwide" data-rm="' + esc(r.slug) + '"> <span><b>Also add this to the ' + esc(nm) + '.</b> It will show on the RM\'s page too.</span></label>';
+        }).catch(function () {});
+    }, 700);
+  }
   function wireRmHist(f) {
     var det = f.closest("details");
+    $$('input[name="where"]', f).forEach(function (r) { r.addEventListener("change", function () { var b = f.querySelector(".mun-towns"); if (b) b.hidden = f.elements.where.value !== "both"; }); });
     if (det && location.hash === "#add-history") det.open = true;
     window.addEventListener("hashchange", function () { if (det && location.hash === "#add-history") det.open = true; });
     f.addEventListener("submit", function (ev) {
@@ -170,15 +190,17 @@
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       err.textContent = "";
       if (v("website")) return;
-      var towns = $$('input[name="town"]:checked', f).map(function (c) { return c.value; });
-      if (!towns.length) return (err.textContent = "Please tick at least one town it belongs to.");
+      var both = f.elements.where && f.elements.where.value === "both";
+      var towns = both ? $$('input[name="town"]:checked', f).map(function (c) { return c.value; }) : [];
+      if (both && !towns.length) return (err.textContent = "Please tick at least one town, or choose just the RM page.");
       if (!v("title")) return (err.textContent = "Please give it a short name.");
       if (v("body").length < 30) return (err.textContent = "Tell us a little more of the story.");
       if (v("email") && !okEmail(v("email"))) return (err.textContent = "That email doesn't look right. You can leave it blank.");
       if (!f.elements.rights.checked) return (err.textContent = "Please tick the box to confirm it's OK to share.");
       var gid = uuid(), when = v("when");
-      var rows = towns.map(function (t) {
-        return { town: t, kind: "story", title: v("title").slice(0, 200), body: v("body").slice(0, 8000), year: yearOf(when), date_label: when || null,
+      var rmSlug = f.getAttribute("data-rm");
+      var rows = (towns.length ? towns : [null]).map(function (t) {
+        return { town: t, rm: rmSlug, kind: "story", title: v("title").slice(0, 200), body: v("body").slice(0, 8000), year: yearOf(when), date_label: when || null,
           source: v("source") || null, contributor: v("name") || null, contact_email: v("email") ? v("email").toLowerCase() : null, scope: "rm", group_id: gid };
       });
       btn.disabled = true; btn.textContent = "Saving…";
@@ -1204,6 +1226,7 @@
     $$("[data-tt-contact]").forEach(function (f) { try { wireContact(f); } catch (e) {} });
     $$("[data-tt-memphoto]").forEach(function (f) { try { wireMemPhoto(f); } catch (e) {} });
     $$("[data-tt-bookform]").forEach(function (f) { try { wireBookForm(f); } catch (e) {} });
+    try { watchUploadRm(); } catch (e) {}
     $$("[data-tt-rmhist]").forEach(function (f) { try { wireRmHist(f); } catch (e) {} });
     $$("[data-tt-mapform]").forEach(function (f) { try { wireMapForm(f); } catch (e) {} });
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });

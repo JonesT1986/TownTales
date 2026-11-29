@@ -166,7 +166,7 @@ async function moderate(body: any) {
     if (!["published", "declined", "hidden"].includes(status)) return json({ error: "bad status" }, 400);
     const { data, error } = await db.from("items").update({ status }).eq("id", body.item).select("town").single();
     if (error) return json({ error: error.message }, 500);
-    queueRebuild(data.town);
+    if (data.town) queueRebuild(data.town);
     return json({ ok: true });
   }
   if (body.town) {
