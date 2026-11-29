@@ -59,6 +59,7 @@ function call(handler, reqUrl) {
     ['rm-hidden', require('../api/extra'), '/api/extra?kind=rm&slug=hidden-1-sk'],
     ['rm-bad', require('../api/extra'), '/api/extra?kind=rm&slug=atlantis'],
     ['sitemap-core', sitemap, '/api/sitemap?part=core'],
+    ['donors', require('../api/extra'), '/api/extra?kind=donors'],
     ['sitemap', sitemap, '/api/sitemap'],
   ];
   for (const [name, h, u] of cases) {
