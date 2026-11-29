@@ -213,6 +213,23 @@
         .catch(function () { err.textContent = "Couldn't save that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Add this history"; });
     });
   }
+  function wireRmNames() {
+    var cb = $("#rm-names-only"), out = $("#rm-names-count");
+    if (!cb) return;
+    var apply = function () {
+      var shown = 0;
+      $$(".rm-prov li[data-names]").forEach(function (li) {
+        var on = !cb.checked || li.getAttribute("data-names") === "1";
+        li.hidden = !on; if (on) shown++;
+      });
+      $$(".rm-prov").forEach(function (sec) {
+        var any = $$("li[data-names]", sec).some(function (li) { return !li.hidden; });
+        sec.hidden = !any;
+      });
+      if (out) out.textContent = cb.checked ? (shown === 1 ? "1 municipality" : shown + " municipalities") : "";
+    };
+    cb.addEventListener("change", apply);
+  }
   function wireMapForm(f) {
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -1229,6 +1246,7 @@
     try { watchUploadRm(); } catch (e) {}
     $$("[data-tt-rmhist]").forEach(function (f) { try { wireRmHist(f); } catch (e) {} });
     $$("[data-tt-mapform]").forEach(function (f) { try { wireMapForm(f); } catch (e) {} });
+    try { wireRmNames(); } catch (e) {}
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });
     $$("[data-tt-bookupload]").forEach(function (f) { try { wireBookUpload(f); } catch (e) {} });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(b.getAttribute("data-copy")); }); });

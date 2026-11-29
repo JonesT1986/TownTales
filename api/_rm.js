@@ -75,7 +75,7 @@ ${rows.length ? `${coverage}<div class="rm-cems mun-maps">${groupHtml}</div>` : 
 function mapsHtml(maps, title, slug) {
   const cards = maps.map((m) => {
     const yr = m.year_label || m.year || 'Undated';
-    const meta = [m.map_type, m.holder, MAP_COVER[m.covers_whole_rm] || '', m.access].filter(Boolean).map(esc).join(' · ');
+    const meta = [m.map_type, m.holder, MAP_COVER[m.covers_whole_rm] || '', m.shows_names ? "Shows owners' names" : '', m.access].filter(Boolean).map(esc).join(' · ');
     const img = m.image_cleared && okUrl(m.image_url)
       ? `<a href="${esc(m.url)}" rel="nofollow noopener" target="_blank"><img class="mun-mapimg" loading="lazy" alt="${esc(m.title)}" src="${esc(m.image_url)}"></a>` : '';
     return `<article class="rm-cem mun-map" id="map-${esc(m.id)}"><p class="mun-mapyr">${esc(yr)}</p><h4>${esc(m.title)}</h4>${img}${meta ? `<p class="small">${meta}</p>` : ''}${okUrl(m.url) ? `<p><a class="btn sm alt" href="${esc(m.url)}" rel="nofollow noopener" target="_blank">Open the map ↗</a></p>` : ''}${m.notes ? `<p class="small">${esc(m.notes)}</p>` : ''}<p class="small muted">${m.verified ? '<span class="rm-pill rm-ver">Link checked</span> ' : '<span class="rm-pill rm-mem">Link not yet checked</span> '}${m.copyright_note ? esc(m.copyright_note) : ''}</p></article>`;
@@ -129,15 +129,17 @@ async function indexPage(res) {
     soft(q('rms?hidden=eq.false&select=slug,name,number,prov,kind_label,full_name&order=prov,number.nullslast,name', { all: true })),
     soft(q('towns?hidden=eq.false&rm=not.is.null&select=rm', { all: true })),
   ]);
+  const flaggedMaps = new Set((await soft(q('rm_maps?shows_names=eq.true&status=eq.published&select=rm', { all: true }))).map((m) => m.rm));
   const count = {};
   for (const t of towns) count[t.rm] = (count[t.rm] || 0) + 1;
   const byProv = {};
   for (const r of rms) (byProv[r.prov] = byProv[r.prov] || []).push(r);
   const provs = ORDER.filter((c) => byProv[c]);
   const body = provs.length
-    ? (provs.length > 1 ? `<nav class="rm-az mun-az" aria-label="Jump to a province">${provs.map((c) => `<a href="#p-${c}">${esc(PROV[c])}</a>`).join('')}</nav>` : '') +
-      provs.map((c) => `<section class="stack" id="p-${c}"><h2>${esc(PROV[c])}</h2><ul class="pv-towns mun-list">${byProv[c].map((r) =>
-        `<li><a href="/rm/${esc(r.slug)}">${esc(rmTitle(r))}</a> <span class="muted small">${count[r.slug] ? (count[r.slug] === 1 ? '1 town' : count[r.slug] + ' towns') : ''}</span></li>`).join('')}</ul></section>`).join('')
+    ? (provs.length > 1 ? `<p><label class="check"><input type="checkbox" id="rm-names-only"> <span>Has maps that show owners' names</span></label> <span class="small muted" id="rm-names-count"></span></p>
+    <nav class="rm-az mun-az" aria-label="Jump to a province">${provs.map((c) => `<a href="#p-${c}">${esc(PROV[c])}</a>`).join('')}</nav>` : '') +
+      provs.map((c) => `<section class="stack rm-prov" id="p-${c}"><h2>${esc(PROV[c])}</h2><ul class="pv-towns mun-list">${byProv[c].map((r) =>
+        `<li data-names="${flaggedMaps.has(r.slug) ? 1 : 0}"><a href="/rm/${esc(r.slug)}">${esc(rmTitle(r))}</a> <span class="muted small">${count[r.slug] ? (count[r.slug] === 1 ? '1 town' : count[r.slug] + ' towns') : ''}</span></li>`).join('')}</ul></section>`).join('')
     : `<div class="pv-soon"><p><b>Coming soon.</b> The rural municipalities are being added now, with the towns, hamlets, country schools and cemeteries in each one.</p></div>`;
   const main = `<section class="wrap stack" style="padding-top:22px">
 <p class="crumbs"><a href="/">TownTales</a> › Rural municipalities</p>
