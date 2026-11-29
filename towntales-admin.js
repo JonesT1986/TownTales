@@ -24,7 +24,8 @@
     if (i.origin === "community") return "visitor";
     return "other";
   }
-  function townName(slug) { var t = town(slug); return (t && t.name) || slug; }
+  function tkey(i) { return i.town || ("rm:" + i.rm); }
+  function townName(slug) { if (String(slug).indexOf("rm:") === 0) return "RM page: " + String(slug).slice(3); var t = town(slug); return (t && t.name) || slug; }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
   function msg(t, ok) { var m = document.getElementById("tta-msg"); if (m) { m.textContent = t; m.className = "tt-msg " + (ok ? "ok" : "err"); } }
   function focusTarget() { return String(window.ttAdmFocus || ""); }
@@ -77,10 +78,10 @@
     if (!all.length) return set + (focusMiss ? '<div class="notice info"><p>' + esc(focusMiss) + "</p></div>" : "") + '<div class="empty">Nothing waiting. Share something on the public site to see it here.</div>';
 
     var byTown = {}, bySrc = {};
-    all.forEach(function (i) { byTown[i.town] = (byTown[i.town] || 0) + 1; var s = srcOf(i); bySrc[s] = (bySrc[s] || 0) + 1; });
+    all.forEach(function (i) { byTown[tkey(i)] = (byTown[tkey(i)] || 0) + 1; var s = srcOf(i); bySrc[s] = (bySrc[s] || 0) + 1; });
     if (qf.town && !byTown[qf.town]) qf.town = "";
     if (qf.src && !bySrc[qf.src]) qf.src = "";
-    var shown = all.filter(function (i) { return (!qf.town || i.town === qf.town) && (!qf.src || srcOf(i) === qf.src); });
+    var shown = all.filter(function (i) { return (!qf.town || tkey(i) === qf.town) && (!qf.src || srcOf(i) === qf.src); });
     var ids = new Set(all.map(function (i) { return i.id; }));
     qf.sel.forEach(function (id) { if (!ids.has(id)) qf.sel.delete(id); });
     var selShown = shown.filter(function (i) { return qf.sel.has(i.id); }).length;
@@ -103,7 +104,7 @@
     var list = shown.map(function (i) {
       var s = srcOf(i);
       return '<div class="qitem" id="tta-item-' + esc(i.id) + '"><div class="top"><label class="tta-check tta-pick"><input type="checkbox" data-tta="pick" data-id="' + esc(i.id) + '"' + (qf.sel.has(i.id) ? " checked" : "") + '><span class="sr">Select</span></label><h3>' + esc(i.title) + "</h3><span>" +
-        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(i.town)) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span></span></div>" +
+        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span></span></div>" +
         qimg(i) + "<p>" + esc(i.body) + "</p>" +
         '<dl class="kv"><dt>When</dt><dd>' + esc(i.date_label || "—") + "</dd><dt>Source</dt><dd>" + esc(i.source || "—") +
         (i.source_url ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener">open page</a>' : "") + "</dd><dt>From</dt><dd>" + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "</dd></dl>" +
@@ -332,7 +333,7 @@
     else if (a === "src") { qf.src = el.value; route(); }
     else if (a === "pick") { if (el.checked) qf.sel.add(el.dataset.id); else qf.sel.delete(el.dataset.id); route(); }
     else if (a === "all") {
-      pending().filter(function (i) { return (!qf.town || i.town === qf.town) && (!qf.src || srcOf(i) === qf.src); })
+      pending().filter(function (i) { return (!qf.town || tkey(i) === qf.town) && (!qf.src || srcOf(i) === qf.src); })
         .forEach(function (i) { if (el.checked) qf.sel.add(i.id); else qf.sel.delete(i.id); });
       route();
     }
@@ -356,7 +357,7 @@
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("button[data-tta]"); if (!b) return;
     var a = b.getAttribute("data-tta"), id = b.dataset.id;
-    var shown = pending().filter(function (i) { return (!qf.town || i.town === qf.town) && (!qf.src || srcOf(i) === qf.src); });
+    var shown = pending().filter(function (i) { return (!qf.town || tkey(i) === qf.town) && (!qf.src || srcOf(i) === qf.src); });
     if (a === "pub-sel") return bulk(shown.filter(function (i) { return qf.sel.has(i.id); }).map(function (i) { return i.id; }), "published", "Published {n}.");
     if (a === "dec-sel") return bulk(shown.filter(function (i) { return qf.sel.has(i.id); }).map(function (i) { return i.id; }), "declined", "Declined {n}.");
     if (a === "pub-town") {

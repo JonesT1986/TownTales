@@ -154,7 +154,6 @@ tables.rms = [
   { slug: 'hidden-1-sk', name: 'Hidden', number: 1, prov: 'SK', hidden: true },
 ];
 towns.find((t) => t.slug === 'wapella-sk').rm = 'martin-122-sk';
-towns.find((t) => t.slug === 'whitewood-sk').rm = 'martin-122-sk';
 tables.rm_places = [
   { id: 'p1', rm: 'martin-122-sk', kind: 'school', name: 'Earlswood School District No. 1204', years_label: '1905–1960', location_desc: '10 km north of Wapella', note: 'One-room school. <b>x</b>', tier: 'documented', source: 'SK school district list', source_url: 'https://example.org/sd', status: 'published', sort: 0 },
   { id: 'p2', rm: 'martin-122-sk', kind: 'ghost_town', name: 'Hirsch Colony', years_label: '1886–1910s', tier: 'community', source: 'Family memory', status: 'published', sort: 0 },
@@ -170,6 +169,7 @@ tables.rm_maps = [
 tables.items.push({ id: 'rmw2', town: 'whitewood-sk', kind: 'story', title: 'Grouped RM story', body: 'Saved to two towns at once.', year: 1930, date_label: '1930', status: 'published', scope: 'rm', group_id: 'g1' });
 tables.items.push({ id: 'rmw3', town: 'wapella-sk', kind: 'story', title: 'Grouped RM story', body: 'Saved to two towns at once.', year: 1930, date_label: '1930', status: 'published', scope: 'rm', group_id: 'g1' });
 tables.items.push({ id: 'rmw1', town: 'wapella-sk', kind: 'story', title: 'Threshing crews across the RM', body: 'Every fall the crews moved farm to farm.', year: 1925, date_label: '1920s', source: 'Family memory', status: 'published', scope: 'rm' });
+tables.items.push({ id: 'rmonly1', town: null, rm: 'martin-122-sk', kind: 'story', title: 'RM-only country school story', body: 'Belongs to the RM page alone.', year: 1915, date_label: '1915', status: 'published', scope: 'rm' });
 // extra operators the RM pages use: in.(…), not.is.null, is.null, and the towns→rms embed
 const _filt = filt;
 filt = function (rows, params) {
@@ -194,6 +194,12 @@ filt = function (rows, params) {
       const t = towns.find((x) => 'eq.' + x.slug === u.searchParams.get('slug'));
       const r = t && t.rm && tables.rms.find((x) => x.slug === t.rm && !x.hidden);
       return new Response(JSON.stringify(t ? [{ rm: r || null }] : []), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (table === 'items' && u.searchParams.get('or')) { // or=(rm.eq.X,and(scope.eq.rm,town.in.(a,b)))
+      const m = /^\(rm\.eq\.([^,]+),and\(scope\.eq\.rm,town\.in\.\(([^)]*)\)\)\)$/.exec(u.searchParams.get('or'));
+      const ts = m ? m[2].split(',') : [];
+      const rows = tables.items.filter((i) => i.status === 'published' && m && (i.rm === m[1] || (i.scope === 'rm' && ts.includes(i.town))));
+      return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     const res = await base(url, opts);
     if (!['rm_places', 'rm_maps'].includes(table) || res.status !== 200) return res;

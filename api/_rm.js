@@ -64,11 +64,13 @@ ${maps.length ? `<div class="rm-cems mun-maps">${cards}</div>` : `<div class="pv
 </section>`;
 }
 function histFormHtml(towns, title, slug) {
-  if (!towns.length) return `<div class="btns"><a class="btn alt" href="/#upload">Share history from the ${esc(title)}</a><a class="btn alt" href="/share-a-book">Share an RM history book</a></div>`;
   return `<details class="formbox mun-hist" id="add-history" style="max-width:820px"><summary><b>Add history to the ${esc(title)}</b></summary>
 <form data-tt-rmhist data-rm="${esc(slug)}" novalidate>
-<fieldset class="field mun-pick"><legend>Which towns should it also appear on? <span class="hint">Pick every town's page it belongs on, at least one. It will show on this RM page too.</span></legend>
-${towns.map((t, i) => `<label class="check"><input type="checkbox" name="town" value="${esc(t.slug)}"${towns.length === 1 ? ' checked' : ''}> <span>${esc(t.name)}</span></label>`).join('')}
+<fieldset class="field mun-pick"><legend>Where should it go?</legend>
+<label class="check"><input type="radio" name="where" value="rm" checked> <span>Just the ${esc(title)} page</span></label>
+${towns.length ? `<label class="check"><input type="radio" name="where" value="both"> <span>The ${esc(title)} page and some towns</span></label>
+<div class="mun-towns" hidden><span class="hint">Tick every town it belongs to.</span>
+${towns.map((t) => `<label class="check"><input type="checkbox" name="town" value="${esc(t.slug)}"> <span>${esc(t.name)}</span></label>`).join('')}</div>` : ''}
 </fieldset>
 <div class="grid2"><div class="field"><label for="rh-title">A short name for it</label><input type="text" id="rh-title" name="title" maxlength="200" required placeholder="e.g. The Earlswood school picnic"></div>
 <div class="field"><label for="rh-when">When? <span class="hint">(optional)</span></label><input type="text" id="rh-when" name="when" maxlength="60" placeholder="e.g. 1948 or the 1930s"></div></div>
@@ -81,6 +83,11 @@ ${towns.map((t, i) => `<label class="check"><input type="checkbox" name="town" v
 <p class="err" id="rh-err" role="alert"></p><button class="btn" type="submit">Add this history</button>
 </form><div id="rh-done" role="status"></div>
 <p class="small">Have photos? <a href="/#upload">Share them from a town's page</a>. Whole books: <a href="/share-a-book">share a book</a>.</p></details>`;
+}
+function sharedLine(it, grp, tname) {
+  const ts = [...new Set(it.group_id ? grp[it.group_id] || [] : it.town ? [it.town] : [])].filter((t) => tname[t]);
+  if (!ts.length) return '<p class="small">Shared with the whole RM</p>';
+  return `<p class="small">Also in the archive of ${ts.map((t) => `<a href="/${esc(t)}/archive">${esc(tname[t])}</a>`).join(', ')}</p>`;
 }
 const decade = (y) => (y ? Math.floor(Number(y) / 10) * 10 : null);
 
@@ -151,15 +158,18 @@ async function rmPage(res, slug) {
   const tname = Object.fromEntries(towns.map((t) => [t.slug, t.name]));
   const townSet = new Set(slugs);
   let wide = [], tl = [], cems = [];
-  if (slugs.length) {
-    const IN = inList(slugs);
-    [wide, tl, cems] = await Promise.all([
-      soft(q(`items?town=${IN}&scope=eq.rm&status=eq.published&select=id,town,title,body,year,date_label,source,source_url,group_id&order=year.asc.nullslast&limit=300`)),
-      soft(q(`timeline?town=${IN}&select=town,year,label,title&order=year,sort`, { all: true })),
-      soft(q(`cemeteries?town=${IN}&select=id,town,name,location_desc&order=name`, { all: true })),
-    ]);
-  }
-  // One piece of history saved to several towns shows once here.
+  const IN = slugs.length ? inList(slugs) : null;
+  const orQ = slugs.length
+    ? `or=(rm.eq.${s},and(scope.eq.rm,town.in.(${slugs.map((x) => encodeURIComponent(x)).join(',')})))`
+    : `rm=eq.${s}`;
+  [wide, tl, cems] = await Promise.all([
+    soft(q(`items?${orQ}&status=eq.published&select=id,town,rm,title,body,year,date_label,source,source_url,group_id&order=year.asc.nullslast&limit=300`)),
+    IN ? soft(q(`timeline?town=${IN}&select=town,year,label,title&order=year,sort`, { all: true })) : [],
+    IN ? soft(q(`cemeteries?town=${IN}&select=id,town,name,location_desc&order=name`, { all: true })) : [],
+  ]);
+  // One piece of history saved to several towns shows once here, with every town it is on.
+  const grpTowns = {};
+  for (const it of wide) if (it.group_id && it.town) (grpTowns[it.group_id] = grpTowns[it.group_id] || []).push(it.town);
   const seenGroup = new Set();
   wide = wide.filter((it) => { if (!it.group_id) return true; if (seenGroup.has(it.group_id)) return false; seenGroup.add(it.group_id); return true; });
   tl = tl.filter((e) => e.title).sort((a, b) => (a.year == null) - (b.year == null) || (a.year || 0) - (b.year || 0)).slice(0, 600);
@@ -188,8 +198,8 @@ ${rmCems.length ? `<div class="rm-cems">${rmCems.map((p) => `<article class="rm-
   const wideHtml = `<section class="wrap stack" id="district"><h2>History of the whole district</h2>
 ${wide.length ? `<div class="rm-cems">${wide.map((it) => {
     const b = String(it.body || '');
-    return `<article class="rm-cem"><p class="eyebrow">${esc(it.date_label || it.year || '')}</p><h4>${esc(it.title || 'Untitled')}</h4>${b ? `<p>${esc(b.slice(0, 420))}${b.length > 420 ? '…' : ''}</p>` : ''}<p class="small">Shared on <a href="/${esc(it.town)}/archive">${esc(tname[it.town] || 'the town')}'s archive</a></p>${srcLine(it.source, it.source_url)}</article>`;
-  }).join('')}</div>` : `<div class="pv-soon"><p>Some history belongs to the whole RM rather than one town: the threshing crews, the country schools, the dry years, the rural telephone company, the church picnics. Have something like that? Add it below, or share it on any town's page and tick <b>"This is about the whole RM or district"</b>. It will show up here.</p></div>`}
+    return `<article class="rm-cem"><p class="eyebrow">${esc(it.date_label || it.year || '')}</p><h4>${esc(it.title || 'Untitled')}</h4>${b ? `<p>${esc(b.slice(0, 420))}${b.length > 420 ? '…' : ''}</p>` : ''}${sharedLine(it, grpTowns, tname)}${srcLine(it.source, it.source_url)}</article>`;
+  }).join('')}</div>` : `<div class="pv-soon"><p>Some history belongs to the whole RM rather than one town: the threshing crews, the country schools, the dry years, the rural telephone company, the church picnics. Have something like that? Add it below, or share it on any town's page and tick <b>"Also add this to the RM"</b>. It will show up here.</p></div>`}
 ${histFormHtml(towns, title, slug)}
 </section>`;
 
