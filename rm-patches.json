@@ -2,13 +2,5 @@
   {
     "find": "Not there? <a href=\"#addtown\">Add your town</a> first.</span></div></div>",
     "replace": "Not there? <a href=\"#addtown\">Add your town</a> first.</span></div><div id=\"u-rmask\"></div></div>"
-  },
-  {
-    "find": "origin:\"community\",status:\"pending\",created_at:now()};",
-    "replace": "origin:\"community\",status:\"pending\",created_at:now()};if(f.elements.rmwide&&f.elements.rmwide.checked){it.scope=\"rm\";it.rm=f.elements.rmwide.getAttribute(\"data-rm\");}"
-  },
-  {
-    "find": "contact_email:it.contact_email};",
-    "replace": "contact_email:it.contact_email};if(it.scope===\"rm\"){row.scope=\"rm\";if(it.rm)row.rm=it.rm;}"
   }
 ]
