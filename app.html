@@ -391,7 +391,7 @@ async upload(file){const path=`${Date.now()}-${Math.random().toString(36).slice(
 const r=await fetch(`${CFG.url}/storage/v1/object/uploads/${path}`,{method:"POST",headers:{apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,"Content-Type":"image/jpeg"},body:file});
 if(!r.ok)throw new Error("Photo upload failed");return `${CFG.url}/storage/v1/object/public/uploads/${path}`;},
 async addItem(it,blob){if(blob)it.image_url=await this.upload(blob);
-const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email};
+const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline};
 await this.post("items",row);return it;},
 async api(action,payload){const key=sessionStorage.getItem("tt-admin")||"";const r=await fetch(CFG.url+"/functions/v1/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify(payload)});if(!r.ok)throw new Error(await r.text());return r.json();},
 setItem(id,patch){return this.api("moderate",{item:id,patch});},
@@ -558,6 +558,31 @@ ${i.body?`<p class="body">${esc(i.body)}</p>`:""}
 ${used.length?`<div class="stack"><h2>On the timeline</h2><div class="stack">${used.map(entryRow).join("")}</div></div>`:`<p class="muted">Not on the timeline yet. It's used the next time the timeline is rebuilt, if it has a date to hang on.</p>`}
 <div class="btns"><a class="btn alt" href="#t-${esc(t.slug)}/archive">Back to the archive</a><button class="btn alt" data-act="correct" data-id="${esc(i.id)}">Report a problem</button></div>
 </section>`;};
+const WHO=[["family","Family or personal","Your own album, letters or memories"],["museum","Museum or archive","A museum, archive or heritage centre"],["society","Historical society or library","A local history group or library"],["town","Town or RM office","The town, village or rural municipality"],["school","School or church","A school, church or congregation"],["media","Newspaper or publisher","A newspaper, magazine or book"],["other","Something else","Anything that doesn't fit above"]];
+function entryHtml(n){
+return `<fieldset class="entry" data-entry="${n}" style="border:2px solid var(--ink);padding:14px;margin:0 0 18px"><legend class="lbl"><span class="up-step">Item ${n}</span></legend>
+<div class="stack" style="gap:12px">
+<div class="field"><span class="lbl">What do you have? Tap one.</span><div class="kinds">${Object.entries(UPKINDS).map(([k,[ic,l,d]],i)=>`<label class="kind"><input type="radio" name="kind${n}" value="${k}"${i===0?" checked":""}><span class="ico" aria-hidden="true">${ic}</span><span><b>${esc(l)}</b>${esc(d)}</span></label>`).join("")}</div></div>
+<div class="field" data-filebox><label for="file${n}">Upload a photo or a picture of the page</label><input type="file" id="file${n}" name="file${n}" accept="image/*"><span class="hint">A phone photo of a clipping or a booklet page works fine.</span><div data-prev></div></div>
+<div class="field"><label for="title${n}">Give it a short name</label><input type="text" id="title${n}" name="title${n}" placeholder="e.g. Main Street after the 1947 blizzard"><span class="hint">A few words, like a caption under a picture.</span></div>
+<div class="field"><label for="body${n}" data-body-l>Tell us about it</label><textarea id="body${n}" name="body${n}" rows="4" placeholder="Who's in it, what was happening, anything you know."></textarea><span class="hint">Write it the way you'd say it. Spelling doesn't matter.</span></div>
+<div class="grid2"><div class="field"><label for="when${n}">When was it? <span class="hint">(a guess is fine)</span></label><input type="text" id="when${n}" name="when${n}" placeholder="e.g. 1947, or 1950s"></div>
+<div class="field"><label for="source${n}">Where did it come from?</label><input type="text" id="source${n}" name="source${n}" placeholder="e.g. Grandma's album, the Leader-Post"></div></div>
+<div class="field"><span class="lbl">Who is sharing this?</span>${WHO.map(([k,l,d],i)=>`<label class="check"><input type="radio" name="who${n}" value="${k}"${i===0?" checked":""}> <span><b>${esc(l)}</b> <span class="hint">${esc(d)}</span></span></label>`).join("")}</div>
+<div class="field"><span class="lbl">Should this go on the town timeline?</span>
+<label class="check"><input type="radio" name="tl${n}" value="timeline" checked> <span><b>Yes, add it to the timeline</b> <span class="hint">It shows in the year-by-year history as well as the archive.</span></span></label>
+<label class="check"><input type="radio" name="tl${n}" value="archive"> <span><b>No, keep it in the archive only</b> <span class="hint">It stays in the archive, but not in the timeline.</span></span></label></div>
+<div class="field up-link" data-urlbox><label for="url${n}" data-url-l>Have a website link you want to add? Paste it here <span class="hint">(optional)</span></label><input type="text" inputmode="url" autocomplete="off" id="url${n}" name="url${n}" placeholder="e.g. www.saskhistory.ca/wapella"></div>
+</div>${n===1?"":'<div class="btns" style="margin-top:12px"><button type="button" class="btn alt" data-act="rm-entry">Remove this item</button></div>'}</fieldset>`;
+}
+function readPhoto(file,prev,cb){if(!file){prev.innerHTML="";cb(null);return;}
+const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const max=LIVE?1600:900,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);const data=c.toDataURL("image/jpeg",0.8);prev.innerHTML=`<img src="${data}" alt="Preview" style="max-width:260px;border:2px solid var(--ink);margin-top:6px">`;c.toBlob(b=>cb({data,blob:b}),"image/jpeg",0.82);};img.src=fr.result;};fr.readAsDataURL(file);}
+function uploadChange(ev){const t=ev.target;const en=t.closest&&t.closest("[data-entry]");if(!en)return;const n=en.dataset.entry;
+if(t.name==="kind"+n){const k=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;en.querySelector("[data-filebox]").hidden=k==="story"||k==="link";const bl=en.querySelector("[data-body-l]");if(bl)bl.textContent=k==="story"?"Your story":k==="document"?"What does it say? (a summary or the text itself)":"Tell us about it";}
+else if(t.name==="file"+n){const f=t.form;f._photos=f._photos||{};readPhoto(t.files[0],en.querySelector("[data-prev]"),p=>{f._photos[n]=p;});}}
+function uploadClick(ev){const b=ev.target.closest&&ev.target.closest("[data-act]");if(!b)return;const f=b.closest("form[data-form='upload']");if(!f)return;
+if(b.dataset.act==="add-entry"){const wrap=document.getElementById("u-entries");const ns=[...f.querySelectorAll("[data-entry]")].map(e=>+e.dataset.entry);const n=Math.max(...ns)+1;wrap.insertAdjacentHTML("beforeend",entryHtml(n));wrap.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"});}
+else if(b.dataset.act==="rm-entry"){const en=b.closest("[data-entry]");if(f._photos)delete f._photos[en.dataset.entry];en.remove();}}
 P.upload=()=>{if(prefill.town&&town(prefill.town))upTown=prefill.town;const sel=upTown&&town(upTown)?upTown:"";const has=liveTowns().length;return `
 <section class="wrap stack up-easy"><p class="eyebrow">Share history</p><h1>Add something to your town's history</h1>
 <p class="lede">An old photo, a newspaper clipping, a story only you remember, or a link to a website. Fill in what you can. Nothing needs to be perfect.</p>
@@ -568,23 +593,14 @@ ${has?`<form class="formbox" data-form="upload" novalidate>
 <div class="tpick-chosen" id="u-town-chosen"${sel?"":" hidden"}><span id="u-town-name">${sel&&town(sel)?esc(town(sel).name+", "+town(sel).prov):""}</span><button type="button" id="u-town-change">Change town</button></div>
 <div id="u-town-find"${sel?" hidden":""}><input type="search" id="u-town-q" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Type your town's name"><ul class="tpick-list" id="u-town-list" hidden></ul>
 <span class="hint">Type the first few letters, then tap your town in the list. Not there? <a href="#addtown">Add your town</a> first.</span></div></div>
-<fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:10px"><span class="up-step">Step 2</span>What do you have? Tap one.</legend>
-<div class="kinds">${Object.entries(UPKINDS).map(([k,[ic,l,d]],n)=>`<label class="kind"><input type="radio" name="kind" value="${k}"${n===0?" checked":""}><span class="ico" aria-hidden="true">${ic}</span><span><b>${esc(l)}</b>${esc(d)}</span></label>`).join("")}</div>
-<p class="hint">Have a website link you want to add? Choose <b>A website link</b> above, or paste it in the link box further down.</p></fieldset>
-<div class="field" id="u-filebox"><label for="u-file">Photo or picture of the page</label><input type="file" id="u-file" name="file" accept="image/*"><span class="hint">A phone photo of a clipping or a booklet page works fine.</span><div id="u-prev"></div></div>
-<div class="field"><span class="up-step">Step 3</span><label for="u-title">Give it a short name</label><input type="text" id="u-title" name="title" placeholder="e.g. Main Street after the 1947 blizzard"><span class="hint">A few words, like a caption under a picture.</span></div>
-<div class="field"><label for="u-body" id="u-body-l">Tell us about it</label><textarea id="u-body" name="body" rows="5" placeholder="Who's in it, what was happening, anything you know."></textarea><span class="hint">Write it the way you'd say it. Spelling doesn't matter.</span></div>
-<div class="grid2">
-<div class="field"><label for="u-when">When was it? <span class="hint">(a guess is fine)</span></label><input type="text" id="u-when" name="when" placeholder="e.g. 1947, or 1950s"></div>
-<div class="field"><label for="u-source">Where did it come from?</label><input type="text" id="u-source" name="source" placeholder="e.g. Grandma's album, the Leader-Post"></div>
-</div>
-<div class="field up-link" id="u-urlbox"><label for="u-url" id="u-url-l">Have a website link you want to add? Paste it here <span class="hint">(optional)</span></label><input type="text" inputmode="url" autocomplete="off" id="u-url" name="url" placeholder="e.g. www.saskhistory.ca/wapella">
-<span class="hint">How to copy a link:<ol><li>Go to the web page you want to share.</li><li>Click the address bar at the very top of the screen (on a phone, press and hold it), then choose <b>Copy</b>.</li><li>Come back here, click in this box (on a phone, press and hold), and choose <b>Paste</b>.</li></ol></span></div>
+<div id="u-entries">${entryHtml(1)}</div>
+<div class="btns" style="margin-bottom:18px"><button type="button" class="btn alt" data-act="add-entry">Add another item</button></div>
+<p class="hint" style="margin-top:-8px">Add as many items as you like. Everything goes to us together when you press the big button at the bottom.</p>
 <span class="up-step">Step 4</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email"><span class="hint">Only if we have a question. Never shown.</span></div></div>
 <label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it's OK to share this (it's mine, or it's already public), and TownTales can show it on the town's page with credit.</span></label>
 <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="u-err" role="alert"></p>
-<button class="btn" type="submit" id="u-go">Send it to TownTales</button>
+<button class="btn" type="submit" id="u-go">Send everything to TownTales</button>
 </form><div id="u-done"></div>`:`<div class="notice info"><b>There are no towns yet.</b><p>Start with your town's page, then come back here.</p><div class="btns"><a class="btn" href="#addtown">Add your town</a></div></div>`}
 </section>`;};
 P.how=()=>`
@@ -689,7 +705,7 @@ if(r==="home"){drawLine();arrive();const ln=document.getElementById("line");if(l
 if(r==="timeline"){drawTimeline();const q=document.getElementById("f-q");if(q)q.addEventListener("input",()=>{tf.q=q.value;drawTimeline();});}
 if(r==="archive"){drawArchive();[["a-q","input","q"],["a-kind","change","kind"],["a-sort","change","sort"]].forEach(([id,ev,k])=>{const el=document.getElementById(id);if(el)el.addEventListener(ev,()=>{af[k]=el.value;drawArchive();});});}
 if(r==="towns"){drawTowns();document.getElementById("tw-q").addEventListener("input",e=>{townFilter.q=e.target.value;drawTowns();});document.getElementById("tw-prov").addEventListener("change",e=>{townFilter.prov=e.target.value;drawTowns();});}
-if(r==="upload"){const f=document.querySelector('[data-form="upload"]');if(f){townPicker();f.addEventListener("change",ev=>{if(ev.target.name==="kind")kindUI(f);});document.getElementById("u-file").addEventListener("change",onPhoto);kindUI(f);}}
+if(r==="upload"){const f=document.querySelector('[data-form="upload"]');if(f){townPicker();f.addEventListener("change",uploadChange);f.addEventListener("click",uploadClick);}}
 }
 function kindUI(f){const k=(f.querySelector('input[name="kind"]:checked')||{}).value;document.getElementById("u-filebox").hidden=k==="story"||k==="link";document.getElementById("u-urlbox").hidden=false;const ul=document.getElementById("u-url-l");if(ul)ul.innerHTML=k==="link"?'Paste the website address here':'Have a website link you want to add? Paste it here <span class="hint">(optional)</span>';
 document.getElementById("u-body-l").textContent=k==="story"?"Your story":k==="document"?"What does it say? (a summary or the text itself)":"Tell us about it";}
@@ -734,21 +750,25 @@ if(ex)return done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is alr
 const t={slug,name,prov:val(f,"prov"),est,line:val(f,"line"),intro:val(f,"intro"),added_by:val(f,"you"),added_email:val(f,"email"),hidden:false,created_at:now()};
 try{await DB.addTown(t);}catch(err){return fail(e,"Couldn't save that just now. Please try again in a minute.");}
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
-F.upload=async f=>{if(val(f,"website"))return;const e="u-err";const kind=(f.querySelector('input[name="kind"]:checked')||{}).value;
-if(!val(f,"town")||!town(val(f,"town")))return fail(e,"Please pick your town in Step 1: type its name, then tap it in the list.");
-if(kind==="photo"&&!photoData)return fail(e,"Choose a photo first.");
-if(!val(f,"title"))return fail(e,"Please give it a short name in Step 3.");
-if(kind==="story"&&val(f,"body").length<30)return fail(e,"Tell us a little more of the story.");
-let url=val(f,"url").replace(/\s+/g,"");if(url&&!/^https?:\/\//i.test(url))url="https://"+url.replace(/^\/+/,"");
-if(url&&!/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(url))return fail(e,"That link doesn't look right. Copy it from the address bar at the top of the web page and paste it again.");
-if(kind==="link"&&!url)return fail(e,"Paste the website address in the link box.");
+F.upload=async f=>{if(val(f,"website"))return;const e="u-err";
+const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
+const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];
+for(const en of ens){const n=en.dataset.entry;const lab=ens.length>1?"Item "+(ens.indexOf(en)+1)+": ":"";const g=k=>val(f,k+n);
+ const kind=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const p=photos[n]||null;
+ if(kind==="photo"&&!p)return fail(e,lab+"Choose a photo first.");
+ if(!g("title"))return fail(e,lab+"Please give it a short name.");
+ if(kind==="story"&&g("body").length<30)return fail(e,lab+"Tell us a little more of the story.");
+ let url=g("url").replace(/\s+/g,"");if(url&&!/^https?:\/\//i.test(url))url="https://"+url.replace(/^\/+/,"");
+ if(url&&!/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(url))return fail(e,lab+"That link doesn't look right. Copy it from the address bar at the top of the web page and paste it again.");
+ if(kind==="link"&&!url)return fail(e,lab+"Paste the website address in the link box.");
+ const when=g("when");const hasFile=p&&kind!=="story"&&kind!=="link";
+ items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title"),body:g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?p.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive"},blob:LIVE&&hasFile?p.blob:null});}
 if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
-const when=val(f,"when");const it={id:uid("i"),town:val(f,"town"),kind,title:val(f,"title"),body:val(f,"body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(kind!=="story"&&kind!=="link"?photoData:""),source:val(f,"source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now()};
-const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Saving…";
-try{await DB.addItem(it,LIVE&&kind!=="story"&&kind!=="link"?photoBlob:null);}catch(err){btn.disabled=false;btn.textContent="Add to the archive";return fail(e,"Couldn't save that just now. Please try again in a minute.");}
-photoBlob=null;photoData="";const t=town(it.town)||{name:"",slug:it.town};
-done("u-done",`<div class="notice ok"><h3>Got it. Thank you${it.contributor?", "+esc(it.contributor):""}.</h3><p>We take a quick look at new uploads, then it goes into ${esc(t.name)}'s archive and the timeline rebuilds to include it.</p><div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
+const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";
+try{while(items.length){const x=items[0];await DB.addItem(x.it,x.blob);items.shift();}}catch(err){btn.disabled=false;btn.textContent="Send everything to TownTales";return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest.");}
+const count=ens.length;f._photos={};const t=town(townSlug)||{name:"",slug:townSlug};const who=val(f,"name");
+done("u-done",`<div class="notice ok"><h3>Got it. Thank you${who?", "+esc(who):""}.</h3><p>${count>1?"We received "+count+" items. ":""}We take a quick look at new uploads, then they go into ${esc(t.name)}'s archive. Anything you chose for the timeline is added when the timeline rebuilds.</p><div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
 F.correction=f=>{const e="cr-err";if(val(f,"text").length<10)return fail(e,"Tell us what's wrong.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email so we can reply.");
 const row={what:val(f,"what"),text:val(f,"text"),name:val(f,"name"),email:val(f,"email")};
 (LIVE?live.post("reports",row):Promise.resolve()).then(()=>done("cr-done",`<div class="notice ok"><h3>Thanks. We've got it.</h3><p>We'll reply to ${esc(row.email)} within a few days.</p></div>`,f),()=>fail(e,"Couldn't send just now. Please try again."));};
