@@ -391,7 +391,7 @@ async upload(file){const path=`${Date.now()}-${Math.random().toString(36).slice(
 const r=await fetch(`${CFG.url}/storage/v1/object/uploads/${path}`,{method:"POST",headers:{apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,"Content-Type":"image/jpeg"},body:file});
 if(!r.ok)throw new Error("Photo upload failed");return `${CFG.url}/storage/v1/object/public/uploads/${path}`;},
 async addItem(it,blob){if(blob)it.image_url=await this.upload(blob);
-const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline};
+const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline};if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
 await this.post("items",row);return it;},
 async api(action,payload){const key=sessionStorage.getItem("tt-admin")||"";const r=await fetch(CFG.url+"/functions/v1/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify(payload)});if(!r.ok)throw new Error(await r.text());return r.json();},
 setItem(id,patch){return this.api("moderate",{item:id,patch});},
@@ -752,7 +752,7 @@ try{await DB.addTown(t);}catch(err){return fail(e,"Couldn't save that just now. 
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
 F.upload=async f=>{if(val(f,"website"))return;const e="u-err";
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
-const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];
+const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];const rmBox=f.querySelector('input[name="rmwide"]');const rmOn=!!(rmBox&&rmBox.checked);const rmSlug=rmOn?rmBox.getAttribute("data-rm"):"";
 for(const en of ens){const n=en.dataset.entry;const lab=ens.length>1?"Item "+(ens.indexOf(en)+1)+": ":"";const g=k=>val(f,k+n);
  const kind=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const p=photos[n]||null;
  if(kind==="photo"&&!p)return fail(e,lab+"Choose a photo first.");
@@ -762,7 +762,7 @@ for(const en of ens){const n=en.dataset.entry;const lab=ens.length>1?"Item "+(en
  if(url&&!/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(url))return fail(e,lab+"That link doesn't look right. Copy it from the address bar at the top of the web page and paste it again.");
  if(kind==="link"&&!url)return fail(e,lab+"Paste the website address in the link box.");
  const when=g("when");const hasFile=p&&kind!=="story"&&kind!=="link";
- items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title"),body:g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?p.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive"},blob:LIVE&&hasFile?p.blob:null});}
+ items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title"),body:g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?p.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?p.blob:null});}
 if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
 const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";
