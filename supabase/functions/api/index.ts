@@ -488,7 +488,7 @@ async function allItems(town: string) {
   const out: any[] = [];
   for (let from = 0; from < 5000; from += 1000) {
     const { data, error } = await db.from("items").select("id,kind,title,body,date_label,year,source,pin_timeline")
-      .eq("town", town).eq("status", "published").order("year", { nullsFirst: false }).order("created_at").order("id").range(from, from + 999);
+      .eq("town", town).eq("status", "published").or("add_to_timeline.is.null,add_to_timeline.eq.true").order("year", { nullsFirst: false }).order("created_at").order("id").range(from, from + 999);
     if (error) throw error;
     out.push(...(data ?? []));
     if ((data ?? []).length < 1000) break;
