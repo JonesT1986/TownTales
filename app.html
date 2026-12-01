@@ -584,7 +584,7 @@ function uploadClick(ev){const b=ev.target.closest&&ev.target.closest("[data-act
 if(b.dataset.act==="add-entry"){const wrap=document.getElementById("u-entries");const ns=[...f.querySelectorAll("[data-entry]")].map(e=>+e.dataset.entry);const n=Math.max(...ns)+1;wrap.insertAdjacentHTML("beforeend",entryHtml(n));wrap.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"});}
 else if(b.dataset.act==="rm-entry"){const en=b.closest("[data-entry]");if(f._photos)delete f._photos[en.dataset.entry];en.remove();}}
 P.door=slug=>{const t=town(slug);if(!t)return `<section class="wrap stack"><h1>We couldn't find that town</h1><p><a href="#towns">Find your town</a></p></section>`;
-const opts=[["photo","A photo","An old picture, a snapshot, a scan","#upload"],["clipping","A newspaper clipping","From a paper, a scrapbook or a drawer","#t-"+slug+"/clip"],["document","A document","Letters, certificates, booklets, pages from a local history book","#upload"],["story","A memory or story","Typed in, no file needed","#upload"],["correction","A correction","Something already on the page that isn't right","#corrections"]];
+const opts=[["photo","A photo","An old picture, a snapshot, a scan","#upload"],["clipping","A newspaper clipping","From a paper, a scrapbook or a drawer","#t-"+slug+"/archive"],["document","A document","Letters, certificates, booklets, pages from a local history book","#upload"],["story","A memory or story","Typed in, no file needed","#upload"],["correction","A correction","Something already on the page that isn't right","#corrections"]];
 return `<section class="wrap stack up-easy"><p class="eyebrow">Share something for ${esc(t.name)}</p><h1>What are you sharing?</h1>
 <p class="lede">Tap one. We'll open a simple form for it, already set to ${esc(t.name)}, ${esc(t.prov)}. Nothing needs to be perfect, and we look at everything before it goes on the page.</p>
 <div class="kinds">${opts.map(([k,l,d,h])=>`<a class="kind" href="${h}" data-act="door" data-kind="${k}" data-town="${esc(slug)}" style="text-decoration:none;color:inherit"><span><b>${esc(l)}</b>${esc(d)}</span></a>`).join("")}</div>
@@ -784,7 +784,7 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-ac
 if(a==="settown"){prefill.town=b.dataset.town;if(location.hash===b.getAttribute("href"))route();return;}
 if(a==="addpre"){prefill.town=b.dataset.town;if(location.hash==="#addtown")route();return;}
 if(a==="again"){prefill.town=b.dataset.town;route();return;}
-if(a==="door"){const k=b.dataset.kind;prefill.town=b.dataset.town;if(k==="document"||k==="story"||k==="photo")prefill.kind=k;if(k==="correction"){const tt=town(b.dataset.town)||{};prefill.what=tt.name?tt.name+", "+tt.prov:"";}if(k==="clipping"){prefill={};}if(location.hash===b.getAttribute("href"))route();return;}
+if(a==="door"){const k=b.dataset.kind;prefill.town=b.dataset.town;if(k==="document"||k==="story"||k==="photo")prefill.kind=k;if(k==="correction"){const tt=town(b.dataset.town)||{};prefill.what=tt.name?tt.name+", "+tt.prov:"";}if(k==="clipping"){prefill={};window.ttOpenClip=1;}if(location.hash===b.getAttribute("href"))route();return;}
 if(a==="toshare"){ev.preventDefault();const s=document.getElementById(b.getAttribute("href").slice(1));if(s)s.scrollIntoView({behavior:"smooth",block:"start"});return;}
 if(a==="correct"){const i=S.items.find(x=>x.id===id);prefill.what=i?`${(town(i.town)||{}).name||""}: ${i.title}`:"";location.hash="#corrections";return;}
 if(a==="donatemsg"){prefill.what="I'd like to donate";return;}
