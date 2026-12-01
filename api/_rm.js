@@ -259,7 +259,7 @@ ${wideHtml}
 ${timelineHtml(tl, tname)}
 <section class="wrap"><p class="small">Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></section>`;
 
-  const thin = !towns.length && !places.length && !wide.length && !maps.length && !r.intro;
+  const thin = !towns.length && !places.length && !wide.length && !maps.length && !firstOwners.length && !r.intro;
   send(res, 200, page({
     title: `${rmLong(r)}, ${prov} — History, Towns, Schools and Cemeteries | TownTales`,
     desc: `History of the ${title}, ${prov}${towns.length ? ': ' + towns.slice(0, 6).map((t) => t.name).join(', ') + (towns.length > 6 ? ' and more' : '') : ''}. Hamlets, country school districts, churches, cemeteries and a district timeline.`,

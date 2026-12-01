@@ -102,8 +102,19 @@ module.exports = async (req, res) => {
     } catch (e) { /* teams table unavailable: skip */ }
     // Rural municipality pages (Nov 27 2026). Table missing or empty: skip.
     try {
-      const rms = await q('rms?hidden=eq.false&select=slug', { all: true, timeout: 8000 });
-      if (rms.length) { urls.push(S + '/rm'); for (const r of rms) urls.push(`${S}/rm/${r.slug}`); }
+      const rms = await q('rms?hidden=eq.false&select=slug,intro,intro_source', { all: true, timeout: 8000 });
+      // Pages with nothing on them are noindex, so keep them out of the sitemap too. If the checks fail, list them all.
+      let has = null;
+      try {
+        has = new Set();
+        for (const t of ['rm_town_links', 'rm_places', 'rm_maps', 'rm_first_owners']) {
+          const f = t === 'rm_town_links' ? '' : '&status=eq.published';
+          const col = t === 'rm_town_links' ? 'towns?rm=not.is.null&select=rm' : `${t}?select=rm${f}`;
+          for (const x of await q(col, { all: true, timeout: 8000 })) has.add(x.rm);
+        }
+      } catch (e) { has = null; }
+      const live = rms.filter((r) => !has || has.has(r.slug) || (r.intro && r.intro_source));
+      if (live.length) { urls.push(S + '/rm'); for (const r of live) urls.push(`${S}/rm/${r.slug}`); }
     } catch (e) { /* skip */ }
     return send(res, urlset(urls));
   }
