@@ -301,7 +301,7 @@ footer .hand{color:var(--wheat)}
 <div class="wrap">
 <div><h3>TownTales</h3><p class="hand">Every town has a story. Let's keep it.</p><p class="small">Preserving prairie history, one town at a time.</p></div>
 <div><h3>Take part</h3><ul><li><a href="#addtown">Add your town</a></li><li><a href="#upload">Share photos, stories and clippings</a></li><li><a href="#towns">Find your town</a></li><li><a href="/rm">Rural municipalities</a></li><li><a href="/books">Buy a town history book</a></li><li><a href="#donate">Donate</a></li><li><a href="/donors">Our donors</a></li></ul></div>
-<div><h3>About</h3><ul><li><a href="#how">How it works</a></li><li><a href="#corrections">Corrections and removals</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+<div><h3>About</h3><ul><li><a href="#how">How it works</a></li><li><a href="#status-">Check your submission</a></li><li><a href="#corrections">Corrections and removals</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
 </div>
 </footer>
 <script>
@@ -712,7 +712,7 @@ try{
 if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
 else if(r.startsWith("i-")){html=P.item(r.slice(2));navKey="towns";kind="item";}
 else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);html=P.door(slug);navKey="towns";kind="door";}
-else if(r.startsWith("status-")){html=P.status(r.slice(7));navKey="towns";kind="status";}
+else if(r.startsWith("status-")){html=P.status(r.slice(7));navKey="towns";kind="status";document.title="Check your submission | TownTales";}
 else html=(P[r]||P.home)();
 }catch(e){html=`<section class="wrap stack"><h1>Something went wrong loading this page</h1><p class="muted">${esc(e.message)}</p><p><a href="#home">Back home</a></p></section>`;}
 view.innerHTML=html;
