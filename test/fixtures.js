@@ -160,6 +160,10 @@ tables.rm_places = [
   { id: 'p3', rm: 'martin-122-sk', kind: 'cemetery', name: 'Buck Lake Cemetery', location_desc: 'SE of town', tier: 'documented', source: 'SGS index', status: 'published', sort: 0 },
   { id: 'p4', rm: 'martin-122-sk', kind: 'hamlet', name: 'Hidden place', tier: 'documented', source: 'x', status: 'hidden', sort: 0 },
 ];
+tables.rm_first_owners = [
+  { id: 'f1', rm: 'martin-122-sk', township: 15, range: 33, meridian: 'W1', section: 2, quarter: 'NE', part: 'NE 2', grantee_name: 'John <i>Smith</i>', grant_reference: 'Patent 1', grant_date: '1905', notes: null, sort: 1, status: 'published' },
+  { id: 'f2', rm: 'martin-122-sk', township: 15, range: 33, meridian: 'W1', section: 3, quarter: 'SW', part: 'SW 3', grantee_name: 'Anna Martin', grant_reference: null, grant_date: null, notes: null, sort: 2, status: 'published' },
+];
 tables.rm_maps = [
   { id: 'm2', rm: 'martin-122-sk', title: 'Cummins map, sheet 14', year: 1922, year_label: null, map_type: 'cummins', holder: 'Provincial Archives of Saskatchewan', url: 'https://example.org/cummins-1922', covers_whole_rm: 'part', access: 'free online', copyright_note: 'Published 1922', verified: true, image_url: 'https://example.org/m2.jpg', image_cleared: true, notes: null, sort: 0, status: 'published' },
   { id: 'm1', rm: 'martin-122-sk', title: 'Homesteader map <b>x</b>', year: 1914, year_label: 'c. 1914', map_type: 'homesteader', holder: 'Map project', url: 'https://example.org/h1914', covers_whole_rm: 'yes', access: 'free online', copyright_note: null, verified: false, image_url: 'https://example.org/secret.jpg', image_cleared: false, notes: null, sort: 0, status: 'published' },
@@ -202,7 +206,7 @@ filt = function (rows, params) {
       return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     const res = await base(url, opts);
-    if (!['rm_places', 'rm_maps'].includes(table) || res.status !== 200) return res;
+    if (!['rm_places', 'rm_maps', 'rm_first_owners'].includes(table) || res.status !== 200) return res;
     const rows = (await res.json()).filter((r) => r.status === 'published');
     return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
   };

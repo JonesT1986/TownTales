@@ -54,14 +54,14 @@ function firstOwnersHtml(rows, title, slug) {
     const secs = new Set(g.rows.map((r) => r.section));
     const items = g.rows.map((r) => {
       const notes = r.notes ? `<p class="small muted">${esc(r.notes)}</p>` : '';
-      return `<li><span>${esc(r.part)} — ${esc(r.grantee_name)}</span>${r.grant_reference ? ` <span class="small muted">· ${esc(r.grant_reference)}</span>` : ''}${r.grant_date ? ` <span class="small muted">· Patented ${esc(r.grant_date)}</span>` : ''}${notes}</li>`;
+      return `<li data-fo="${esc(String(r.grantee_name || '').toLowerCase())}"><span>${esc(r.part)} — ${esc(r.grantee_name)}</span>${r.grant_reference ? ` <span class="small muted">· ${esc(r.grant_reference)}</span>` : ''}${r.grant_date ? ` <span class="small muted">· Patented ${esc(r.grant_date)}</span>` : ''}${notes}</li>`;
     }).join('');
     return `<details class="formbox mun-hist" style="max-width:820px"><summary><b>Township ${g.township}, Range ${g.range}, ${esc(MERIDIAN_WORD[g.meridian] || g.meridian)}</b> <span class="small muted">${g.rows.length} entries · grants recorded for ${secs.size} of this township's 36 sections</span></summary><ol class="mun-fo">${items}</ol></details>`;
   }).join('');
   const coverage = listed.length ? `<p class="small"><b>Listed so far:</b> ${esc(listed.join('; '))}. More townships will follow.</p>` : '';
   return `<section class="wrap stack" id="first-owners"><h2>First owners of the ${esc(title)}</h2>
 <p class="muted">Every farm here began with a patent — the first title the Crown granted for that piece of land. A homesteader earned a patent by living on the quarter, breaking the land and putting up buildings. Not every first owner was a settler, though: the Canadian Pacific Railway and the Hudson's Bay Company received whole sections by grant, and sold the land on from there. The lists below name the first owners of record, parcel by parcel, from the federal land-grant records. The Cummins maps in the Maps section above pick the story up a generation later, showing who held the same land in the 1920s.</p>
-${rows.length ? `${coverage}<div class="rm-cems mun-maps">${groupHtml}</div>` : `<div class="pv-soon"><p>No first owners are listed for the ${esc(title)} yet. If your family took up land in this RM, or you hold a copy of an old patent, tell us below.</p></div>`}
+${rows.length ? `${coverage}<div class="field" style="max-width:420px"><label for="fo-find">Find a family name</label><input type="search" id="fo-find" maxlength="60" autocomplete="off" placeholder="e.g. Martin"> <span class="small muted" id="fo-count" aria-live="polite"></span></div><div class="rm-cems mun-maps">${groupHtml}</div>` : `<div class="pv-soon"><p>No first owners are listed for the ${esc(title)} yet. If your family took up land in this RM, or you hold a copy of an old patent, tell us below.</p></div>`}
 <details class="formbox mun-suggest" style="max-width:820px"><summary><b>Know a first owner who belongs on this list?</b> Tell us where to find the record</summary>
 <form data-tt-mapform data-rm="${esc(slug)}" novalidate>
 <p class="small">Send the record details below and we'll check them against the land-grant records before anything is added.</p>
