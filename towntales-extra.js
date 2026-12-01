@@ -456,7 +456,7 @@
     sec.className = "wrap stack"; sec.id = "tt-cl";
     var tn = townName();
     sec.innerHTML = '<p class="eyebrow">Newspaper clippings</p><h2>Clippings from ' + esc(tn) + '</h2><div id="tt-cl-list" class="cl-grid"><p class="muted">Loading…</p></div>' + clipForm(t.slug, tn);
-    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+    if (window.ttOpenClip) anchor.parentNode.insertBefore(sec, anchor); else anchor.parentNode.insertBefore(sec, anchor.nextSibling);
     sec.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-clip]"); if (b) openClip(b.getAttribute("data-clip")); });
     get("clippings?town=eq." + encodeURIComponent(t.slug) + "&select=id,image_url,paper_name,date_label,headline,submitter_name,description,transcription,transcription_status,created_at&order=created_at.desc").then(function (rows) {
       var l = $("#tt-cl-list", sec); if (!l) return;
