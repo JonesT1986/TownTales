@@ -128,7 +128,7 @@
     var list = shown.map(function (i) {
       var s = srcOf(i);
       return '<div class="qitem" id="tta-item-' + esc(i.id) + '"><div class="top"><label class="tta-check tta-pick"><input type="checkbox" data-tta="pick" data-id="' + esc(i.id) + '"' + (qf.sel.has(i.id) ? " checked" : "") + '><span class="sr">Select</span></label><h3>' + esc(i.title) + "</h3><span>" +
-        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span>" + (i.batch_code ? ' <span class="pill" title="Same code means sent together">Batch ' + esc(i.batch_code) + "</span>" : "") + "</span></div>" +
+        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span>" + (i.batch_code ? ' <button type="button" class="pill" data-tta="pick-batch" data-code="' + esc(i.batch_code) + '" title="Tick everything sent together with this one">Batch ' + esc(i.batch_code) + " (tick all)</button>" : "") + "</span></div>" +
         qimg(i) + "<p>" + esc(i.body) + "</p>" +
         '<dl class="kv"><dt>When</dt><dd>' + esc(i.date_label || "—") + "</dd><dt>Source</dt><dd>" + esc(i.source || "—") +
         (i.source_url ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener">open page</a>' : "") + "</dd><dt>From</dt><dd>" + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "</dd></dl>" +
@@ -382,6 +382,7 @@
     var b = ev.target.closest && ev.target.closest("button[data-tta]"); if (!b) return;
     var a = b.getAttribute("data-tta"), id = b.dataset.id;
     var shown = pending().filter(function (i) { return (!qf.town || tkey(i) === qf.town) && (!qf.src || srcOf(i) === qf.src); });
+    if (a === "pick-batch") { pending().forEach(function (i) { if (i.batch_code === b.dataset.code) qf.sel.add(i.id); }); return route(); }
     if (a === "pub-sel") return bulk(shown.filter(function (i) { return qf.sel.has(i.id); }).map(function (i) { return i.id; }), "published", "Published {n}.");
     if (a === "dec-sel") return bulk(shown.filter(function (i) { return qf.sel.has(i.id); }).map(function (i) { return i.id; }), "declined", "Declined {n}.");
     if (a === "pub-town") {
