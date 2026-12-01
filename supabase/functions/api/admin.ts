@@ -47,7 +47,7 @@ export async function moderateBulk({ db, json, queueRebuild }: Ctx, body: any) {
   // Only items still waiting are changed, so a stale page can't undo an earlier decision.
   const { data, error } = await db.from("items").update({ status }).in("id", ids).eq("status", "pending").select("id,town");
   if (error) return json({ error: error.message }, 500);
-  const towns = [...new Set((data ?? []).map((r: any) => r.town))] as string[];
+  const towns = [...new Set((data ?? []).map((r: any) => r.town).filter(Boolean))] as string[];
   if (status === "published") towns.forEach((t) => queueRebuild(t));
   return json({ ok: true, changed: (data ?? []).length, towns });
 }
