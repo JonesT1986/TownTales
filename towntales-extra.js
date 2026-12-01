@@ -213,6 +213,24 @@
         .catch(function () { err.textContent = "Couldn't save that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Add this history"; });
     });
   }
+  function wireFoFind() {
+    var inp = $("#fo-find"), out = $("#fo-count");
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      var q = inp.value.trim().toLowerCase(), hits = 0;
+      $$("#first-owners li[data-fo]").forEach(function (li) {
+        var on = !q || li.getAttribute("data-fo").indexOf(q) > -1;
+        li.hidden = !on; if (on && q) hits++;
+      });
+      $$("#first-owners details.mun-hist").forEach(function (d) {
+        var lis = $$("li[data-fo]", d);
+        if (!lis.length) return;
+        var any = lis.some(function (li) { return !li.hidden; });
+        d.hidden = !any; if (q && any) d.open = true; else if (!q) d.open = false;
+      });
+      if (out) out.textContent = !q ? "" : hits === 0 ? "No one by that name yet." : hits === 1 ? "1 match" : hits + " matches";
+    });
+  }
   function wireRmNames() {
     var cb = $("#rm-names-only"), out = $("#rm-names-count");
     if (!cb) return;
@@ -1248,6 +1266,7 @@
     $$("[data-tt-rmhist]").forEach(function (f) { try { wireRmHist(f); } catch (e) {} });
     $$("[data-tt-mapform]").forEach(function (f) { try { wireMapForm(f); } catch (e) {} });
     try { wireRmNames(); } catch (e) {}
+    try { wireFoFind(); } catch (e) {}
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });
     $$("[data-tt-bookupload]").forEach(function (f) { try { wireBookUpload(f); } catch (e) {} });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(b.getAttribute("data-copy")); }); });

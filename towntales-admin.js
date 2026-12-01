@@ -53,6 +53,30 @@
     return html.replace('<button role="tab" aria-selected="' + (T.at === "towns") + '" data-act="tab" data-t="towns">', tab + "$&");
   };
 
+
+  /* ---------- RM coverage (Dec 1 2026) ---------- */
+  var rmCov = null, rmCovErr = false;
+  A.rms = function () {
+    if (!LIVE) return '<p class="muted">RM coverage shows on the live site.</p>';
+    if (rmCovErr) return '<div class="notice warn"><p>Couldn\'t load the RM list. Try again in a minute.</p></div>';
+    if (!rmCov) {
+      var cnt = function (t) { return live.getAll(t + "?select=rm").then(function (rows) { var m = {}; rows.forEach(function (r) { m[r.rm] = (m[r.rm] || 0) + 1; }); return m; }); };
+      Promise.all([live.getAll("rms?select=slug,name,number,prov,hidden,intro,intro_source&order=prov,name"), cnt("rm_places"), cnt("rm_maps"), cnt("rm_first_owners"), cnt("rm_town_links")]).then(function (r) {
+        rmCov = { rms: r[0], places: r[1], maps: r[2], owners: r[3], towns: r[4] }; route();
+      }, function () { rmCovErr = true; route(); });
+      return '<p class="muted">Loading…</p>';
+    }
+    if (!rmCov.rms.length) return '<p class="muted">No RMs are loaded yet.</p>';
+    var cell = function (n) { return n ? "<td>" + n + "</td>" : '<td class="muted">0</td>'; };
+    var rows = rmCov.rms.map(function (r) {
+      var s = r.slug, nm = "RM of " + esc(r.name) + (r.number ? " No. " + esc(String(r.number)) : "") + ", " + esc(r.prov);
+      return "<tr><td>" + (r.hidden ? "" : '<a href="/rm/' + esc(s) + '" target="_blank" rel="noopener">') + nm + (r.hidden ? ' <span class="pill">hidden</span>' : "</a>") + "</td>" +
+        cell(rmCov.towns[s]) + cell(rmCov.places[s]) + cell(rmCov.maps[s]) + cell(rmCov.owners[s]) + "<td>" + (r.intro && r.intro_source ? "yes" : '<span class="muted">no</span>') + "</td></tr>";
+    }).join("");
+    var empty = rmCov.rms.filter(function (r) { return !r.hidden && !rmCov.places[r.slug] && !rmCov.maps[r.slug] && !rmCov.owners[r.slug]; }).length;
+    return '<p>' + rmCov.rms.length + " RMs loaded." + (empty ? " " + empty + " have no places, maps or first owners yet." : "") + '</p><div style="overflow:auto"><table class="tbl"><thead><tr><th>RM</th><th>Towns</th><th>Places</th><th>Maps</th><th>First owners</th><th>History intro</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+  };
+
   /* ---------- review queue ---------- */
   A.queue = function () {
     if (LIVE && !T.queueLoaded) {
