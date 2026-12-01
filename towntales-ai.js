@@ -9,7 +9,11 @@
   function call(action, payload) {
     var body = { action: action }; for (var k in payload || {}) body[k] = payload[k];
     return fetch(base() + "/functions/v1/ai-reader", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": key() }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "Request failed"); return j; }); });
+      .then(function (r) {
+        if (r.status === 404) throw new Error("The AI reader isn't set up yet. It needs its Supabase function deployed and the OpenRouter key added.");
+        if (r.status === 401 || r.status === 403) throw new Error("The admin key was not accepted");
+        return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "Request failed"); return j; });
+      }, function () { throw new Error("The AI reader isn't set up yet. It needs its Supabase function deployed and the OpenRouter key added."); });
   }
   var BASE = "";
   function base() { return BASE; }
@@ -67,7 +71,7 @@
         '<p class="small muted">Spent this month: <b>$' + Number(r.spent || 0).toFixed(2) + "</b> of the $" + r.cap + " monthly limit · reading with " + esc(r.read_model) + " · drafting with " + esc(r.text_model) + "</p>" +
         '<div class="tt-ct"><table><thead><tr><th></th><th>Read</th><th>Waiting</th><th>Failed</th><th>Can\'t read</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
         '<div class="btns"><button class="btn sm alt" data-ai="retry-all">Try the failed ones again</button></div><div id="tt-ai-list" class="stack"></div>';
-    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + "</p></div>"; });
   }
   function list(out, kind, st) {
     var box = document.getElementById("tt-ai-list") || out;
@@ -109,7 +113,7 @@
             (pend ? '<div class="field"><label>Note (optional)</label><input type="text" data-note></div><div class="btns"><button class="btn sm" data-ai="approve">Approve (revision +1)</button><button class="btn sm alt" data-ai="reject">Reject</button><button class="btn sm alt" data-ai="copy">Copy text</button></div>' : '<div class="btns"><button class="btn sm alt" data-ai="copy">Copy text</button></div>') +
             '<p class="tt-msg"></p></div>';
         }).join("") : '<div class="empty">No drafts yet. They appear the morning after new history is added to a town that has a finished book.</div>');
-    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + "</p></div>"; });
   }
 
   function start() {
