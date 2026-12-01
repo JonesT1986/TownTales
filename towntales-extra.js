@@ -466,6 +466,7 @@
       if (m && CLIPS[m[1]]) openClip(m[1]);
     }).catch(function () { var l = $("#tt-cl-list", sec); if (l) l.innerHTML = ""; });
     wireClipForm(sec, t.slug);
+    if (/\/clip(?:ping)?$/.test(location.hash)) setTimeout(function () { try { sec.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 300);
   }
   function clipForm(slug, tn) {
     return '<details class="cl-form"' + (location.hash.indexOf("clip") >= 0 ? " open" : "") + '><summary class="btn">Share a newspaper clipping</summary>' +
