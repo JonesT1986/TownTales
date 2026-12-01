@@ -663,7 +663,7 @@ P.privacy=()=>`
 <p>TownTales operates in Canada and follows Canadian privacy law.</p>
 </section>`;
 let at="queue",queueLoaded=false;
-P.admin=()=>{const q=pending();const T=[["queue","Waiting for a look"],["towns","Towns"],["api","Upload API"]];
+P.admin=()=>{const q=pending();const T=[["queue","Waiting for a look"],["towns","Towns"],["rms","RMs"],["api","Upload API"]];
 return `<section class="wrap stack"><p class="eyebrow">Admin</p><h1>TownTales admin</h1>
 ${LIVE?`<div class="formbox" style="max-width:520px"><div class="field"><label for="adm-key">Admin key</label><input type="password" id="adm-key" value="${esc(sessionStorage.getItem("tt-admin")||"")}"><span class="hint">Kept in this tab only.</span></div><button class="btn sm" data-act="setkey">Save key</button></div>`:`<p class="muted">Preview mode: changes here only affect this browser.</p>`}
 <div class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${at===k}" data-act="tab" data-t="${k}">${l}${k==="queue"&&q.length?`<span class="count">${q.length}</span>`:""}</button>`).join("")}</div>
