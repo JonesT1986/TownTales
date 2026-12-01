@@ -392,7 +392,7 @@ async upload(file){const path=`${Date.now()}-${Math.random().toString(36).slice(
 const r=await fetch(`${CFG.url}/storage/v1/object/uploads/${path}`,{method:"POST",headers:{apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,"Content-Type":"image/jpeg"},body:file});
 if(!r.ok)throw new Error("Photo upload failed");return `${CFG.url}/storage/v1/object/public/uploads/${path}`;},
 async addItem(it,blob){if(blob)it.image_url=await this.upload(blob);
-const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline};if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
+const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline,batch_code:it.batch_code||null};if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
 await this.post("items",row);return it;},
 async api(action,payload){const key=sessionStorage.getItem("tt-admin")||"";const r=await fetch(CFG.url+"/functions/v1/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify(payload)});if(!r.ok)throw new Error(await r.text());return r.json();},
 setItem(id,patch){return this.api("moderate",{item:id,patch});},
@@ -695,6 +695,16 @@ Content-Type: application/json
 const TITLES={home:"TownTales — Every town has a story",towns:"All Towns | TownTales",addtown:"Add Your Town | TownTales",upload:"Share Town History | TownTales",how:"How It Works | TownTales",donate:"Donate | TownTales",corrections:"Corrections and Removals | TownTales",privacy:"Privacy | TownTales",admin:"Admin | TownTales"};
 const ALIAS={about:"how",contribute:"upload",share:"upload",send:"upload",books:"towns",partners:"how",suggest:"addtown",sponsor:"donate",remember:"upload"};
 let lastRoute="";
+P.status=code=>`<section class="wrap stack"><h1>Check your submission</h1><form class="stack" data-form="statuslook"><label>Your code<input name="code" value="${esc(code)}" maxlength="16" autocomplete="off" placeholder="Example: K7M2Q9XA"></label><div class="btns"><button class="btn">Check</button></div></form><div id="st-out" aria-live="polite">${code?'<p class="muted">Looking…</p>':'<p class="muted">The code was shown when you sent your items.</p>'}</div></section>`;
+const ST_WORD={pending:"Received. Waiting for a quick look",published:"Published",declined:"Not used"};
+async function loadStatus(code){const out=document.getElementById("st-out");if(!out||!code)return;
+if(!LIVE){out.innerHTML='<p class="muted">Status checking works on the live site.</p>';return;}
+try{const r=await fetch(CFG.url+"/rest/v1/rpc/submission_status",{method:"POST",headers:{apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,"Content-Type":"application/json"},body:JSON.stringify({code:code})});if(!r.ok)throw 0;const rows=await r.json();
+if(!rows.length){out.innerHTML='<div class="notice warn"><p>We couldn\'t find that code. Check it and try again. Codes are 8 letters and numbers.</p></div>';return;}
+out.innerHTML='<ul class="stack">'+rows.map(x=>`<li><strong>${esc(x.title)}</strong> <span class="pill st">${esc(ST_WORD[x.status]||x.status)}</span></li>`).join("")+"</ul>";}
+catch(e){out.innerHTML='<div class="notice warn"><p>Couldn\'t check just now. Please try again in a minute.</p></div>';}}
+F.statuslook=f=>{const c=val(f,"code").replace(/[^A-Za-z0-9]/g,"").toUpperCase();location.hash="#status-"+c;};
+const newCode=()=>{const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";const b=new Uint8Array(8);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join("");};
 async function route(){setTour(false);let r=(location.hash||"#home").slice(1)||"home";if(ALIAS[r])r=ALIAS[r];
 if(r.startsWith("tl-"))r="t-"+r.slice(3);
 const view=document.getElementById("view");let html,navKey=r,kind=r;document.title=TITLES[r]||TITLES.home;
@@ -702,12 +712,13 @@ try{
 if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
 else if(r.startsWith("i-")){html=P.item(r.slice(2));navKey="towns";kind="item";}
 else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);html=P.door(slug);navKey="towns";kind="door";}
+else if(r.startsWith("status-")){html=P.status(r.slice(7));navKey="towns";kind="status";}
 else html=(P[r]||P.home)();
 }catch(e){html=`<section class="wrap stack"><h1>Something went wrong loading this page</h1><p class="muted">${esc(e.message)}</p><p><a href="#home">Back home</a></p></section>`;}
 view.innerHTML=html;
 document.querySelectorAll("nav.main a").forEach(a=>{const h=a.getAttribute("href").slice(1);if(h===navKey)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
 const base=r.split("/")[0];if(base!==lastRoute.split("/")[0])window.scrollTo(0,0);lastRoute=r;
-after(kind);prefill={};}
+after(kind);if(kind==="status")loadStatus(r.slice(7));prefill={};}
 function after(r){
 if(r==="home"){drawLine();arrive();const ln=document.getElementById("line");if(ln){ln.addEventListener("pointerdown",()=>setTour(false));ln.addEventListener("wheel",()=>setTour(false),{passive:true});ln.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();setTour(false);rideTo(rideAt+1);}if(e.key==="ArrowLeft"){e.preventDefault();setTour(false);rideTo(rideAt-1);}});}}
 if(r==="timeline"){drawTimeline();const q=document.getElementById("f-q");if(q)q.addEventListener("input",()=>{tf.q=q.value;drawTimeline();});}
@@ -760,7 +771,7 @@ try{await DB.addTown(t);}catch(err){return fail(e,"Couldn't save that just now. 
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
 F.upload=async f=>{if(val(f,"website"))return;const e="u-err";
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
-const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];const rmBox=f.querySelector('input[name="rmwide"]');const rmOn=!!(rmBox&&rmBox.checked);const rmSlug=rmOn?rmBox.getAttribute("data-rm"):"";
+const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];const code=newCode();const rmBox=f.querySelector('input[name="rmwide"]');const rmOn=!!(rmBox&&rmBox.checked);const rmSlug=rmOn?rmBox.getAttribute("data-rm"):"";
 for(const en of ens){const n=en.dataset.entry;const lab=ens.length>1?"Item "+(ens.indexOf(en)+1)+": ":"";const g=k=>val(f,k+n);
  const kind=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const p=photos[n]||null;
  if(kind==="photo"&&!p)return fail(e,lab+"Choose a photo first.");
@@ -770,13 +781,13 @@ for(const en of ens){const n=en.dataset.entry;const lab=ens.length>1?"Item "+(en
  if(url&&!/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(url))return fail(e,lab+"That link doesn't look right. Copy it from the address bar at the top of the web page and paste it again.");
  if(kind==="link"&&!url)return fail(e,lab+"Paste the website address in the link box.");
  const when=g("when");const hasFile=!!p;
- items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title"),body:g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?p.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?p.blob:null});}
+ items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title"),body:g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?p.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?p.blob:null});}
 if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
 const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";
 try{while(items.length){const x=items[0];await DB.addItem(x.it,x.blob);items.shift();}}catch(err){btn.disabled=false;btn.textContent="Send everything to TownTales";return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest.");}
 const count=ens.length;f._photos={};const t=town(townSlug)||{name:"",slug:townSlug};const who=val(f,"name");
-done("u-done",`<div class="notice ok"><h3>Got it. Thank you${who?", "+esc(who):""}.</h3><p>${count>1?"We received "+count+" items. ":""}We take a quick look at new uploads, then they go into ${esc(t.name)}'s archive. Anything you chose for the timeline is added when the timeline rebuilds.</p><div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
+done("u-done",`<div class="notice ok"><h3>Got it. Thank you${who?", "+esc(who):""}.</h3><p>${count>1?"We received "+count+" items. ":""}We take a quick look at new uploads, then they go into ${esc(t.name)}'s archive. Anything you chose for the timeline is added when the timeline rebuilds.</p>${LIVE?`<p>Your code is <strong>${code}</strong>. Use it any time to <a href="#status-${code}">see where your items stand</a>.</p>`:""}<div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
 F.correction=f=>{const e="cr-err";if(val(f,"text").length<10)return fail(e,"Tell us what's wrong.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email so we can reply.");
 const row={what:val(f,"what"),text:val(f,"text"),name:val(f,"name"),email:val(f,"email")};
 (LIVE?live.post("reports",row):Promise.resolve()).then(()=>done("cr-done",`<div class="notice ok"><h3>Thanks. We've got it.</h3><p>We'll reply to ${esc(row.email)} within a few days.</p></div>`,f),()=>fail(e,"Couldn't send just now. Please try again."));};
