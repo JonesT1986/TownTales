@@ -11,6 +11,7 @@ import { remQueue, remModerate, clipQueue, clipModerate, clipItem, clipTranscrib
 import { linksStatus, readLink } from "./links.ts";
 import { stripeWebhook, honourQueue, honourModerate } from "./honour.ts";
 import { treeQueue, treeModerate } from "./trees.ts";
+import { editLink } from "./editlinks.ts";
 import { bookQueue, bookModerate } from "./books.ts";
 import { buildEntries, type ArchiveItem, type ModelReply } from "./timeline.ts";
 import { reports, reportResolve, reportDelete, moderateBulk, settings, rebuildDue, contacts, waitlist, waitlistRemove } from "./admin.ts";
@@ -72,6 +73,7 @@ Deno.serve(async (req) => {
   if (action === "research") return research(body, req);
   if (action === "contact") return contact(body, req);
   if (action === "upload-url") return uploadUrl(body, req);
+  if (action === "edit-link") return editLink({ db, json }, body);
   if (action === "rebuild-due") return rebuildDue({ db, json, queueRebuild }, body);
   const ak = Deno.env.get("TOWNTALES_ADMIN_KEY");
   if (!ak || req.headers.get("x-admin-key") !== ak) return json({ error: "Bad admin key" }, 401);

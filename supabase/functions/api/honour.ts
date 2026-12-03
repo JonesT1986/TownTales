@@ -4,6 +4,8 @@
 //   honour-moderate  → admin: publish | comp (publish free) | mark-paid | decline, optional edits to story / placed_by / photos
 // deno-lint-ignore-file no-explicit-any
 
+import { sendMail, editUrl, honourPaidMail, honourLiveMail, editApprovedMail, SITE } from "./mail.ts";
+
 type Ctx = { db: any; json: (b: unknown, s?: number) => Response };
 
 const str = (v: unknown, max = 20000) => (v == null ? "" : String(v)).slice(0, max);
@@ -54,24 +56,52 @@ export async function stripeWebhook({ db, json }: Ctx, req: Request) {
     stripe_session_id: str(s.id, 200), amount_cents: amount, currency: str(s.currency, 10) || null,
   }).eq("honour_id", ref);
   // Only move drafts forward: never undo a publish or a decline.
-  const { error } = await db.from("honour_pages").update({ status: "paid", paid_at: new Date().toISOString() })
-    .eq("id", ref).eq("status", "awaiting_payment");
+  const { data: moved, error } = await db.from("honour_pages").update({ status: "paid", paid_at: new Date().toISOString() })
+    .eq("id", ref).eq("status", "awaiting_payment").select("id");
   // Bundle includes the video: mark it paid too (column exists once the Dec 3 migration is applied; ignore if not).
   await db.from("honour_pages").update({ video_state: "paid" }).eq("id", ref).eq("tier", "bundle").eq("video_state", "awaiting_payment");
+  if (!error && moved?.length) await mailHonour(db, ref, "paid");   // once: only when it really moved forward
   return error ? json({ error: error.message }, 500) : json({ ok: true, paid: ref });
+}
+
+// Look up who to write to and send the right email. Never throws: a mail problem must not undo a payment or a publish.
+async function mailHonour(db: any, id: string, kind: "paid" | "live" | "edit-live") {
+  try {
+    const { data: h } = await db.from("honour_pages").select("id,town,memorial_id,tier").eq("id", id).single();
+    const { data: o } = await db.from("honour_orders").select("purchaser_name,purchaser_email,edit_key").eq("honour_id", id).single();
+    const { data: m } = await db.from("memorials").select("name").eq("id", h?.memorial_id).single();
+    if (!h || !o?.purchaser_email || !o.edit_key) return;
+    const person = m?.name ?? "your family member";
+    const page = `${SITE}/${h.town}/remembrance/${encodeURIComponent(h.memorial_id)}`;
+    const edit = editUrl(id, o.edit_key);
+    const cert = h.tier === "full" || h.tier === "bundle" || !h.tier ? page + "?certificate=1" : null;
+    const mail = kind === "paid" ? honourPaidMail(o.purchaser_name, person, edit)
+      : kind === "live" ? honourLiveMail(o.purchaser_name, person, page, cert, edit)
+      : editApprovedMail(o.purchaser_name, `${person}'s Honour Page`, page);
+    await sendMail(o.purchaser_email, mail.subject, mail.html, mail.text);
+  } catch (e) { console.error("honour mail failed", id, (e as Error).message); }
 }
 
 export async function honourQueue({ db, json }: Ctx, body: any) {
   const statuses = body?.all ? ["awaiting_payment", "paid"] : ["paid"];
   const sel = "*, order:honour_orders(*), memorial:memorials(id,name,maiden_name,birth_date_label,death_date_label,status,town)";
-  // Also show published pages whose video has been paid for and still needs the video attached (needs the Dec 3 migration; falls back without it).
-  let { data, error } = await db.from("honour_pages").select(sel)
-    .or(`status.in.(${statuses.join(",")}),and(status.eq.published,video_state.eq.paid)`).order("created_at").limit(200);
+  // Edits waiting for approval (pending_edits table from the Dec 5 migration; ignored if it isn't there yet).
+  const pend = new Map<string, any>();
+  { const { data } = await db.from("pending_edits").select("target_id,data").eq("kind", "honour"); for (const r of data ?? []) pend.set(r.target_id, r.data); }
+  const pendIds = [...pend.keys()];
+  // Also show published pages whose video has been paid for and still needs the video attached (Dec 3 migration; falls back without it).
+  const clauses = [`status.in.(${statuses.join(",")})`, `and(status.eq.published,video_state.eq.paid)`];
+  if (pendIds.length) clauses.push(`id.in.(${pendIds.join(",")})`);
+  let { data, error } = await db.from("honour_pages").select(sel).or(clauses.join(",")).order("created_at").limit(200);
   if (error) {
     ({ data, error } = await db.from("honour_pages").select(sel).in("status", statuses).order("created_at").limit(200));
   }
   if (error) return json({ error: error.message }, 500);
-  const rows = (data ?? []).map((h: any) => ({ ...h, order: Array.isArray(h.order) ? h.order[0] : h.order }));
+  const rows = (data ?? []).map((h: any) => {
+    const order = Array.isArray(h.order) ? h.order[0] : h.order;
+    if (order) delete order.edit_key;                 // the secret never leaves the server
+    return { ...h, order, pending: pend.get(h.id) ?? null };
+  });
   return json({ honour: rows });
 }
 
@@ -96,6 +126,22 @@ export async function honourModerate({ db, json }: Ctx, body: any) {
     else if (cur.video_state === "ready") patch.video_state = "paid";
   }
   const now = new Date().toISOString();
+  if (act === "approve-edit" || act === "reject-edit") {
+    const { data: pe } = await db.from("pending_edits").select("data").eq("target_id", id).maybeSingle();
+    if (!pe) return json({ error: "There is no edit waiting for this page." }, 400);
+    if (act === "approve-edit") {
+      // Use what the reviewer sees in the card (their own tweaks win), else the family's edit as submitted.
+      const d = pe.data ?? {};
+      if (!("story" in patch)) patch.story = opt(d.story, 6000);
+      if (!("placed_by" in patch)) patch.placed_by = opt(d.placed_by, 200);
+      if (!patch.photos && Array.isArray(d.photos)) patch.photos = d.photos.filter((x: any) => PHOTO_RE.test(str(x?.url, 500))).slice(0, 6).map((x: any) => ({ url: str(x.url, 500), caption: opt(x.caption, 200) }));
+      const { error } = await db.from("honour_pages").update(patch).eq("id", id);
+      if (error) return json({ error: error.message }, 500);
+    }
+    await db.from("pending_edits").delete().eq("target_id", id);
+    if (act === "approve-edit") await mailHonour(db, id, "edit-live");
+    return json({ ok: true, status: cur.status, edit: act === "approve-edit" ? "approved" : "rejected" });
+  }
   if (act === "decline") patch.status = "declined";
   else if (act === "mark-paid") { if (cur.status !== "awaiting_payment") return json({ error: "Only drafts waiting for payment can be marked paid." }, 400); patch.status = "paid"; patch.paid_at = now; }
   else if (act === "publish" || act === "comp") {
@@ -107,7 +153,10 @@ export async function honourModerate({ db, json }: Ctx, body: any) {
     patch.status = "published"; patch.published_at = now;
     if (act === "comp") patch.comped = true;
   } else if (act !== "save") return json({ error: "action must be publish, comp, mark-paid, decline or save" }, 400);
+  // A direct "save" on a page that has an edit waiting replaces it (the reviewer's version wins).
+  if (act === "save" && cur.status === "published") await db.from("pending_edits").delete().eq("target_id", id);
   const { error } = await db.from("honour_pages").update(patch).eq("id", id);
+  if (!error && patch.status === "published" && cur.status !== "published") await mailHonour(db, id, "live");
   if (error) return json({ error: /honour_pages_one_published/.test(error.message) ? "This person already has a published Honour Page." : error.message }, 500);
   return json({ ok: true, status: patch.status ?? cur.status });
 }

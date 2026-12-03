@@ -628,10 +628,79 @@
     });
   }
 
+  /* ---------- Private edit link: Honour Page (/edit/hp_…) and "send me my link" (/edit) ---------- */
+  function wireEditHonour(box) {
+    if (box.getAttribute("data-wired")) return; box.setAttribute("data-wired", "1");
+    var id = box.getAttribute("data-id"), key = ((location.hash || "").match(/k=([a-f0-9]+)/) || [])[1] || "";
+    var bad = '<div class="notice warn"><p>This link isn\'t working. It may be missing part of the address, or the page may have been removed.</p><p><a class="btn alt" href="/edit">Send me a new link</a></p></div>';
+    if (!key) { box.innerHTML = bad; return; }
+    rpc("honour_edit_get", { p_id: id, p_key: key }).then(function (r) {
+      if (!r || !r.ok) { box.innerHTML = bad; return; }
+      var photos = (r.photos || []).slice(), fresh = [], max = r.max_photos || 6;
+      box.innerHTML = '<p class="lede">' + esc(r.name || "Their") + '\'s page.' + '</p>' +
+        '<p class="notice info">' + (r.status === "published" ? (r.has_pending ? "You have changes waiting for review. Saving again replaces them. " : "") + "Changes to a page that's live are checked by a volunteer before they show, usually within 2 days." : "Your page is still being checked. Changes you save now are included.") + "</p>" +
+        '<form class="formbox hn-form" novalidate><div class="field"><label for="eh-story">Their story</label><textarea id="eh-story" rows="9" maxlength="6000"></textarea></div>' +
+        '<div class="field"><label>Photos <span class="hint">(this option includes ' + (max === 1 ? "1 photo" : "up to " + max) + ')</span></label><div id="eh-pics" class="hn-prev"></div>' +
+        '<input type="file" id="eh-files" accept="image/*" multiple><span class="hint" id="eh-room"></span></div>' +
+        '<div class="field"><label for="eh-by">Placed by</label><input type="text" id="eh-by" maxlength="200"></div>' +
+        '<p class="err" id="eh-err" role="alert"></p><button class="btn" type="submit">Save changes</button><div id="eh-done"></div></form>';
+      var f = $("form", box), pics = $("#eh-pics", box);
+      $("#eh-story", box).value = r.story || ""; $("#eh-by", box).value = r.placed_by || "";
+      function draw() {
+        pics.innerHTML = photos.map(function (p, i) { return '<div class="hn-pic"><img alt="" src="' + esc(p.url) + '"><div class="field"><label>Caption <span class="hint">(optional)</span></label><input type="text" data-pc="' + i + '" maxlength="200" value="' + esc(p.caption || "") + '"></div><button type="button" class="btn sm alt" data-prm="' + i + '">Remove</button></div>'; }).join("") +
+          fresh.map(function (p, i) { return '<div class="hn-pic"><img alt="" src="' + p.preview + '"><div class="field"><label>Caption <span class="hint">(optional)</span></label><input type="text" data-fc="' + i + '" maxlength="200" value="' + esc(p.caption) + '"></div><button type="button" class="btn sm alt" data-frm="' + i + '">Remove</button></div>'; }).join("");
+        var left = max - photos.length - fresh.length; $("#eh-room", box).textContent = left > 0 ? "You can add " + left + " more." : "This option's photo limit is reached.";
+      }
+      draw();
+      pics.addEventListener("input", function (e) { var a = e.target.getAttribute("data-pc"), b = e.target.getAttribute("data-fc"); if (a != null) photos[+a].caption = e.target.value; if (b != null) fresh[+b].caption = e.target.value; });
+      pics.addEventListener("click", function (e) { var a = e.target.getAttribute("data-prm"), b = e.target.getAttribute("data-frm"); if (a != null) photos.splice(+a, 1); else if (b != null) fresh.splice(+b, 1); else return; draw(); });
+      $("#eh-files", box).addEventListener("change", function (e) {
+        Array.prototype.slice.call(e.target.files).forEach(function (x) { if (/^image\//.test(x.type) && photos.length + fresh.length < max) fresh.push({ file: x, preview: URL.createObjectURL(x), caption: "" }); });
+        e.target.value = ""; draw();
+      });
+      f.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var err = $("#eh-err", box), btn = f.querySelector('button[type="submit"]'), story = $("#eh-story", box).value.trim();
+        err.textContent = "";
+        if (!story && !photos.length && !fresh.length) return (err.textContent = "Please keep their story or at least one photo.");
+        btn.disabled = true; btn.textContent = fresh.length ? "Uploading photos…" : "Saving…";
+        var out = photos.map(function (p) { return { url: p.url, caption: (p.caption || "").trim() }; }), chain = Promise.resolve();
+        fresh.forEach(function (p) {
+          chain = chain.then(function () { return shrink(p.file); }).then(function (blob) {
+            if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("One of the photos is too large (15 MB maximum)."), { user: 1 });
+            var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+            var path = id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+            return fetch(SB + "/storage/v1/object/honour/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
+              .then(function (x) { if (!x.ok) throw new Error("upload"); out.push({ url: SB + "/storage/v1/object/public/honour/" + path, caption: p.caption.trim() }); });
+          });
+        });
+        chain.then(function () { return rpc("honour_edit_save", { p_id: id, p_key: key, p_story: story, p_photos: out, p_placed_by: $("#eh-by", box).value.trim() }); }).then(function (x) {
+          if (!x || !x.ok) throw Object.assign(new Error((x && x.error) || "Couldn't save that."), { user: 1 });
+          $("#eh-done", box).innerHTML = '<div class="rm-ok"><h3>Saved</h3><p>' + (x.applied ? "Your changes are saved." : "Thank you. A volunteer will check your changes, usually within 2 days, and we'll email you when they're live.") + "</p></div>";
+          btn.disabled = false; btn.textContent = "Save changes";
+        }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't save that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Save changes"; });
+      });
+    }).catch(function () { box.innerHTML = '<p class="notice warn">Couldn\'t load your page just now. Please try again in a minute.</p>'; });
+  }
+  function wireLinkForm(f) {
+    if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var em = String(f.elements.email.value || "").trim(), err = $("#el-err", f), btn = f.querySelector('button[type="submit"]');
+      err.textContent = "";
+      if (!okEmail(em)) return (err.textContent = "Please enter a working email address.");
+      btn.disabled = true; btn.textContent = "Sending…";
+      fetch(SB + "/functions/v1/api/edit-link", { method: "POST", headers: H({ "Content-Type": "application/json" }), body: JSON.stringify({ email: em }) })
+        .then(function (r) { if (!r.ok) throw new Error("x"); $("#el-done", f).innerHTML = '<div class="rm-ok"><p>If we have an Honour Page or family tree under that address, we\'ve just emailed the link. It can take a minute. Check your junk folder too.</p></div>'; btn.textContent = "Sent"; })
+        .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Email me my link"; });
+    });
+  }
+
   /* ---------- Family tree builder (/<town>/tree/new) ---------- */
   function wireTreeForm(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
     var rowsEl = $("#tf-rows", f), town = f.getAttribute("data-town"), n = 0, MAXP = 60;
+    var editId = f.getAttribute("data-edit"), editKey = ((location.hash || "").match(/k=([a-f0-9]+)/) || [])[1] || "";
     function rows() { return $$(".tf-row", f); }
     function nameOf(r) { var v = $('[data-f="name"]', r).value.trim(); return v || "Person " + r.getAttribute("data-n"); }
     function refreshSelects() {
@@ -650,7 +719,7 @@
     function addRow(pre) {
       if (rows().length >= MAXP) return null;
       n++;
-      var id = "p" + n + Math.random().toString(36).slice(2, 5);
+      var id = (pre && pre.id) || ("p" + n + Math.random().toString(36).slice(2, 5));
       var r = document.createElement("fieldset"); r.className = "tf-row"; r.setAttribute("data-id", id); r.setAttribute("data-n", n);
       r.innerHTML = '<legend>Person ' + n + '</legend>' +
         '<div class="grid2"><div class="field"><label>Name</label><input type="text" data-f="name" maxlength="120" autocomplete="off"></div>' +
@@ -663,7 +732,11 @@
         '<input type="text" data-f="msearch" placeholder="Start typing their name" autocomplete="off"><div class="tf-res"></div><p class="tf-picked"></p><input type="hidden" data-f="memorial"></div>' +
         '<div><button type="button" class="btn sm alt" data-rm>Remove this person</button></div>';
       rowsEl.appendChild(r);
-      if (pre) { $('[data-f="name"]', r).value = pre.name || ""; if (pre.memorial) setLink(r, pre.memorial, pre.label || pre.name); }
+      if (pre) {
+        $('[data-f="name"]', r).value = pre.name || ""; if (pre.memorial) setLink(r, pre.memorial, pre.label || pre.name);
+        if (pre.born) $('[data-f="born"]', r).value = pre.born; if (pre.died) $('[data-f="died"]', r).value = pre.died;
+        if (pre.living) { $('[data-f="living"]', r).checked = true; $('[data-f="died"]', r).disabled = true; }
+      }
       refreshSelects();
       return r;
     }
@@ -694,12 +767,24 @@
     });
     $("#tf-add", f).addEventListener("click", function () { var r = addRow(); if (r) $('[data-f="name"]', r).focus(); });
     var person = f.getAttribute("data-person");
-    if (person) {
+    if (editId) {
+      var note = $("#ft-edit-note");
+      if (!editKey) { if (note) note.innerHTML = 'This link is missing its secret part. Please open the link from your email again, or <a href="/edit">ask for a new one</a>.'; f.hidden = true; return; }
+      rpc("tree_edit_get", { p_id: editId, p_key: editKey }).then(function (r) {
+        if (!r || !r.ok) { if (note) note.innerHTML = 'This link isn\'t working. <a href="/edit">Send me a new one</a>.'; f.hidden = true; return; }
+        town = r.town; f.setAttribute("data-town", r.town);
+        f.elements.title.value = r.title || ""; f.elements.by.value = r.placed_by || "";
+        (r.people || []).forEach(function (p) { addRow({ id: p.id, name: p.name, born: p.born, died: p.died, living: p.living, memorial: p.memorial, label: p.name }); });
+        refreshSelects();
+        rows().forEach(function (row, i) { var p = r.people[i]; if (!p) return; if (p.parent) $('[data-f="parent"]', row).value = p.parent; if (p.spouse) $('[data-f="spouse"]', row).value = p.spouse; });
+        if (note) note.textContent = r.status === "published" ? (r.has_pending ? "You have changes waiting for review. Saving again replaces them." : "Changes to a tree that's live are checked by a volunteer before they show.") : "Your tree is still being checked. Changes you save now are included.";
+      }).catch(function () { if (note) note.textContent = "Couldn't load your tree just now. Please try again in a minute."; });
+    } else if (person) {
       get("memorials?id=eq." + encodeURIComponent(person) + "&town=eq." + encodeURIComponent(town) + "&status=eq.published&select=id,name&limit=1").then(function (rs) {
         if (rs[0]) addRow({ name: rs[0].name, memorial: rs[0].id, label: rs[0].name }); else addRow();
         addRow(); addRow();
       }).catch(function () { addRow(); addRow(); });
-    } else { addRow(); addRow(); addRow(); }
+    } else if (!editId) { addRow(); addRow(); addRow(); }
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var v = function (nm) { var el = f.elements[nm]; return el ? String(el.value || "").trim() : ""; };
@@ -714,6 +799,14 @@
       });
       if (bad) return (err.textContent = bad);
       if (people.length < 2) return (err.textContent = "Add at least two people.");
+      if (editId) {
+        btn.disabled = true; btn.textContent = "Saving…";
+        return rpc("tree_edit_save", { p_id: editId, p_key: editKey, p_title: v("title"), p_placed_by: v("by"), p_people: people }).then(function (r) {
+          if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+          $("#tf-done", f).innerHTML = '<div class="rm-ok"><h3>Saved</h3><p>' + (r.applied ? "Your changes are saved." : "Thank you. A volunteer will check your changes, usually within a few days, and we'll email you when they're live.") + "</p></div>";
+          btn.disabled = false; btn.textContent = "Save changes";
+        }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't save that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Save changes"; });
+      }
       if (!v("name")) return (err.textContent = "Please enter your name.");
       if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
       if (!f.elements.ok.checked) return (err.textContent = "Please tick the box to confirm.");
@@ -721,7 +814,7 @@
       rpc("submit_family_tree", { p_town: town, p_title: v("title"), p_placed_by: v("by"), p_people: people, p_name: v("name"), p_email: v("email"), p_relationship: v("rel") }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
         f.querySelectorAll("fieldset,.field,.grid2,p,button,label,#tf-rows").forEach(function (x) { x.hidden = true; });
-        $("#tf-done", f).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>Your tree is in. A volunteer will check it, usually within a few days, and we\'ll email you when it\'s live.</p></div>';
+        $("#tf-done", f).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>Your tree is in. A volunteer will check it, usually within a few days, and we\'ll email you when it\'s live, with a private link so you can add to it later.</p></div>';
       }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send the tree for checking"; });
     });
   }
@@ -733,15 +826,17 @@
       var rows = r.trees || [];
       if (!rows.length) { out.innerHTML = '<div class="empty">No family trees waiting.</div>'; return; }
       out.innerHTML = '<h3>Family trees (' + rows.length + ')</h3><p class="small muted">Check that names and links look right, and that no living person is shown with a surname.</p>' + rows.map(function (t) {
-        var o = t.order || {}, ppl = (t.people || []).map(function (p) {
+        var o = t.order || {}, pe = t.pending || null, pub = t.status === "published";
+        if (pe) t = Object.assign({}, t, { title: pe.title, placed_by: pe.placed_by, people: pe.people || [] });
+        var ppl = (t.people || []).map(function (p) {
           var par = (t.people || []).filter(function (x) { return x.id === p.parent; })[0], sp = (t.people || []).filter(function (x) { return x.id === p.spouse; })[0];
           return "<li>" + esc(p.name) + (p.living ? " (living" + (p.born ? ", b. " + p.born : "") + ")" : p.born || p.died ? " (" + esc((p.born || "?") + "–" + (p.died || "?")) + ")" : "") +
             (par ? " · child of " + esc(par.name) : "") + (sp ? " · married to " + esc(sp.name) : "") + (p.memorial ? ' · <a href="/' + esc(t.town) + "/remembrance/" + encodeURIComponent(p.memorial) + '" target="_blank" rel="noopener">linked</a>' : "") + "</li>";
         }).join("");
-        return '<div class="formbox stack" data-id="' + esc(t.id) + '" style="gap:10px"><p><b>' + esc(t.title) + '</b> <span class="muted small">' + esc(t.town) + " · " + (t.people || []).length + ' people</span></p>' +
+        return '<div class="formbox stack" data-id="' + esc(t.id) + '" style="gap:10px"><p><b>' + esc(t.title) + '</b> <span class="muted small">' + esc(t.town) + " · " + (t.people || []).length + ' people</span>' + (pe ? ' <span class="rm-pill rm-mem">EDIT WAITING: the family changed this tree, shown below</span>' : '') + '</p>' +
           '<p class="small">From <b>' + esc(o.submitter_name || "") + "</b>" + (o.relationship ? " (" + esc(o.relationship) + ")" : "") + ' · <a href="mailto:' + esc(o.submitter_email || "") + '">' + esc(o.submitter_email || "") + "</a></p>" +
           '<div class="field"><label>Title</label><input type="text" data-tf="title" value="' + esc(t.title) + '"></div><div class="field"><label>Placed by</label><input type="text" data-tf="placed_by" value="' + esc(t.placed_by || "") + '"></div>' +
-          '<ul class="small">' + ppl + '</ul><div class="btns"><button class="btn sm" data-tt="tr-publish">Publish</button><button class="btn sm alt" data-tt="tr-save">Save edits</button><button class="btn sm alt" data-tt="tr-decline">Decline</button></div><p class="tt-msg" role="status"></p></div>';
+          '<ul class="small">' + ppl + '</ul><div class="btns">' + (pe ? '<button class="btn sm" data-tt="tr-approve-edit">Approve edit</button><button class="btn sm alt" data-tt="tr-reject-edit">Reject edit</button>' : '') + (pub ? '' : '<button class="btn sm" data-tt="tr-publish">Publish</button>') + '<button class="btn sm alt" data-tt="tr-save">Save edits</button>' + (pub ? '' : '<button class="btn sm alt" data-tt="tr-decline">Decline</button>') + '</div><p class="tt-msg" role="status"></p></div>';
       }).join("");
     }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
   }
@@ -751,8 +846,8 @@
     var patch = { title: $('[data-tf="title"]', card).value, placed_by: $('[data-tf="placed_by"]', card).value };
     b.disabled = true;
     api("tree-moderate", { id: card.getAttribute("data-id"), action: act, patch: patch }).then(function (r) {
-      var fin = r.status === "published" || r.status === "declined";
-      msg.className = "tt-msg ok"; msg.textContent = r.status === "published" ? "Published. Email the family the link." : r.status === "declined" ? "Declined." : "Saved.";
+      var fin = r.status === "declined" || r.edit || (r.status === "published" && act === "publish");
+      msg.className = "tt-msg ok"; msg.textContent = r.edit ? (r.edit === "approved" ? "Edit approved and live. The family has been emailed." : "Edit rejected.") : r.status === "published" && act === "publish" ? "Published. The family has been emailed their link." : r.status === "declined" ? "Declined." : "Saved.";
       if (fin) $$("button", card).forEach(function (x) { x.disabled = true; }); else b.disabled = false;
     }).catch(function (e) { msg.className = "tt-msg err"; msg.textContent = e.message; b.disabled = false; });
   }
@@ -1163,7 +1258,8 @@
       var rows = r.honour || [];
       if (!rows.length) { out.innerHTML = '<div class="empty">No Honour Pages waiting.</div>'; return; }
       out.innerHTML = '<h3>Honour Pages (' + rows.length + ')</h3><p class="small muted">"Paid" ones are ready for you. "Waiting for payment" means they filled the form but haven\'t paid (yet).</p>' + rows.map(function (h) {
-        var m = h.memorial || {}, o = h.order || {}, paid = h.status === "paid", pub = h.status === "published";
+        var m = h.memorial || {}, o = h.order || {}, paid = h.status === "paid", pub = h.status === "published", pe = h.pending || null;
+        if (pe) h = Object.assign({}, h, { story: pe.story, placed_by: pe.placed_by, photos: pe.photos || [] });
         var tierName = { basic: "Basic $9.99", standard: "Standard $19.99", full: "Full $29", bundle: "Full + video $49" }[h.tier] || "Full $29";
         var under = o.amount_cents != null && o.expected_cents != null && o.amount_cents < o.expected_cents;
         var vid = (h.video_state === "paid" || h.video_state === "ready") ?
@@ -1172,13 +1268,13 @@
           '<input type="text" data-hf="video_uid" maxlength="40" value="' + esc(h.video_uid || "") + '" placeholder="Cloudflare Stream video id (32 characters). Leave empty until uploaded."></div>' : "";
         var photos = (h.photos || []).map(function (p, i) { return '<label class="hn-adm-pic"><img alt="" src="' + esc(p.url) + '"><span><input type="checkbox" data-keep="' + i + '" checked> Keep</span><input type="text" data-capx="' + i + '" value="' + esc(p.caption || "") + '" placeholder="Caption"><input type="hidden" data-urlx="' + i + '" value="' + esc(p.url) + '"></label>'; }).join("");
         return '<div class="formbox stack" data-id="' + esc(h.id) + '" style="gap:10px">' +
-          '<p><b>' + (pub ? '<span class="rm-pill rm-ver">Published</span>' : paid ? '<span class="rm-pill rm-ver">Paid ' + esc(money(o)) + '</span>' : '<span class="rm-pill rm-mem">Waiting for payment</span>') + '</b> <span class="hn-badge">' + esc(tierName) + '</span>' + (under ? ' <span class="rm-pill rm-mem">UNDERPAID: paid ' + esc(money(o)) + ', should be $' + (o.expected_cents / 100).toFixed(2) + '</span>' : '') + ' ' +
+          '<p><b>' + (pub ? '<span class="rm-pill rm-ver">Published</span>' : paid ? '<span class="rm-pill rm-ver">Paid ' + esc(money(o)) + '</span>' : '<span class="rm-pill rm-mem">Waiting for payment</span>') + '</b> <span class="hn-badge">' + esc(tierName) + '</span>' + (pe ? ' <span class="rm-pill rm-mem">EDIT WAITING: the family changed this page, shown below</span>' : '') + (under ? ' <span class="rm-pill rm-mem">UNDERPAID: paid ' + esc(money(o)) + ', should be $' + (o.expected_cents / 100).toFixed(2) + '</span>' : '') + ' ' +
           '<a href="/' + esc(m.town || h.town) + '/remembrance/' + encodeURIComponent(h.memorial_id) + '" target="_blank" rel="noopener"><b>' + esc(m.name || h.memorial_id) + '</b></a> ' + esc(dates(m)) + (m.status !== "published" ? ' <span class="rm-pill rm-mem">record not published yet</span>' : '') + '</p>' +
           '<p class="small">From <b>' + esc(o.purchaser_name || "") + '</b>' + (o.relationship ? " (" + esc(o.relationship) + ")" : "") + ' · <a href="mailto:' + esc(o.purchaser_email || "") + '">' + esc(o.purchaser_email || "") + '</a> · ' + esc(new Date(h.created_at).toLocaleString("en-CA")) + '</p>' +
           '<div class="field"><label>Placed by</label><input type="text" data-hf="placed_by" value="' + esc(h.placed_by || "") + '"></div>' +
           '<div class="field"><label>Story</label><textarea data-hf="story" rows="8">' + esc(h.story || "") + '</textarea></div>' +
           (photos ? '<div class="hn-adm-pics">' + photos + '</div>' : '<p class="small muted">No photos.</p>') + vid +
-          '<div class="btns">' + (pub ? '' : paid ? '<button class="btn sm" data-tt="hn-publish">Publish</button>' : '<button class="btn sm alt" data-tt="hn-mark-paid">Mark paid (paid another way)</button>') +
+          '<div class="btns">' + (pe ? '<button class="btn sm" data-tt="hn-approve-edit">Approve edit</button><button class="btn sm alt" data-tt="hn-reject-edit">Reject edit</button>' : '') + (pub ? '' : paid ? '<button class="btn sm" data-tt="hn-publish">Publish</button>' : '<button class="btn sm alt" data-tt="hn-mark-paid">Mark paid (paid another way)</button>') +
           (pub ? '' : '<button class="btn sm alt" data-tt="hn-comp">Publish free</button>') + '<button class="btn sm alt" data-tt="hn-save">Save edits</button>' + (pub ? '' : '<button class="btn sm alt" data-tt="hn-decline">Decline</button>') + '</div>' +
           '<p class="tt-msg" role="status"></p></div>';
       }).join("");
@@ -1193,8 +1289,9 @@
     var final = false;
     b.disabled = true;
     api("honour-moderate", { id: card.getAttribute("data-id"), action: act, patch: patch }).then(function (r) {
+      if (r.edit) { msg.className = "tt-msg ok"; msg.textContent = r.edit === "approved" ? "Edit approved. It shows on their page within about 10 minutes, and the family has been emailed." : "Edit rejected."; $$("button", card).forEach(function (x) { x.disabled = true; }); final = true; return; }
       msg.className = "tt-msg ok"; final = r.status === "published" || r.status === "declined";
-      msg.textContent = r.status === "published" ? "Published. It shows on their page within about 10 minutes. Email the family to let them know." : r.status === "declined" ? "Declined." : r.status === "paid" ? "Marked paid. You can publish it now." : "Saved.";
+      msg.textContent = r.status === "published" ? "Published. It shows on their page within about 10 minutes, and the family has been emailed." : r.status === "declined" ? "Declined." : r.status === "paid" ? "Marked paid. You can publish it now." : "Saved.";
       if (final) $$("button", card).forEach(function (x) { x.disabled = true; });
       if (r.status === "paid" && act === "mark-paid") loadHn($("#tt-adm-out"));
     }).catch(function (e) { msg.className = "tt-msg err"; msg.textContent = e.message; }).then(function () { if (!final) b.disabled = false; });
@@ -1446,6 +1543,8 @@
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });
     $$("[data-tt-videoform]").forEach(function (f) { try { wireVideoForm(f); } catch (e) {} });
     $$("[data-tt-treeform]").forEach(function (f) { try { wireTreeForm(f); } catch (e) {} });
+    $$("[data-tt-edithonour]").forEach(function (b) { try { wireEditHonour(b); } catch (e) {} });
+    $$("[data-tt-linkform]").forEach(function (f) { try { wireLinkForm(f); } catch (e) {} });
     $$("[data-tt-bookupload]").forEach(function (f) { try { wireBookUpload(f); } catch (e) {} });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(b.getAttribute("data-copy")); }); });
     // Memorial pages: "Copy address" next to the page link (for corrections).

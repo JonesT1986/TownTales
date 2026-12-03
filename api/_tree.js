@@ -117,25 +117,31 @@ ${rows.length ? `<ul class="rm-names">${rows.map((r) => `<li><a href="/${esc(tow
   send(res, 200, page({ title: `Family trees in ${town.name} | TownTales`, desc: `Family trees for ${town.name}, linked to cemetery records.`, canonical: `${SITE}/${town.slug}/tree`, main, noindex: rows.length === 0 }), 'public, s-maxage=600');
 }
 
-function newPage(res, town, person) {
-  const main = `<style>${CSS}</style><section class="wrap stack" style="padding-top:22px">
-<p class="crumbs"><a href="/">TownTales</a> › <a href="/${esc(town.slug)}">${esc(town.name)}</a> › <a href="/${esc(town.slug)}/tree">Family trees</a> › Build</p>
-<p class="eyebrow">Family tree</p><h1>Build your family's tree</h1>
-<p class="lede">Add the people you know, then say who is whose child and who is married to whom. If someone rests in ${esc(town.name)}'s records, link them so visitors can see their page and headstone photo. It's free, and a volunteer checks it before it goes up.</p>
-<form class="formbox hn-form" data-tt-treeform data-town="${esc(town.slug)}" data-person="${esc(person || '')}" novalidate>
+// The tree form, for building (/tree/new) and for editing from the private link (/edit/ft_…, edit=true).
+function treeForm({ town, person, edit, editId }) {
+  const who = edit ? '' : `<div class="grid2"><div class="field"><label for="tf-name">Your name</label><input type="text" id="tf-name" name="name" required autocomplete="name"></div>
+<div class="field"><label for="tf-rel">How are you related? <span class="hint">(optional)</span></label><input type="text" id="tf-rel" name="rel" maxlength="80"></div></div>
+<div class="field"><label for="tf-email">Your email</label><input type="email" id="tf-email" name="email" required autocomplete="email"><span class="hint">Never shown. We email you when the tree is live, with a private link to edit it.</span></div>
+<label class="hn-check"><input type="checkbox" name="ok" required> This is my family (or I have the family's blessing), and everyone shown who is still living is happy to be included.</label>`;
+  return `<form class="formbox hn-form" data-tt-treeform data-town="${esc(town || '')}" data-person="${esc(person || '')}"${edit ? ` data-edit="${esc(editId)}"` : ''} novalidate>
 <div class="grid2"><div class="field"><label for="tf-title">Tree title</label><input type="text" id="tf-title" name="title" maxlength="120" placeholder="e.g. The Anderson family" required></div>
 <div class="field"><label for="tf-by">Placed by <span class="hint">(optional)</span></label><input type="text" id="tf-by" name="by" maxlength="200" placeholder="e.g. The Anderson family"></div></div>
 <div id="tf-rows"></div>
 <p><button class="btn alt" type="button" id="tf-add">+ Add another person</button> <span class="small muted" id="tf-count"></span></p>
 <p class="small">Living people are shown by <b>first name and birth year only</b>. Leave out anyone who'd rather not be on it.</p>
-<div class="grid2"><div class="field"><label for="tf-name">Your name</label><input type="text" id="tf-name" name="name" required autocomplete="name"></div>
-<div class="field"><label for="tf-rel">How are you related? <span class="hint">(optional)</span></label><input type="text" id="tf-rel" name="rel" maxlength="80"></div></div>
-<div class="field"><label for="tf-email">Your email</label><input type="email" id="tf-email" name="email" required autocomplete="email"><span class="hint">Never shown. So we can tell you when the tree is live.</span></div>
-<label class="hn-check"><input type="checkbox" name="ok" required> This is my family (or I have the family's blessing), and everyone shown who is still living is happy to be included.</label>
+${who}
 <p class="err" id="tf-err" role="alert"></p>
-<button class="btn" type="submit">Send the tree for checking</button>
+<button class="btn" type="submit">${edit ? 'Save changes' : 'Send the tree for checking'}</button>
 <div id="tf-done"></div>
-</form></section>`;
+</form>`;
+}
+
+function newPage(res, town, person) {
+  const main = `<style>${CSS}</style><section class="wrap stack" style="padding-top:22px">
+<p class="crumbs"><a href="/">TownTales</a> › <a href="/${esc(town.slug)}">${esc(town.name)}</a> › <a href="/${esc(town.slug)}/tree">Family trees</a> › Build</p>
+<p class="eyebrow">Family tree</p><h1>Build your family's tree</h1>
+<p class="lede">Add the people you know, then say who is whose child and who is married to whom. If someone rests in ${esc(town.name)}'s records, link them so visitors can see their page and headstone photo. It's free, and a volunteer checks it before it goes up.</p>
+${treeForm({ town: town.slug, person })}</section>`;
   send(res, 200, page({ title: `Build a family tree — ${town.name} | TownTales`, desc: `Build a family tree for ${town.name}.`, canonical: `${SITE}/${town.slug}/tree/new`, main, noindex: true }), 'private, no-store');
 }
 
@@ -158,3 +164,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.buildForest = buildForest;
+module.exports.treeForm = treeForm;

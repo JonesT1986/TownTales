@@ -54,6 +54,14 @@
       "destination": "/api/extra?kind=tree&slug=:slug&id=:id"
     },
     {
+      "source": "/edit",
+      "destination": "/api/extra?kind=edit"
+    },
+    {
+      "source": "/edit/:id([A-Za-z0-9_]+)",
+      "destination": "/api/extra?kind=edit&id=:id"
+    },
+    {
       "source": "/family-tree-example",
       "destination": "/api/extra?kind=treeex"
     },
