@@ -547,15 +547,27 @@
   function wireHonourForm(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
     var fi = $("#hn-files", f), prev = $("#hn-prev", f), picked = [];
+    var radios = $$('input[name="tier"]', f);
+    function sel() { for (var i = 0; i < radios.length; i++) if (radios[i].checked) return radios[i]; return null; }
+    function maxPhotos() { var r = sel(); return r ? +r.getAttribute("data-max") || 6 : 6; }
+    function onTier() {
+      var r = sel(), mx = maxPhotos(), mel = $("#hn-max", f), pr = $("#hn-price", f), vf = $("#hn-vidfield", f);
+      if (mel) mel.textContent = "(" + (mx === 1 ? "1 photo" : "up to " + mx) + ")";
+      if (pr && r) pr.textContent = r.getAttribute("data-price");
+      if (vf) vf.hidden = !(r && r.value === "bundle");
+      if (picked.length > mx) { picked.length = mx; draw(); }
+    }
+    radios.forEach(function (r) { r.addEventListener("change", onTier); });
     function draw() {
       prev.innerHTML = picked.map(function (p, i) {
         return '<div class="hn-pic"><img alt="" src="' + p.preview + '"><div class="field"><label for="hn-cap-' + i + '">Caption <span class="hint">(optional)</span></label><input type="text" id="hn-cap-' + i + '" data-cap="' + i + '" maxlength="200" value="' + esc(p.caption) + '" placeholder="e.g. Harvest, 1948"></div><button type="button" class="btn sm alt" data-rm="' + i + '">Remove</button></div>';
       }).join("");
     }
     fi.addEventListener("change", function () {
-      Array.prototype.slice.call(fi.files).forEach(function (x) { if (/^image\//.test(x.type) && picked.length < 6) picked.push({ file: x, preview: URL.createObjectURL(x), caption: "" }); });
+      Array.prototype.slice.call(fi.files).forEach(function (x) { if (/^image\//.test(x.type) && picked.length < maxPhotos()) picked.push({ file: x, preview: URL.createObjectURL(x), caption: "" }); });
       fi.value = ""; draw();
     });
+    onTier();
     prev.addEventListener("input", function (e) { var i = e.target.getAttribute("data-cap"); if (i != null) picked[+i].caption = e.target.value; });
     prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); draw(); } });
     f.addEventListener("submit", function (ev) {
@@ -567,6 +579,10 @@
       if (!v("name")) return (err.textContent = "Please enter your name.");
       if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
       if (!f.elements.ok.checked) return (err.textContent = "Please tick the box to confirm you can share these.");
+      var chosen = sel();
+      if (chosen && picked.length > maxPhotos()) return (err.textContent = "This option includes " + maxPhotos() + " photo" + (maxPhotos() === 1 ? "" : "s") + ". Please remove some, or choose a bigger option.");
+      if (chosen && chosen.value === "bundle" && !/^https:\/\//i.test(v("video"))) return (err.textContent = "Please paste a link to your video (it must start with https://), or choose the Full option.");
+      var payLink = chosen ? chosen.getAttribute("data-link") : f.getAttribute("data-link");
       btn.disabled = true; btn.textContent = picked.length ? "Uploading photos…" : "One moment…";
       var urls = [];
       var chain = Promise.resolve();
@@ -580,15 +596,37 @@
         });
       });
       chain.then(function () {
-        return rpc("submit_honour", { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") });
+        var args = { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") };
+        if (chosen) { args.p_tier = chosen.value; args.p_video_link = chosen.value === "bundle" ? v("video") : ""; }
+        return rpc("submit_honour", args);
       }).then(function (r) {
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        btn.textContent = "Opening secure payment…";
+        location.href = payLink + "?client_reference_id=" + encodeURIComponent(r.id) + "&prefilled_email=" + encodeURIComponent(v("email"));
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Continue to payment"; });
+    });
+  }
+
+
+  /* ---------- Honour Page video add-on (/<town>/remembrance/<id>/video) ---------- */
+  function wireVideoForm(f) {
+    if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };
+      var err = $("#hv-err", f), btn = f.querySelector('button[type="submit"]');
+      err.textContent = "";
+      if (!/^https:\/\//i.test(v("video"))) return (err.textContent = "Please paste a link to your video (it must start with https://).");
+      if (!v("name")) return (err.textContent = "Please enter your name.");
+      if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
+      btn.disabled = true; btn.textContent = "One moment…";
+      rpc("submit_honour_video", { p_memorial_id: f.getAttribute("data-mem"), p_video_link: v("video"), p_name: v("name"), p_email: v("email") }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
         btn.textContent = "Opening secure payment…";
         location.href = f.getAttribute("data-link") + "?client_reference_id=" + encodeURIComponent(r.id) + "&prefilled_email=" + encodeURIComponent(v("email"));
       }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Continue to payment"; });
     });
   }
-
 
   /* ---------- free Remembrance photo (one per person, reviewed first) ---------- */
   function wireMemPhoto(f) {
@@ -994,17 +1032,23 @@
       var rows = r.honour || [];
       if (!rows.length) { out.innerHTML = '<div class="empty">No Honour Pages waiting.</div>'; return; }
       out.innerHTML = '<h3>Honour Pages (' + rows.length + ')</h3><p class="small muted">"Paid" ones are ready for you. "Waiting for payment" means they filled the form but haven\'t paid (yet).</p>' + rows.map(function (h) {
-        var m = h.memorial || {}, o = h.order || {}, paid = h.status === "paid";
+        var m = h.memorial || {}, o = h.order || {}, paid = h.status === "paid", pub = h.status === "published";
+        var tierName = { basic: "Basic $9.99", standard: "Standard $19.99", full: "Full $29", bundle: "Full + video $49" }[h.tier] || "Full $29";
+        var under = o.amount_cents != null && o.expected_cents != null && o.amount_cents < o.expected_cents;
+        var vid = (h.video_state === "paid" || h.video_state === "ready") ?
+          '<div class="field"><label>Video <span class="hint">(paid' + (o.video_amount_cents != null ? " $" + (o.video_amount_cents / 100).toFixed(2) : "") + ')</span></label>' +
+          (o.video_link ? '<p class="small">Family\'s link: <a href="' + esc(o.video_link) + '" target="_blank" rel="noopener">' + esc(o.video_link) + '</a></p>' : '<p class="small muted">No video link given yet. Email the family.</p>') +
+          '<input type="text" data-hf="video_uid" maxlength="40" value="' + esc(h.video_uid || "") + '" placeholder="Cloudflare Stream video id (32 characters). Leave empty until uploaded."></div>' : "";
         var photos = (h.photos || []).map(function (p, i) { return '<label class="hn-adm-pic"><img alt="" src="' + esc(p.url) + '"><span><input type="checkbox" data-keep="' + i + '" checked> Keep</span><input type="text" data-capx="' + i + '" value="' + esc(p.caption || "") + '" placeholder="Caption"><input type="hidden" data-urlx="' + i + '" value="' + esc(p.url) + '"></label>'; }).join("");
         return '<div class="formbox stack" data-id="' + esc(h.id) + '" style="gap:10px">' +
-          '<p><b>' + (paid ? '<span class="rm-pill rm-ver">Paid ' + esc(money(o)) + '</span>' : '<span class="rm-pill rm-mem">Waiting for payment</span>') + '</b> ' +
+          '<p><b>' + (pub ? '<span class="rm-pill rm-ver">Published</span>' : paid ? '<span class="rm-pill rm-ver">Paid ' + esc(money(o)) + '</span>' : '<span class="rm-pill rm-mem">Waiting for payment</span>') + '</b> <span class="hn-badge">' + esc(tierName) + '</span>' + (under ? ' <span class="rm-pill rm-mem">UNDERPAID: paid ' + esc(money(o)) + ', should be $' + (o.expected_cents / 100).toFixed(2) + '</span>' : '') + ' ' +
           '<a href="/' + esc(m.town || h.town) + '/remembrance/' + encodeURIComponent(h.memorial_id) + '" target="_blank" rel="noopener"><b>' + esc(m.name || h.memorial_id) + '</b></a> ' + esc(dates(m)) + (m.status !== "published" ? ' <span class="rm-pill rm-mem">record not published yet</span>' : '') + '</p>' +
           '<p class="small">From <b>' + esc(o.purchaser_name || "") + '</b>' + (o.relationship ? " (" + esc(o.relationship) + ")" : "") + ' · <a href="mailto:' + esc(o.purchaser_email || "") + '">' + esc(o.purchaser_email || "") + '</a> · ' + esc(new Date(h.created_at).toLocaleString("en-CA")) + '</p>' +
           '<div class="field"><label>Placed by</label><input type="text" data-hf="placed_by" value="' + esc(h.placed_by || "") + '"></div>' +
           '<div class="field"><label>Story</label><textarea data-hf="story" rows="8">' + esc(h.story || "") + '</textarea></div>' +
-          (photos ? '<div class="hn-adm-pics">' + photos + '</div>' : '<p class="small muted">No photos.</p>') +
-          '<div class="btns">' + (paid ? '<button class="btn sm" data-tt="hn-publish">Publish</button>' : '<button class="btn sm alt" data-tt="hn-mark-paid">Mark paid (paid another way)</button>') +
-          '<button class="btn sm alt" data-tt="hn-comp">Publish free</button><button class="btn sm alt" data-tt="hn-save">Save edits</button><button class="btn sm alt" data-tt="hn-decline">Decline</button></div>' +
+          (photos ? '<div class="hn-adm-pics">' + photos + '</div>' : '<p class="small muted">No photos.</p>') + vid +
+          '<div class="btns">' + (pub ? '' : paid ? '<button class="btn sm" data-tt="hn-publish">Publish</button>' : '<button class="btn sm alt" data-tt="hn-mark-paid">Mark paid (paid another way)</button>') +
+          (pub ? '' : '<button class="btn sm alt" data-tt="hn-comp">Publish free</button>') + '<button class="btn sm alt" data-tt="hn-save">Save edits</button>' + (pub ? '' : '<button class="btn sm alt" data-tt="hn-decline">Decline</button>') + '</div>' +
           '<p class="tt-msg" role="status"></p></div>';
       }).join("");
     }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
@@ -1014,6 +1058,7 @@
     if (act === "decline" && !confirm("Decline this Honour Page? If they paid, refund them in Stripe.")) return;
     var patch = { story: $('[data-hf="story"]', card).value, placed_by: $('[data-hf="placed_by"]', card).value, photos: [] };
     $$("[data-keep]", card).forEach(function (k) { var i = k.getAttribute("data-keep"); if (k.checked) patch.photos.push({ url: $('[data-urlx="' + i + '"]', card).value, caption: $('[data-capx="' + i + '"]', card).value }); });
+    var vu = $('[data-hf="video_uid"]', card); if (vu) patch.video_uid = vu.value;
     var final = false;
     b.disabled = true;
     api("honour-moderate", { id: card.getAttribute("data-id"), action: act, patch: patch }).then(function (r) {
@@ -1268,6 +1313,7 @@
     try { wireRmNames(); } catch (e) {}
     try { wireFoFind(); } catch (e) {}
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });
+    $$("[data-tt-videoform]").forEach(function (f) { try { wireVideoForm(f); } catch (e) {} });
     $$("[data-tt-bookupload]").forEach(function (f) { try { wireBookUpload(f); } catch (e) {} });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(b.getAttribute("data-copy")); }); });
     // Memorial pages: "Copy address" next to the page link (for corrections).

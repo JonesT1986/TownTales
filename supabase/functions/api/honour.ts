@@ -39,22 +39,37 @@ export async function stripeWebhook({ db, json }: Ctx, req: Request) {
   if (ev.type !== "checkout.session.completed" && ev.type !== "checkout.session.async_payment_succeeded") return json({ ok: true, ignored: ev.type });
   const s = ev.data?.object ?? {};
   const ref = str(s.client_reference_id, 60);
+  const amount = Number.isFinite(s.amount_total) ? s.amount_total : null;
+  // Video add-on bought later: reference is 'hv_' + the Honour Page's 24 hex.
+  if (/^hv_[a-f0-9]{24}$/.test(ref)) {
+    if (s.payment_status !== "paid") return json({ ok: true, waiting: s.payment_status });
+    const hid = "hp_" + ref.slice(3);
+    await db.from("honour_orders").update({ video_session_id: str(s.id, 200), video_amount_cents: amount }).eq("honour_id", hid);
+    const { error } = await db.from("honour_pages").update({ video_state: "paid" }).eq("id", hid).eq("video_state", "awaiting_payment");
+    return error ? json({ error: error.message }, 500) : json({ ok: true, video_paid: hid });
+  }
   if (!/^hp_[a-f0-9]{24}$/.test(ref)) return json({ ok: true, ignored: "not an honour page" });
   if (s.payment_status !== "paid") return json({ ok: true, waiting: s.payment_status });
   await db.from("honour_orders").update({
-    stripe_session_id: str(s.id, 200), amount_cents: Number.isFinite(s.amount_total) ? s.amount_total : null, currency: str(s.currency, 10) || null,
+    stripe_session_id: str(s.id, 200), amount_cents: amount, currency: str(s.currency, 10) || null,
   }).eq("honour_id", ref);
   // Only move drafts forward: never undo a publish or a decline.
   const { error } = await db.from("honour_pages").update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("id", ref).eq("status", "awaiting_payment");
+  // Bundle includes the video: mark it paid too (column exists once the Dec 3 migration is applied; ignore if not).
+  await db.from("honour_pages").update({ video_state: "paid" }).eq("id", ref).eq("tier", "bundle").eq("video_state", "awaiting_payment");
   return error ? json({ error: error.message }, 500) : json({ ok: true, paid: ref });
 }
 
 export async function honourQueue({ db, json }: Ctx, body: any) {
   const statuses = body?.all ? ["awaiting_payment", "paid"] : ["paid"];
-  const { data, error } = await db.from("honour_pages")
-    .select("*, order:honour_orders(*), memorial:memorials(id,name,maiden_name,birth_date_label,death_date_label,status,town)")
-    .in("status", statuses).order("created_at").limit(200);
+  const sel = "*, order:honour_orders(*), memorial:memorials(id,name,maiden_name,birth_date_label,death_date_label,status,town)";
+  // Also show published pages whose video has been paid for and still needs the video attached (needs the Dec 3 migration; falls back without it).
+  let { data, error } = await db.from("honour_pages").select(sel)
+    .or(`status.in.(${statuses.join(",")}),and(status.eq.published,video_state.eq.paid)`).order("created_at").limit(200);
+  if (error) {
+    ({ data, error } = await db.from("honour_pages").select(sel).in("status", statuses).order("created_at").limit(200));
+  }
   if (error) return json({ error: error.message }, 500);
   const rows = (data ?? []).map((h: any) => ({ ...h, order: Array.isArray(h.order) ? h.order[0] : h.order }));
   return json({ honour: rows });
@@ -72,6 +87,13 @@ export async function honourModerate({ db, json }: Ctx, body: any) {
   if (Array.isArray(p.photos)) {
     patch.photos = p.photos.filter((x: any) => PHOTO_RE.test(str(x?.url, 500))).slice(0, 6)
       .map((x: any) => ({ url: str(x.url, 500), caption: opt(x.caption, 200) }));
+  }
+  if ("video_uid" in p) {
+    const uid = str(p.video_uid, 80).trim();
+    if (uid && !/^[a-f0-9]{32}$/.test(uid)) return json({ error: "The video id should be the 32-character id from Cloudflare Stream." }, 400);
+    patch.video_uid = uid || null;
+    if (uid) patch.video_state = "ready";
+    else if (cur.video_state === "ready") patch.video_state = "paid";
   }
   const now = new Date().toISOString();
   if (act === "decline") patch.status = "declined";

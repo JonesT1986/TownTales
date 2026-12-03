@@ -7,14 +7,32 @@
 //   /donate/thanks                               → where Stripe sends people after a donation (kept here to stay under the function limit)
 const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
 
-// Honour Pages switch on when HONOUR_PAYMENT_LINK (a Stripe Payment Link) is set in Vercel. Without it, no offer is shown anywhere.
+// Honour Pages switch on when at least one Stripe Payment Link is set in Vercel:
+//   HONOUR_LINK_BASIC ($9.99, 1 photo) · HONOUR_LINK_STANDARD ($19.99, 3 photos) · HONOUR_LINK_FULL ($29, 6 photos + certificate)
+//   HONOUR_LINK_BUNDLE ($49, Full + 60 s video) · HONOUR_LINK_VIDEO ($25, video add-on for an existing page)
+// The old single HONOUR_PAYMENT_LINK keeps working: it is the Full option (price text from HONOUR_PRICE, default $29).
+// Without any link, no offer is shown anywhere.
+const LINK_RE = /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]+$/;
+const envLink = (k) => { const v = String(process.env[k] || '').trim(); return LINK_RE.test(v) ? v : ''; };
 function honourCfg() {
-  const link = String(process.env.HONOUR_PAYMENT_LINK || '').trim();
+  const legacy = envLink('HONOUR_PAYMENT_LINK');
+  const T = {
+    basic: { key: 'basic', label: 'Basic', price: '$9.99', cents: 999, photos: 1, certificate: false, link: envLink('HONOUR_LINK_BASIC'), blurb: '1 photo and their life story' },
+    standard: { key: 'standard', label: 'Standard', price: '$19.99', cents: 1999, photos: 3, certificate: false, link: envLink('HONOUR_LINK_STANDARD'), blurb: 'Up to 3 photos and their life story' },
+    full: { key: 'full', label: 'Full', price: '$29', cents: 2900, photos: 6, certificate: true, link: envLink('HONOUR_LINK_FULL') || legacy, blurb: 'Up to 6 photos, their life story and a printable certificate' },
+    bundle: { key: 'bundle', label: 'Full + video', price: '$49', cents: 4900, photos: 6, certificate: true, link: envLink('HONOUR_LINK_BUNDLE'), blurb: 'Everything in Full, plus a video of up to 60 seconds' },
+  };
+  if (!envLink('HONOUR_LINK_FULL') && legacy) T.full.price = String(process.env.HONOUR_PRICE || '$29').trim().slice(0, 20);
+  const tiers = Object.values(T).filter((t) => t.link);
+  const multi = tiers.length > 1 || (tiers.length === 1 && tiers[0].key !== 'full');
+  const from = tiers.length ? tiers.slice().sort((x, y) => x.cents - y.cents)[0].price : '';
   return {
-    link: /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]+$/.test(link) ? link : '',
-    price: String(process.env.HONOUR_PRICE || '$29').trim().slice(0, 20),
+    link: tiers.length ? tiers[0].link : '',
+    price: multi ? from : (tiers[0] ? tiers[0].price : ''),
+    tiers, multi, from, videoLink: envLink('HONOUR_LINK_VIDEO'),
   };
 }
+const hasCert = (h) => !h || !h.tier || h.tier === 'full' || h.tier === 'bundle';
 // Call a database function with the public key (returns one JSON value, not rows).
 async function rpcGet(fn, args) {
   const qs = new URLSearchParams(args).toString();
@@ -219,6 +237,7 @@ ${memForm(town, cems)}`;
   }), NOSTORE);
 }
 
+const videoLinkOk = (h) => !!honourCfg().videoLink && !!h && h.tier !== 'bundle' && (!h.video_state || h.video_state === 'none');
 function honourSection(m, h, town) {
   const photos = Array.isArray(h.photos) ? h.photos.filter((p) => p && /^https:\/\//.test(p.url)) : [];
   const when = monthYear(h.published_at);
@@ -226,18 +245,22 @@ function honourSection(m, h, town) {
 ${photos.length ? `<div class="hn-photos${photos.length === 1 ? ' one' : ''}">${photos.map((p, i) => `<figure${i === 0 ? ' class="lead"' : ''}><img src="${esc(p.url)}" alt="${esc(p.caption || 'Photo of ' + m.name)}" loading="${i ? 'lazy' : 'eager'}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
 ${h.story ? `<div class="hn-story"><h2>${esc(firstName(m.name))}'s story</h2>${paras(h.story)}</div>` : ''}
 <p class="hn-placed">${h.placed_by ? `Placed by ${esc(h.placed_by)}` : 'Placed by family'}${when ? ` · ${esc(when)}` : ''}</p>
-<div class="btns"><a class="btn alt" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}?certificate=1" rel="nofollow">Print the certificate</a></div>
+${h.video_uid && /^[a-f0-9]{32}$/.test(h.video_uid) ? `<div class="hn-video"><iframe src="https://iframe.videodelivery.net/${esc(h.video_uid)}" title="Video of ${esc(m.name)}" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;" allowfullscreen loading="lazy"></iframe></div>` : ''}
+<div class="btns">${hasCert(h) ? `<a class="btn alt" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}?certificate=1" rel="nofollow">Print the certificate</a>` : ''}${videoLinkOk(h) ? `<a class="btn alt" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/video" rel="nofollow">Add a video</a>` : ''}</div>
 </section>`;
 }
 
 function honourOffer(m, town, cfg) {
   const fn = esc(firstName(m.name));
+  const list = cfg.multi
+    ? '<li>Family photos (1, 3 or 6, your choice)</li><li>Their life story, in your words</li><li>"Placed by" your family</li><li>A printable certificate with the Full option</li><li>Optional video of up to 60 seconds</li>'
+    : '<li>Up to 6 family photos</li><li>Their life story, in your words</li><li>"Placed by" your family</li><li>A printable certificate</li>';
   return `<aside class="hn-offer" id="honour">
 <p class="eyebrow">Honour Page</p>
 <h2>Tell ${fn}'s story</h2>
-<p>Add photos and a life story to this page, with a line saying your family placed it. It stays at this address for good, and you get a certificate to print and frame.</p>
-<ul class="hn-list"><li>Up to 6 family photos</li><li>Their life story, in your words</li><li>"Placed by" your family</li><li>A printable certificate</li></ul>
-<p><b>${esc(cfg.price)}, one time.</b> No subscription. It also helps keep TownTales free for every town.</p>
+<p>Add photos and a life story to this page, with a line saying your family placed it. It stays at this address for good${cfg.multi ? ', and the Full option includes a certificate to print and frame' : ', and you get a certificate to print and frame'}.</p>
+<ul class="hn-list">${list}</ul>
+<p><b>${cfg.multi ? 'From ' : ''}${esc(cfg.price)}, one time.</b> No subscription. It also helps keep TownTales free for every town.</p>
 <div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour ${fn}</a></div>
 </aside>`;
 }
@@ -265,7 +288,8 @@ async function memorialPage(req, res, town, id, url) {
   let freePhotoRow = null;
   const [rows, hrows] = await Promise.all([
     q(`memorials?id=eq.${encodeURIComponent(id)}&town=eq.${encodeURIComponent(town.slug)}&status=eq.published&select=*`),
-    q(`honour_pages?memorial_id=eq.${encodeURIComponent(id)}&status=eq.published&select=story,photos,placed_by,published_at&limit=1`).catch(() => []),
+    q(`honour_pages?memorial_id=eq.${encodeURIComponent(id)}&status=eq.published&select=story,photos,placed_by,published_at,tier,video_state,video_uid&limit=1`)
+      .catch(() => q(`honour_pages?memorial_id=eq.${encodeURIComponent(id)}&status=eq.published&select=story,photos,placed_by,published_at&limit=1`)).catch(() => []),
     q(`memorial_photos?memorial_id=eq.${encodeURIComponent(id)}&status=eq.published&select=url,caption,kind,shared_by,relation&limit=1`).catch(() => []),
   ]).then(([a, b, c]) => { freePhotoRow = c[0] || null; return [a, b]; });
   const m = rows[0];
@@ -276,7 +300,7 @@ async function memorialPage(req, res, town, id, url) {
   const cn = cem ? cem.name : (m.cemetery_name || '');
   const prov = PROV[town.prov] || town.prov;
   const pageUrl = `${SITE}/${town.slug}/remembrance/${encodeURIComponent(m.id)}`;
-  if (h && url.searchParams.get('certificate')) return certificatePage(res, m, h, town, cn, pageUrl);
+  if (h && hasCert(h) && url.searchParams.get('certificate')) return certificatePage(res, m, h, town, cn, pageUrl);
   const cfg = honourCfg();
   const t = tierOf(m.tier);
   const facts = [];
@@ -392,9 +416,13 @@ async function honourFormPage(req, res, town, id) {
     body = `<div class="pv-soon"><p>Honour Pages aren't open just yet. Please check back soon, or <a href="/contact">send us a note</a> and we'll let you know.</p></div>`;
   } else {
     body = `${tg.status === 'pending' ? `<p class="notice info">We're still checking ${fn}'s record. Your Honour Page goes live together with it.</p>` : ''}
-<form class="formbox hn-form" data-tt-honourform data-mem="${esc(tg.id)}" data-link="${esc(cfg.link)}" novalidate>
+<form class="formbox hn-form" data-tt-honourform data-mem="${esc(tg.id)}" data-link="${esc(cfg.link)}"${cfg.multi ? ' data-multi="1"' : ''} novalidate>
+${cfg.multi ? `<fieldset class="field hn-tiers"><legend>Choose an option</legend>
+${cfg.tiers.map((t, i) => `<label class="hn-tier"><input type="radio" name="tier" value="${t.key}" data-link="${esc(t.link)}" data-max="${t.photos}" data-price="${esc(t.price)}"${(t.key === 'full' || (!cfg.tiers.some((x) => x.key === 'full') && i === 0)) ? ' checked' : ''}> <span><b>${esc(t.label)} · ${esc(t.price)}</b><br><span class="small">${esc(t.blurb)}</span></span></label>`).join('\n')}
+</fieldset>` : ''}
 <div class="field"><label for="hn-story">${fn}'s story</label><textarea id="hn-story" name="story" maxlength="6000" rows="9" placeholder="Where they grew up, who they married, the work they did, what people remember about them."></textarea><span class="hint">Plain words are perfect. Leave a blank line between paragraphs.</span></div>
-<div class="field"><label for="hn-files">Photos <span class="hint">(up to 6)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
+<div class="field"><label for="hn-files">Photos <span class="hint" id="hn-max">(up to 6)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
+${cfg.multi && cfg.tiers.some((t) => t.key === 'bundle') ? `<div class="field" id="hn-vidfield" hidden><label for="hn-vid">Link to your video <span class="hint">(up to 60 seconds)</span></label><input type="url" id="hn-vid" name="video" maxlength="500" placeholder="https://… (Google Drive, Dropbox, iCloud or YouTube link)"><span class="hint">Make sure the link lets anyone with it view the video. We upload it to your page after we've looked it over.</span></div>` : ''}
 <div class="field"><label for="hn-by">Placed by</label><input type="text" id="hn-by" name="by" maxlength="200" placeholder="e.g. The Anderson family"><span class="hint">Shown on the page as "Placed by …".</span></div>
 <div class="grid2">
 <div class="field"><label for="hn-name">Your name</label><input type="text" id="hn-name" name="name" required autocomplete="name"></div>
@@ -402,7 +430,7 @@ async function honourFormPage(req, res, town, id) {
 </div>
 <div class="field"><label for="hn-email">Your email</label><input type="email" id="hn-email" name="email" required autocomplete="email"><span class="hint">Never shown. For your receipt, and we'll email you when the page is live.</span></div>
 <label class="hn-check"><input type="checkbox" name="ok" required> I'm family (or have the family's blessing), and I have the right to share these photos and words.</label>
-<p class="small">Next you'll pay <b>${esc(cfg.price)}</b> securely with Stripe. A volunteer looks over every Honour Page before it goes live, usually within 2 days. If we can't publish it, you get a full refund.</p>
+<p class="small">Next you'll pay <b id="hn-price">${esc(cfg.multi ? (cfg.tiers.find((t) => t.key === "full") || cfg.tiers[0]).price : cfg.price)}</b> securely with Stripe. A volunteer looks over every Honour Page before it goes live, usually within 2 days. If we can't publish it, you get a full refund.</p>
 <p class="err" id="hn-err" role="alert"></p>
 <button class="btn" type="submit">Continue to payment</button>
 </form>`;
@@ -412,12 +440,45 @@ ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembra
 <p class="eyebrow">Honour Page</p>
 <h1>Honour ${esc(tg.name)}</h1>
 ${d ? `<p class="rm-dates">${esc(d)}</p>` : ''}
-<p class="lede">Add photos and their life story to ${fn}'s permanent page on TownTales, with a certificate to print for the family.</p>
+<p class="lede">Add photos and their life story to ${fn}'s permanent page on TownTales${cfg.multi ? '. The Full option includes a certificate to print for the family.' : ', with a certificate to print for the family.'}</p>
 ${body}
 <p><a href="${back}">← Back</a></p>
 </section>`;
   const html = page({ title: `Honour ${tg.name} | TownTales`, desc: `Add photos and a life story to ${tg.name}'s permanent remembrance page.`, main, noindex: true });
   send(res, 200, html, NOSTORE);
+}
+
+// Video add-on for a published Honour Page: /<town>/remembrance/<id>/video (bought separately, any tier).
+async function videoFormPage(req, res, town, id) {
+  const cfg = honourCfg();
+  const rows = await q(`memorials?id=eq.${encodeURIComponent(id)}&town=eq.${encodeURIComponent(town.slug)}&status=eq.published&select=id,name,maiden_name,birth_date_label,death_date_label`);
+  const m = rows[0];
+  if (!m) return notFound(res, 'We couldn\'t find that person. The link may be mistyped.');
+  const hp = await q(`honour_pages?memorial_id=eq.${encodeURIComponent(id)}&status=eq.published&select=id,tier,video_state&limit=1`).catch(() => []);
+  const h = hp[0];
+  const fn = esc(firstName(m.name));
+  const back = `/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}`;
+  let body;
+  if (!h) body = `<p>${esc(m.name)} needs an Honour Page first. <a href="${back}/honour">Start one here</a>.</p>`;
+  else if (h.tier === 'bundle' || (h.video_state && h.video_state !== 'none')) body = `<div class="rm-ok"><p>${esc(m.name)}'s page already has a video on its way or in place.</p><p><a href="${back}">Back to their page</a></p></div>`;
+  else if (!cfg.videoLink) body = `<div class="pv-soon"><p>Video isn't open just yet. Please check back soon.</p></div>`;
+  else body = `<form class="formbox hn-form" data-tt-videoform data-mem="${esc(m.id)}" data-link="${esc(cfg.videoLink)}" novalidate>
+<div class="field"><label for="hv-link">Link to your video <span class="hint">(up to 60 seconds)</span></label><input type="url" id="hv-link" name="video" maxlength="500" required placeholder="https://… (Google Drive, Dropbox, iCloud or YouTube link)"><span class="hint">Make sure the link lets anyone with it view the video. We upload it to ${fn}'s page after we've looked it over.</span></div>
+<div class="grid2"><div class="field"><label for="hv-name">Your name</label><input type="text" id="hv-name" name="name" required autocomplete="name"></div>
+<div class="field"><label for="hv-email">Your email</label><input type="email" id="hv-email" name="email" required autocomplete="email"><span class="hint">Never shown. For your receipt.</span></div></div>
+<p class="small">Next you'll pay <b>$25</b> securely with Stripe. A volunteer looks over every video before it goes live. If we can't publish it, you get a full refund.</p>
+<p class="err" id="hv-err" role="alert"></p>
+<button class="btn" type="submit">Continue to payment</button>
+</form>`;
+  const main = `<section class="wrap stack rm rm-person" style="padding-top:22px">
+${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembrance</a>`)}
+<p class="eyebrow">Honour Page video</p>
+<h1>Add a video for ${esc(m.name)}</h1>
+<p class="lede">A video of up to 60 seconds, shown on ${fn}'s permanent page.</p>
+${body}
+<p><a href="${back}">← Back</a></p>
+</section>`;
+  send(res, 200, page({ title: `Add a video for ${m.name} | TownTales`, desc: `Add a short video to ${m.name}'s Honour Page.`, main, noindex: true }), NOSTORE);
 }
 
 function thanksPage(res) {
@@ -457,6 +518,7 @@ module.exports = async (req, res) => {
     if (!town) return notFound(res, "We don't have a town at that address.");
     if (id === 'add') return await addPage(req, res, town);
     if (id && url.searchParams.get('honour')) return await honourFormPage(req, res, town, id);
+    if (id && url.searchParams.get('video')) return await videoFormPage(req, res, town, id);
     if (id) return await memorialPage(req, res, town, id, url);
     return await indexPage(req, res, town, url);
   } catch (e) {

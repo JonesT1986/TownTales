@@ -114,6 +114,10 @@
       "destination": "/api/remembrance?slug=:slug&id=:id&honour=1"
     },
     {
+      "source": "/:slug([^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu))/remembrance/:id([A-Za-z0-9._-]+)/video",
+      "destination": "/api/remembrance?slug=:slug&id=:id&video=1"
+    },
+    {
       "source": "/honour/thanks",
       "destination": "/api/remembrance?thanks=1"
     },
