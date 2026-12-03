@@ -46,6 +46,10 @@
       "destination": "/api/sitemap?part=rem&n=:n"
     },
     {
+      "source": "/honour-example",
+      "destination": "/api/extra?kind=honourex"
+    },
+    {
       "source": "/milestones",
       "destination": "/api/extra?kind=milestones"
     },
