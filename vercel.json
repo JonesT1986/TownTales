@@ -46,6 +46,10 @@
       "destination": "/api/sitemap?part=rem&n=:n"
     },
     {
+      "source": "/milestones",
+      "destination": "/api/extra?kind=milestones"
+    },
+    {
       "source": "/donors",
       "destination": "/api/extra?kind=donors"
     },

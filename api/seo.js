@@ -77,7 +77,11 @@ function directory(towns, current) {
       ? '<b>' + esc(t.name) + '</b>'
       : '<a href="/' + esc(t.slug) + '">' + esc(t.name) + '</a>').join(' · ') +
     '</p></div>').join('');
-  return '<nav aria-label="All towns" class="wrap" id="ssr-towns" style="padding:24px 0;display:grid;gap:16px">' + groups + '</nav>';
+  // Collapsed by default so the footer stays short (it used to list every town). The links are still real <a href>
+  // elements in the page HTML, so search engines read them exactly as before; a visitor opens the list with one tap.
+  return '<div class="wrap" style="display:block;padding-block:0 18px"><details id="ssr-dir" style="border-top:1px solid rgba(237,227,210,.25)">' +
+    '<summary style="cursor:pointer;padding:14px 0;font-weight:700;color:#fff;min-height:44px">Browse all ' + towns.length + ' towns A–Z</summary>' +
+    '<nav aria-label="All towns" id="ssr-towns" style="padding:8px 0 4px;display:grid;gap:16px">' + groups + '</nav></details></div>';
 }
 
 function townBody(town, timeline, items, archive, cems, clips, teams) {
@@ -174,7 +178,7 @@ module.exports = async (req, res) => {
           '<p>Every entry is sourced and credited. This history belongs to the towns — we\'re just keeping it safe.</p>' +
           '<p><a href="/province">Browse towns by province</a></p></section>';
         const ms = MS.celebrating(towns, msYear);
-        if (ms.length) main += '<style>' + MS.CSS + '</style>' + MS.section(ms, msYear, { provName: (c) => PROV[c] || c });
+        if (ms.length) main += '<p><a href="/milestones">🎉 ' + ms.length + (ms.length === 1 ? ' town celebrates' : ' towns celebrate') + ' a milestone birthday in ' + msYear + ' →</a></p>';
         try { main += await require('./_book').booksSection(); } catch (e) { /* the books shelf is optional */ }
       } else {
         const town = towns.find((t) => t.slug === slug);

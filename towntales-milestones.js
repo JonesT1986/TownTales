@@ -2,7 +2,7 @@
    A town is "celebrating" for the whole calendar year when (year − est) is 50, 75, 100, 125 … (every 25 from 50).
    - Town page: gold banner above the intro, and the page's accent colour turns gold (body.tt-ms).
    - Town cards and town search results: a small "Turns 125 in 2026" / "125 in 2026" badge.
-   - Homepage: "Celebrating milestones in 2026" list, biggest milestone first, then A–Z.
+   - Homepage: a one-line link to the /milestones page (the full list, biggest milestone first then A–Z, lives there).
    Data: one small query for towns whose est is a milestone year (est=in.(…)), so it never loads
    the whole towns table. Same rule as api/_milestones.js (server pages). Nothing here can break the app. */
 (function () {
@@ -82,17 +82,15 @@
       var m = MS[btn.getAttribute("data-slug")]; if (m) btn.insertAdjacentHTML("beforeend", badge(m.ms, false));
     });
 
-    // Homepage: "Celebrating milestones in 2026", under the train line.
+    // Homepage: just a one-line link to the /milestones page (the full list lives there now).
     var line = view.querySelector(".line-wrap");
-    if (line && LIST.length && !view.querySelector(".tt-ms-section")) {
+    if (line && LIST.length && !view.querySelector(".tt-ms-link")) {
       var sec = document.createElement("section");
-      sec.className = "wrap stack tt-ms-section";
-      sec.innerHTML = "<h2>Celebrating milestones in " + YEAR + "</h2>" +
-        '<p class="small muted">Towns turning 50, 75, 100, 125 or more this year, counted from the founding year on their page.</p>' +
-        '<ul class="tt-ms-list">' + LIST.map(function (m) {
-          return '<li><a href="#t-' + esc(m.slug) + '"><b>' + esc(m.name) + '</b><span class="muted small">' + esc(PROV[m.prov] || m.prov) + "</span></a> " + badge(m.ms, true) + "</li>";
-        }).join("") + "</ul>";
-      line.parentNode.insertBefore(sec, line.nextSibling);
+      sec.className = "wrap tt-ms-link";
+      sec.innerHTML = '<p style="margin:14px 0"><a href="/milestones"><span aria-hidden="true">🎉</span> ' + LIST.length +
+        (LIST.length === 1 ? " town celebrates" : " towns celebrate") + " a milestone birthday in " + YEAR + " →</a></p>";
+      var after = view.querySelector(".grow-banner") || line;
+      after.parentNode.insertBefore(sec, after.nextSibling);
     }
   }
 
