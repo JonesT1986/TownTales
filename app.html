@@ -162,6 +162,15 @@ textarea{min-height:140px;resize:vertical}
 .stopcard h2{text-transform:uppercase;letter-spacing:.04em}
 .find{display:flex;flex-direction:column;gap:8px;max-width:560px;padding-block:26px 34px}
 .find .row{display:flex;gap:8px;flex-wrap:wrap}.find input{flex:1 1 220px}
+.line-head .find{padding-block:6px 14px}
+.find label{font:700 1.05rem var(--body)}
+@media (max-width:640px){
+.line-head{padding-block:16px 0;gap:8px}
+.line-head .lede{display:none}
+.line-head h1{font-size:2rem;line-height:1.1}
+.find input{font-size:16px;flex:1 1 100%;min-height:48px}
+.find .row .btn{flex:1 1 100%;min-height:48px}
+}
 .band{background:var(--kraft);border-block:1px solid #B5CDD9}
 .band .wrap{padding-block:40px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
@@ -449,16 +458,16 @@ P.home=()=>{const ts=liveTowns();const nItems=ts.reduce((a,t)=>a+countItems(t.sl
 <p class="eyebrow">Every town has a story. Let's keep it.</p>
 <h1>Next stop: your town.</h1>
 <p class="lede">Every town on TownTales is a stop on the line. Each one has an archive of old photos, stories and clippings, and a timeline that writes itself from them. Tap a station, or let the train give you a tour.</p>
-</div>
-<div class="line" id="line" tabindex="0" aria-label="The TownTales line. Use the buttons below to ride between towns."><div class="line-inner" id="line-inner"></div></div>
-<div class="wrap">
-<div class="controls"><div class="btns"><button class="btn alt" data-act="ride" data-d="-1">← Previous stop</button><button class="btn" data-act="ride" data-d="1">Next stop →</button><button class="btn sm alt" data-act="tour" id="tour-btn" aria-pressed="false">Start the tour</button></div><span class="hand" id="line-count"></span></div>
-<div id="stopcard"></div>
 <form class="find" data-form="find" novalidate>
 <label for="find-q">Looking for a particular town?</label>
 <div class="row"><input type="text" id="find-q" name="q" placeholder="Type your town's name" autocomplete="off"><button class="btn" type="submit">Search</button></div>
 <p id="find-msg" class="msg" role="status"></p>
 </form>
+</div>
+<div class="line" id="line" tabindex="0" aria-label="The TownTales line. Use the buttons below to ride between towns."><div class="line-inner" id="line-inner"></div></div>
+<div class="wrap">
+<div class="controls"><div class="btns"><button class="btn alt" data-act="ride" data-d="-1">← Previous stop</button><button class="btn" data-act="ride" data-d="1">Next stop →</button><button class="btn sm alt" data-act="tour" id="tour-btn" aria-pressed="false">Start the tour</button></div><span class="hand" id="line-count"></span></div>
+<div id="stopcard"></div>
 </div>
 </section>
 <section class="wrap stack">
@@ -703,7 +712,6 @@ try{const r=await fetch(CFG.url+"/rest/v1/rpc/submission_status",{method:"POST",
 if(!rows.length){out.innerHTML='<div class="notice warn"><p>We couldn\'t find that code. Check it and try again. Codes are 8 letters and numbers.</p></div>';return;}
 out.innerHTML='<ul class="stack">'+rows.map(x=>`<li><strong>${esc(x.title)}</strong> <span class="pill st">${esc(ST_WORD[x.status]||x.status)}</span></li>`).join("")+"</ul>";}
 catch(e){out.innerHTML='<div class="notice warn"><p>Couldn\'t check just now. Please try again in a minute.</p></div>';}}
-F.statuslook=f=>{const c=val(f,"code").replace(/[^A-Za-z0-9]/g,"").toUpperCase();location.hash="#status-"+c;};
 const newCode=()=>{const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";const b=new Uint8Array(8);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join("");};
 async function route(){setTour(false);let r=(location.hash||"#home").slice(1)||"home";if(ALIAS[r])r=ALIAS[r];
 if(r.startsWith("tl-"))r="t-"+r.slice(3);
@@ -758,6 +766,7 @@ const val=(f,n)=>(f.elements[n]&&f.elements[n].value||"").trim();
 function fail(id,msg){document.getElementById(id).textContent=msg;return false;}
 function done(id,html,form){const el=document.getElementById(id);el.innerHTML=html;if(form)form.hidden=true;el.scrollIntoView({block:"nearest"});}
 const F={};
+F.statuslook=f=>{const c=val(f,"code").replace(/[^A-Za-z0-9]/g,"").toUpperCase();location.hash="#status-"+c;};
 F.find=f=>{const q=norm(val(f,"q"));const m=document.getElementById("find-msg");if(!q){m.className="msg bad";m.textContent="Type a town name.";return;}
 const hits=liveTowns().filter(x=>norm(x.name).startsWith(q));if(hits.length===1){location.hash="#t-"+hits[0].slug;return;}
 if(hits.length>1){townFilter={q:val(f,"q"),prov:""};location.hash="#towns";return;}
