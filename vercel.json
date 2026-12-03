@@ -46,6 +46,14 @@
       "destination": "/api/sitemap?part=rem&n=:n"
     },
     {
+      "source": "/:slug([^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu))/tree",
+      "destination": "/api/extra?kind=tree&slug=:slug"
+    },
+    {
+      "source": "/:slug([^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu))/tree/:id([A-Za-z0-9_]+)",
+      "destination": "/api/extra?kind=tree&slug=:slug&id=:id"
+    },
+    {
       "source": "/family-tree-example",
       "destination": "/api/extra?kind=treeex"
     },

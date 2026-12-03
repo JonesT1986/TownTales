@@ -10,6 +10,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { remQueue, remModerate, clipQueue, clipModerate, clipItem, clipTranscribe, clipDecide, remMove } from "./remembrance.ts";
 import { linksStatus, readLink } from "./links.ts";
 import { stripeWebhook, honourQueue, honourModerate } from "./honour.ts";
+import { treeQueue, treeModerate } from "./trees.ts";
 import { bookQueue, bookModerate } from "./books.ts";
 import { buildEntries, type ArchiveItem, type ModelReply } from "./timeline.ts";
 import { reports, reportResolve, reportDelete, moderateBulk, settings, rebuildDue, contacts, waitlist, waitlistRemove } from "./admin.ts";
@@ -105,6 +106,8 @@ Deno.serve(async (req) => {
   if (action === "settings") return settings(ctx, body);
   if (action === "honour-queue") return honourQueue(ctx, body);
   if (action === "honour-moderate") return honourModerate(ctx, body);
+  if (action === "tree-queue") return treeQueue(ctx, body);
+  if (action === "tree-moderate") return treeModerate(ctx, body);
   if (action === "book-queue") return bookQueue(ctx, body);
   if (action === "book-moderate") return bookModerate(ctx, body);
   return json({ error: "Unknown action" }, 404);

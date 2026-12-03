@@ -628,6 +628,135 @@
     });
   }
 
+  /* ---------- Family tree builder (/<town>/tree/new) ---------- */
+  function wireTreeForm(f) {
+    if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
+    var rowsEl = $("#tf-rows", f), town = f.getAttribute("data-town"), n = 0, MAXP = 60;
+    function rows() { return $$(".tf-row", f); }
+    function nameOf(r) { var v = $('[data-f="name"]', r).value.trim(); return v || "Person " + r.getAttribute("data-n"); }
+    function refreshSelects() {
+      var rs = rows();
+      rs.forEach(function (r) {
+        ["parent", "spouse"].forEach(function (k) {
+          var sel = $('[data-f="' + k + '"]', r), cur = sel.value;
+          sel.innerHTML = '<option value="">' + (k === "parent" ? "(no one yet: top of the tree)" : "(no one)") + "</option>" +
+            rs.filter(function (o) { return o !== r; }).map(function (o) { return '<option value="' + o.getAttribute("data-id") + '">' + esc(nameOf(o)) + "</option>"; }).join("");
+          sel.value = cur;
+        });
+        var lg = $("legend", r); lg.textContent = nameOf(r);
+      });
+      var c = $("#tf-count", f); if (c) c.textContent = rs.length + " of " + MAXP + " people";
+    }
+    function addRow(pre) {
+      if (rows().length >= MAXP) return null;
+      n++;
+      var id = "p" + n + Math.random().toString(36).slice(2, 5);
+      var r = document.createElement("fieldset"); r.className = "tf-row"; r.setAttribute("data-id", id); r.setAttribute("data-n", n);
+      r.innerHTML = '<legend>Person ' + n + '</legend>' +
+        '<div class="grid2"><div class="field"><label>Name</label><input type="text" data-f="name" maxlength="120" autocomplete="off"></div>' +
+        '<div class="field"><label>Born <span class="hint">(year)</span></label><input type="text" data-f="born" inputmode="numeric" maxlength="4"></div></div>' +
+        '<div class="grid2"><div class="field"><label>Died <span class="hint">(year)</span></label><input type="text" data-f="died" inputmode="numeric" maxlength="4"></div>' +
+        '<label class="hn-check"><input type="checkbox" data-f="living"> Still living (shown by first name only)</label></div>' +
+        '<div class="grid2"><div class="field"><label>Child of</label><select data-f="parent"></select></div>' +
+        '<div class="field"><label>Married to</label><select data-f="spouse"></select></div></div>' +
+        '<div class="field tf-link"><label>Rests in ' + esc(town.replace(/-[a-z]{2}$/, "").replace(/-/g, " ")) + '\'s cemetery records? <span class="hint">(search to link)</span></label>' +
+        '<input type="text" data-f="msearch" placeholder="Start typing their name" autocomplete="off"><div class="tf-res"></div><p class="tf-picked"></p><input type="hidden" data-f="memorial"></div>' +
+        '<div><button type="button" class="btn sm alt" data-rm>Remove this person</button></div>';
+      rowsEl.appendChild(r);
+      if (pre) { $('[data-f="name"]', r).value = pre.name || ""; if (pre.memorial) setLink(r, pre.memorial, pre.label || pre.name); }
+      refreshSelects();
+      return r;
+    }
+    function setLink(r, id, label) {
+      $('[data-f="memorial"]', r).value = id; $(".tf-picked", r).textContent = id ? "✓ Linked to " + label : ""; $(".tf-res", r).innerHTML = "";
+    }
+    f.addEventListener("input", function (e) {
+      var t = e.target, r = t.closest(".tf-row"); if (!r) return;
+      var k = t.getAttribute("data-f");
+      if (k === "name") refreshSelects();
+      if (k === "living") { var d = $('[data-f="died"]', r); d.disabled = t.checked; if (t.checked) d.value = ""; }
+      if (k === "msearch") {
+        var qv = t.value.trim(), box = $(".tf-res", r);
+        clearTimeout(r._t);
+        if (qv.length < 3) { box.innerHTML = ""; return; }
+        r._t = setTimeout(function () {
+          get("memorials?town=eq." + encodeURIComponent(town) + "&status=eq.published&name=ilike." + encodeURIComponent("*" + qv.replace(/[*,()]/g, " ") + "*") + "&select=id,name,birth_date_label,death_date_label&order=name&limit=8").then(function (rs) {
+            box.innerHTML = rs.length ? rs.map(function (m) { return '<button type="button" data-pick="' + esc(m.id) + '" data-label="' + esc(m.name) + '">' + esc(m.name) + ' <span class="small muted">' + esc(dates(m)) + "</span></button>"; }).join("") : '<p class="small muted">No match. You can still add them without a link.</p>';
+          }).catch(function () { box.innerHTML = ""; });
+        }, 250);
+      }
+    });
+    f.addEventListener("click", function (e) {
+      var pk = e.target.closest("[data-pick]");
+      if (pk) { var r = pk.closest(".tf-row"); setLink(r, pk.getAttribute("data-pick"), pk.getAttribute("data-label")); var nm = $('[data-f="name"]', r); if (!nm.value.trim()) { nm.value = pk.getAttribute("data-label"); refreshSelects(); } $('[data-f="msearch"]', r).value = ""; return; }
+      var rm = e.target.closest("[data-rm]");
+      if (rm) { if (rows().length > 2) { rm.closest(".tf-row").remove(); refreshSelects(); } }
+    });
+    $("#tf-add", f).addEventListener("click", function () { var r = addRow(); if (r) $('[data-f="name"]', r).focus(); });
+    var person = f.getAttribute("data-person");
+    if (person) {
+      get("memorials?id=eq." + encodeURIComponent(person) + "&town=eq." + encodeURIComponent(town) + "&status=eq.published&select=id,name&limit=1").then(function (rs) {
+        if (rs[0]) addRow({ name: rs[0].name, memorial: rs[0].id, label: rs[0].name }); else addRow();
+        addRow(); addRow();
+      }).catch(function () { addRow(); addRow(); });
+    } else { addRow(); addRow(); addRow(); }
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var v = function (nm) { var el = f.elements[nm]; return el ? String(el.value || "").trim() : ""; };
+      var err = $("#tf-err", f), btn = f.querySelector('button[type="submit"]');
+      err.textContent = "";
+      if (!v("title")) return (err.textContent = "Please give the tree a title, like \"The Anderson family\".");
+      var people = [], bad = "";
+      rows().forEach(function (r) {
+        var g = function (k) { var el = $('[data-f="' + k + '"]', r); return el ? el.value.trim() : ""; };
+        if (!g("name")) { if (g("born") || g("died") || g("memorial")) bad = "Everyone you add needs a name. Remove the empty rows or fill them in."; return; }
+        people.push({ id: r.getAttribute("data-id"), name: g("name"), born: g("born"), died: g("died"), living: $('[data-f="living"]', r).checked, memorial: g("memorial"), parent: g("parent"), spouse: g("spouse") });
+      });
+      if (bad) return (err.textContent = bad);
+      if (people.length < 2) return (err.textContent = "Add at least two people.");
+      if (!v("name")) return (err.textContent = "Please enter your name.");
+      if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
+      if (!f.elements.ok.checked) return (err.textContent = "Please tick the box to confirm.");
+      btn.disabled = true; btn.textContent = "Sending…";
+      rpc("submit_family_tree", { p_town: town, p_title: v("title"), p_placed_by: v("by"), p_people: people, p_name: v("name"), p_email: v("email"), p_relationship: v("rel") }).then(function (r) {
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        f.querySelectorAll("fieldset,.field,.grid2,p,button,label,#tf-rows").forEach(function (x) { x.hidden = true; });
+        $("#tf-done", f).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>Your tree is in. A volunteer will check it, usually within a few days, and we\'ll email you when it\'s live.</p></div>';
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send the tree for checking"; });
+    });
+  }
+
+  /* ---------- Family trees admin queue ---------- */
+  function loadTrees(out) {
+    out.innerHTML = '<p class="muted">Loading…</p>';
+    api("tree-queue", {}).then(function (r) {
+      var rows = r.trees || [];
+      if (!rows.length) { out.innerHTML = '<div class="empty">No family trees waiting.</div>'; return; }
+      out.innerHTML = '<h3>Family trees (' + rows.length + ')</h3><p class="small muted">Check that names and links look right, and that no living person is shown with a surname.</p>' + rows.map(function (t) {
+        var o = t.order || {}, ppl = (t.people || []).map(function (p) {
+          var par = (t.people || []).filter(function (x) { return x.id === p.parent; })[0], sp = (t.people || []).filter(function (x) { return x.id === p.spouse; })[0];
+          return "<li>" + esc(p.name) + (p.living ? " (living" + (p.born ? ", b. " + p.born : "") + ")" : p.born || p.died ? " (" + esc((p.born || "?") + "–" + (p.died || "?")) + ")" : "") +
+            (par ? " · child of " + esc(par.name) : "") + (sp ? " · married to " + esc(sp.name) : "") + (p.memorial ? ' · <a href="/' + esc(t.town) + "/remembrance/" + encodeURIComponent(p.memorial) + '" target="_blank" rel="noopener">linked</a>' : "") + "</li>";
+        }).join("");
+        return '<div class="formbox stack" data-id="' + esc(t.id) + '" style="gap:10px"><p><b>' + esc(t.title) + '</b> <span class="muted small">' + esc(t.town) + " · " + (t.people || []).length + ' people</span></p>' +
+          '<p class="small">From <b>' + esc(o.submitter_name || "") + "</b>" + (o.relationship ? " (" + esc(o.relationship) + ")" : "") + ' · <a href="mailto:' + esc(o.submitter_email || "") + '">' + esc(o.submitter_email || "") + "</a></p>" +
+          '<div class="field"><label>Title</label><input type="text" data-tf="title" value="' + esc(t.title) + '"></div><div class="field"><label>Placed by</label><input type="text" data-tf="placed_by" value="' + esc(t.placed_by || "") + '"></div>' +
+          '<ul class="small">' + ppl + '</ul><div class="btns"><button class="btn sm" data-tt="tr-publish">Publish</button><button class="btn sm alt" data-tt="tr-save">Save edits</button><button class="btn sm alt" data-tt="tr-decline">Decline</button></div><p class="tt-msg" role="status"></p></div>';
+      }).join("");
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
+  }
+  function trAct(b, a) {
+    var card = b.closest("[data-id]"), msg = $(".tt-msg", card), act = a.slice(3);
+    if (act === "decline" && !confirm("Decline this family tree?")) return;
+    var patch = { title: $('[data-tf="title"]', card).value, placed_by: $('[data-tf="placed_by"]', card).value };
+    b.disabled = true;
+    api("tree-moderate", { id: card.getAttribute("data-id"), action: act, patch: patch }).then(function (r) {
+      var fin = r.status === "published" || r.status === "declined";
+      msg.className = "tt-msg ok"; msg.textContent = r.status === "published" ? "Published. Email the family the link." : r.status === "declined" ? "Declined." : "Saved.";
+      if (fin) $$("button", card).forEach(function (x) { x.disabled = true; }); else b.disabled = false;
+    }).catch(function (e) { msg.className = "tt-msg err"; msg.textContent = e.message; b.disabled = false; });
+  }
+
   /* ---------- free Remembrance photo (one per person, reviewed first) ---------- */
   function wireMemPhoto(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
@@ -699,7 +828,7 @@
     sec.innerHTML = '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
       '<div class="tt-qgroups">' +
       '<div class="tt-qg"><h3>Archive review</h3><p class="small muted">Newspaper clippings, photos, stories and documents. Clippings go here, never to Remembrance.</p><div class="btns"><button class="btn sm" data-tt="cl-load">Clippings waiting</button><button class="btn sm alt" data-tt="cl-all">All clippings (incl. approved)</button></div></div>' +
-      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button></div></div>' +
+      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="tr-load">Family trees</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button></div></div>' +
       '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Book waitlist</button></div></div>' +
       '</div><div id="tt-adm-out" class="stack"></div>';
     host.parentNode.insertBefore(sec, host.nextSibling);
@@ -726,6 +855,8 @@
       if (a === "cl-tx") return clipTx(b);
       if (a === "cl-tlform") return clipTlForm(b);
       if (a === "hn-load") return loadHn(out);
+      if (a === "tr-load") return loadTrees(out);
+      if (a.indexOf("tr-") === 0) return trAct(b, a);
       if (a === "bk-load") return loadBk(out);
       if (a === "bk-all") { e.preventDefault(); return loadBk(out, true); }
       if (a === "bk-pages" || a === "bk-set") return bkAct(b, a);
@@ -1314,6 +1445,7 @@
     try { wireFoFind(); } catch (e) {}
     $$("[data-tt-honourform]").forEach(function (f) { try { wireHonourForm(f); } catch (e) {} });
     $$("[data-tt-videoform]").forEach(function (f) { try { wireVideoForm(f); } catch (e) {} });
+    $$("[data-tt-treeform]").forEach(function (f) { try { wireTreeForm(f); } catch (e) {} });
     $$("[data-tt-bookupload]").forEach(function (f) { try { wireBookUpload(f); } catch (e) {} });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(b.getAttribute("data-copy")); }); });
     // Memorial pages: "Copy address" next to the page link (for corrections).

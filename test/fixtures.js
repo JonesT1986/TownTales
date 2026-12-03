@@ -144,6 +144,17 @@ for (let n = 0; n < 7; n++) tables.timeline.push({ id: 'rv-' + n, town: 'radvill
 tables.timeline.push({ id: 'rv-30', town: 'radville-sk', year: 1930, label: '1930', title: 'Radville 1930 event', body: 'b', cat: 'Events', tier: 'documented', item_ids: [RINK], sort: 8 });
 clips.push({ id: 'cda732b0-6f79-4411-85d8-edc6bf568410', town: 'radville-sk', item_id: RINK, image_url: 'https://zpqwrzsgpwwjrlbnfynn.supabase.co/storage/v1/object/public/clippings/rink.jpg', paper_name: 'Regina Leader Post', date_label: 'October 1929', headline: 'Bennett Construction Company Gets Contract for Skating and Curling Rink', submitter_name: 'Tourism Radville', description: null, transcription: 'Bennett Construction Company Gets Contract for Skating and Curling Rink\n\n(Special Despatch)\n\nRADVILLE, Sask., Oct. 4.—Work on the skating rink will be started at once.', transcription_status: 'published', moderation: 'approved', created_at: '2026-11-24T18:06:55Z' },
   { id: 'c-new', town: 'radville-sk', item_id: null, image_url: 'https://zpqwrzsgpwwjrlbnfynn.supabase.co/storage/v1/object/public/clippings/new.jpg', paper_name: 'Radville Star', date_label: 'May 1950', headline: null, submitter_name: null, description: null, transcription: 'NEW SCHOOL OPENS\nPupils moved in Monday.', transcription_status: 'transcribed', moderation: 'approved', created_at: nowIso });
+
+// Dec 4 2026: a published sample family tree (made-up Andersons; wap-0001 is honoured, wap-0003 has a photo).
+tables.family_trees = [{ id: 'ft_aaaaaaaaaaaaaaaaaaaaaaaa', town: 'wapella-sk', title: 'The Anderson family', placed_by: 'The Anderson family', status: 'published', published_at: '2026-12-01T12:00:00Z',
+  people: [
+    { id: 'a1', name: 'William Anderson', born: 1884, died: 1951, living: false, memorial: null, parent: null, spouse: 'a2' },
+    { id: 'a2', name: 'Ada Anderson', born: 1888, died: 1969, living: false, memorial: null, parent: null, spouse: 'a1' },
+    { id: 'a3', name: 'John Anderson', born: 1850, died: null, living: false, memorial: 'wap-0001', parent: 'a1', spouse: 'a4' },
+    { id: 'a4', name: 'Helen Hale', born: 1914, died: 1990, living: false, memorial: 'wap-0003', parent: null, spouse: 'a3' },
+    { id: 'a5', name: 'Paul', born: 1970, died: null, living: true, memorial: null, parent: 'a3', spouse: null },
+    { id: 'a6', name: 'Laura', born: 1972, died: null, living: true, memorial: null, parent: 'a4', spouse: null },
+  ] }];
 module.exports = { mockFetch, tables };
 
 // Nov 27 2026: Rural municipalities. Wapella + Whitewood in the RM of Martin No. 122; Moose Jaw's RM has no towns linked.
