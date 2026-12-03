@@ -46,6 +46,10 @@
       "destination": "/api/sitemap?part=rem&n=:n"
     },
     {
+      "source": "/family-tree-example",
+      "destination": "/api/extra?kind=treeex"
+    },
+    {
       "source": "/honour-example",
       "destination": "/api/extra?kind=honourex"
     },

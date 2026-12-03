@@ -6,6 +6,7 @@
 //   ?kind=rm           → /rm and /rm/<slug>         (_rm.js)
 //   ?kind=donors       → /donors                    (_donors.js)
 //   ?kind=milestones   → /milestones                (_milestones-page.js)
+//   ?kind=treeex       → /family-tree-example       (_tree-example.js)
 //   ?kind=honourex     → /honour-example            (_honour-example.js)
 const PAGES = {
   book: () => require('./_book'),
@@ -15,6 +16,7 @@ const PAGES = {
   rm: () => require('./_rm'),
   donors: () => require('./_donors'),
   milestones: () => require('./_milestones-page'),
+  treeex: () => require('./_tree-example'),
   honourex: () => require('./_honour-example'),
 };
 module.exports = (req, res) => {
