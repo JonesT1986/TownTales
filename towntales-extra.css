@@ -1,0 +1,321 @@
+/* TownTales add-ons: Cemetery & Remembrance, newspaper clippings, province pages, homepage "help us grow".
+   Uses the site's own colours and type (see :root in app.html). Large, plain and phone-first. */
+
+/* ---- tier labels ---- */
+.rm-pill{display:inline-block;font:700 .82rem/1.2 var(--body);padding:4px 10px;border-radius:999px;border:2px solid currentColor;white-space:nowrap;vertical-align:middle}
+.rm-ver{color:var(--green);background:#EEF3E6}
+.rm-mem{color:var(--warn);background:#F8EEDA}
+.rm-ai{color:var(--denim);background:#E6EEF4}
+
+/* ---- remembrance ---- */
+.rm h1{font-size:clamp(2.1rem,6vw,3.4rem)}
+.crumbs{font-size:.95rem;color:var(--ink-2)}
+.rm-legend{display:grid;gap:8px;background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:14px 16px;max-width:780px}
+.rm-legend p{font-size:.98rem}
+.rm-cems{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.rm-cem{background:var(--card);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--rule);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.rm-cem h3{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:1.35rem}
+.rm-cem .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:.98rem}
+.rm-cem .kv dt{font-weight:700;color:var(--ink-2)}.rm-cem .kv dd{margin:0}
+.rm-src{font-size:.92rem;color:var(--ink-2);border-top:1px dashed var(--rule);padding-top:8px;overflow-wrap:anywhere}
+.rm-filter{align-items:end}
+.rm-go{flex:0 0 auto}
+.rm-az{display:flex;flex-wrap:wrap;gap:6px}
+.rm-az a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:2px solid var(--ink);background:var(--card);font-weight:700;text-decoration:none;color:var(--ink);border-radius:3px}
+.rm-az a:hover{background:var(--sunk)}
+.rm-letter{font-size:1.8rem;border-bottom:3px solid var(--ink);padding:18px 0 4px;margin-bottom:4px}
+.rm-names{list-style:none;margin:0;padding:0}
+.rm-names li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 2px;border-bottom:1px solid var(--rule)}
+.rm-names li a{text-decoration:none;flex:1 1 260px;min-height:32px}
+.rm-names li a:hover .rm-name{text-decoration:underline}
+.rm-name{font-family:Georgia,"Times New Roman",serif;font-size:1.18rem;color:var(--ink)}
+.rm-nee{font-weight:400;color:var(--ink-2)}
+.rm-meta{flex:1 1 240px;color:var(--ink-2);font-size:.98rem}
+.rm-more{margin-top:12px}
+.rm-person .rm-title{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(2.2rem,7vw,3.6rem);line-height:1.1}
+.rm-dates{font:700 1.35rem/1.3 var(--hand);color:var(--red)}
+.rm-card{background:var(--card);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--rule);padding:20px 22px;max-width:760px;display:flex;flex-direction:column;gap:14px}
+.rm-facts{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0;font-size:1.1rem}
+.rm-facts dt{font-weight:700;color:var(--ink-2)}.rm-facts dd{margin:0}
+.rm-note{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;font-style:italic;border-left:4px solid var(--wheat);padding-left:14px}
+.rm-url{display:inline-block;margin-top:4px;overflow-wrap:anywhere;font-size:.9rem;background:var(--sunk);padding:3px 6px}
+.rm-add{padding-top:12px}
+.rm-add .formbox{max-width:820px}
+.rm-ok{background:#EEF3E6;border:2px solid var(--green);padding:14px 16px;border-radius:4px;max-width:820px}
+
+/* ---- remembrance block on the town page (inside the app) ---- */
+.tt-rm-block{display:flex;flex-direction:column;gap:14px}
+.tt-rm-block .rm-names li{padding:10px 2px}
+.tt-rm-search{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.tt-rm-search .field{flex:1 1 240px}
+
+/* ---- clippings ---- */
+.cl-list{display:flex;flex-direction:column;gap:22px}
+.cl-item{background:var(--card);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--rule);display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media (min-width:760px){.cl-item{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.cl-img{background:var(--sunk);display:flex;align-items:flex-start;justify-content:center;padding:12px}
+.cl-img a{display:block}
+.cl-img img{max-height:560px;width:auto;max-width:100%;border:1px solid var(--rule);background:#fff}
+.cl-txt{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.cl-txt h3{font-size:1.25rem}
+.cl-trans{font-family:Georgia,"Times New Roman",serif;font-size:1.05rem;line-height:1.6;white-space:pre-wrap;max-height:420px;overflow:auto;background:#fff;border:1px solid var(--rule);padding:12px 14px}
+.cl-warn{font-weight:700;color:var(--denim)}
+.cl-form{max-width:820px}
+.cl-prev img{max-height:220px;margin-top:8px;border:1px solid var(--rule)}
+
+/* ---- homepage "help us grow" ---- */
+.grow-banner{background:var(--denim);color:#FFF8EC}
+.grow-banner .wrap{padding-block:16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.grow-banner p{font-size:1.12rem;margin:0}
+.grow-banner a{color:#FFF8EC;font-weight:700;font-size:1.12rem;text-decoration:underline;text-underline-offset:4px}
+.grow-banner a:hover{color:var(--wheat)}
+.grow{background:var(--card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--wheat);padding:24px 24px;display:flex;flex-direction:column;gap:14px;max-width:900px}
+.grow ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;font-size:1.08rem}
+
+/* ---- province pages ---- */
+.pv-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.pv-icon{width:76px;height:112px;flex:none}
+.pv-towns{columns:2 220px;column-gap:28px;padding:0;margin:0;list-style:none}
+.pv-towns li{break-inside:avoid;padding:6px 0;border-bottom:1px solid var(--rule)}
+.pv-towns a{font-weight:700;font-size:1.08rem}
+.pv-soon{background:var(--sunk);border:1px dashed var(--ink-2);padding:16px 18px;border-radius:4px;max-width:820px}
+.pv-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.pv-card{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--ink);padding:12px 14px;text-decoration:none;color:var(--ink)}
+.pv-card:hover{background:var(--sunk);color:var(--ink)}
+.pv-card svg{width:40px;height:60px;flex:none}
+.pv-card b{display:block;font-size:1.15rem}
+
+/* search boxes: match the site's other inputs */
+input[type=search]{width:100%;font:400 1.05rem/1.4 var(--body);padding:12px;border:2px solid var(--rule);border-radius:4px;background:#FFFEFA;color:var(--ink);-webkit-appearance:none;appearance:none}
+input[type=search]:focus{border-color:var(--ink)}
+
+/* ---- sports & teams ---- */
+.tm-sport{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.tm-sport-h{font-size:1.6rem;border-bottom:3px solid var(--ink);padding-bottom:4px}
+.tm-list{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.tm-team h4{font-family:var(--display);font-weight:800;font-size:1.35rem;margin:0}
+.tm-ch{margin:4px 0 0;padding-left:1.2em}
+
+/* ---- town book (draft) ---- */
+.bk-hero{display:grid;gap:24px;align-items:center}
+@media (min-width:760px){.bk-hero{grid-template-columns:260px 1fr}}
+.bk-cover{width:220px;aspect-ratio:2/3;background:var(--denim);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--wheat);padding:14px;margin:0 auto}
+.bk-cover-in{height:100%;border:2px solid #E3B34A;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px 10px;text-align:center;color:#FFF8EC}
+.bk-kicker{font:700 .7rem/1.2 var(--hand);letter-spacing:.08em;text-transform:uppercase;color:#E3B34A}
+.bk-title{font-family:var(--display);font-weight:900;font-size:2.3rem;line-height:1;text-transform:uppercase}
+.bk-prov{font-size:.95rem}
+.bk-art{width:100%}
+.bk-foot{font-size:.68rem;line-height:1.3;color:#E3B34A}
+.bk-inside{font-size:1.1rem;display:flex;flex-direction:column;gap:6px}
+.bk-glance{list-style:none;margin:0;padding:0;max-width:820px}
+.bk-glance li{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.bk-yr{font:700 .95rem/1.4 var(--hand);color:var(--red)}
+.bk-eds{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:820px}
+.bk-price{font-weight:800;font-size:1.25rem}
+.bk-check{display:flex;gap:10px;align-items:center;font-size:1.05rem}
+.bk-check input{width:22px;height:22px}
+.bk-faq dt{font-weight:800;margin-top:10px}.bk-faq dd{margin:2px 0 0}
+
+/* ---- product drafts: family report, partners, anniversary ---- */
+.fr-draft{background:var(--ink);color:#FFF8EC;text-align:center;font:700 .85rem/1 var(--hand);letter-spacing:.08em;text-transform:uppercase;padding:8px}
+.fr-cover{border-left:6px solid var(--wheat);padding-left:16px;max-width:900px}
+.fr-stats{display:flex;flex-wrap:wrap;gap:12px}
+.fr-stats div{background:var(--card);border:2px solid var(--ink);padding:12px 18px;min-width:140px;box-shadow:4px 4px 0 var(--rule)}
+.fr-stats b{display:block;font-family:var(--display);font-size:2rem;line-height:1.1}
+.fr-stats span{color:var(--ink-2);font-size:.95rem}
+.fr-cems{list-style:none;padding:0;margin:0;font-size:1.1rem}
+.fr-cems li{padding:6px 0;border-bottom:1px solid var(--rule)}
+.fr-more{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;font-size:1.05rem;max-width:860px}
+.fr-more li{padding-left:34px;position:relative}
+.fr-more li::before{position:absolute;left:0;top:0;font-weight:800;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.9rem}
+.fr-ok::before{content:"✓";background:#EEF3E6;color:var(--green);border:2px solid var(--green)}
+.fr-soon::before{content:"…";background:#F8EEDA;color:var(--warn);border:2px solid var(--warn)}
+.fr-src{font-size:.92rem;color:var(--ink-2)}
+.pn-steps{display:flex;flex-direction:column;gap:10px;font-size:1.08rem;max-width:820px;padding-left:1.4em}
+.an-banner{background:var(--denim);color:#FFF8EC;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--wheat);padding:18px 20px;overflow-x:auto}
+.an-head{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+.an-head b{font-family:var(--display);font-size:clamp(1.6rem,4vw,2.4rem);text-transform:uppercase;line-height:1}
+.an-line{list-style:none;margin:0;padding:18px 0 0;display:grid;grid-template-columns:repeat(8,minmax(120px,1fr));gap:12px;border-top:4px solid #E3B34A;min-width:960px}
+.an-line li{position:relative;padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.an-line li::before{content:"";position:absolute;top:-27px;left:0;width:14px;height:14px;border-radius:50%;background:#E3B34A;border:2px solid var(--ink)}
+.an-yr{font:700 .9rem/1.2 var(--hand);color:#E3B34A}
+.an-tx{font-size:.95rem;line-height:1.35}
+.an-foot{margin:16px 0 0;font-size:.8rem;color:#E3B34A}
+
+/* ---- homepage "now growing" notice ---- */
+.tt-notice{background:var(--wheat);color:var(--ink);border-bottom:2px solid var(--ink)}
+.tt-notice .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
+.tt-notice p{margin:0;flex:1;font-size:1.05rem;line-height:1.45}
+.tt-notice a{color:var(--ink);font-weight:700;text-decoration:underline}
+.tt-notice-x{flex:none;min-width:44px;min-height:44px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-size:1.1rem;font-weight:700;border-radius:3px;cursor:pointer}
+.tt-notice-x:hover{background:#FFF8EC}
+
+/* ---- contact page: email + copy ---- */
+.ct-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ct-addr{font:800 clamp(1.25rem,5vw,1.8rem)/1.2 var(--body);color:var(--denim);background:#FFFEFA;border:2px dashed var(--rule);border-radius:4px;padding:10px 14px;cursor:copy;overflow-wrap:anywhere;text-align:left}
+.ct-addr:hover{border-color:var(--ink)}
+.ct-copy{min-width:96px}
+.ct-copied{min-height:1.5em;font-weight:700;color:var(--green);margin:0}
+
+.bk-note{margin:12px auto 0;text-align:center;max-width:240px;line-height:1.4}
+.bk-photo .bk-cover-in{justify-content:space-between}
+.bk-fig{margin:0 auto;width:220px}
+
+/* Admin review queue + problem reports (towntales-admin.js, Nov 19 2026) */
+.tta-set{max-width:820px}
+.tta-set .hint{margin:6px 0 0}
+.tta-check{display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+.tta-check input{width:20px;height:20px;flex:none;accent-color:var(--denim,#2B5C80)}
+.tta-filters{margin:0}
+.tta-bar{display:flex;flex-direction:column;gap:8px;position:sticky;top:0;z-index:2;background:var(--paper,#F5EFDF);padding:10px 0;border-bottom:1px dashed var(--rule,#ccc)}
+.tta-bar .btns{display:flex;flex-wrap:wrap;gap:8px}
+.tta-bar button[disabled]{opacity:.5;cursor:not-allowed}
+.qitem .top .tta-pick{margin-right:4px}
+.qitem .top .tta-pick+h3{flex:1 1 auto;min-width:0}
+.tta-pick .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pill.tta-src{background:#eef3f7;color:#2B5C80}
+.pill.tta-visitor{background:#fbeee5;color:#B4512C}
+.tta-focus{outline:4px solid #E3B34A;outline-offset:3px}
+.tta-done{opacity:.75}
+.tta-text{white-space:pre-wrap}
+@media (max-width:640px){.tta-bar .btns .btn{flex:1 1 100%}}
+
+/* ---- Honour Pages (Nov 21) ---- */
+.hn-badge{display:inline-block;font:700 .82rem/1.2 var(--body);padding:4px 10px;border-radius:999px;background:var(--wheat);color:var(--ink);white-space:nowrap;vertical-align:middle}
+.hn-offer{background:var(--card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--wheat);padding:20px 22px;max-width:760px;display:flex;flex-direction:column;gap:12px}
+.hn-offer h2,.hn-offer h3{font-family:Georgia,"Times New Roman",serif}
+.hn-after{margin-top:16px;max-width:820px}
+.hn-list{margin:0;padding:0;list-style:none;display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.hn-list li{padding-left:28px;position:relative}
+.hn-list li::before{content:"✓";position:absolute;left:4px;font-weight:700;color:var(--green)}
+.hn-page{max-width:760px;gap:16px}
+.hn-photos{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.hn-photos figure{margin:0;background:var(--card);border:1px solid var(--rule);padding:6px}
+.hn-photos figure.lead{grid-column:1/-1}
+.hn-photos img{display:block;width:100%;height:170px;object-fit:cover;background:var(--sunk)}
+.hn-photos figure.lead img{height:auto;max-height:520px;object-fit:contain}
+.hn-photos figcaption{font-size:.92rem;color:var(--ink-2);padding:6px 2px 0}
+.hn-story{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;line-height:1.65;display:flex;flex-direction:column;gap:12px}
+.hn-story h2{font-size:1.6rem}
+.hn-placed{font:700 1.1rem/1.3 var(--hand);color:var(--red)}
+.hn-form{max-width:820px}
+.hn-prev{display:grid;gap:12px;margin-top:10px}
+.hn-pic{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;align-items:start;background:var(--sunk);padding:8px;border:1px solid var(--rule)}
+.hn-pic img{width:96px;height:96px;object-fit:cover;grid-row:span 2}
+.hn-pic .btn{justify-self:start}
+.hn-check{display:flex;gap:10px;align-items:flex-start;font-size:1rem;line-height:1.4}
+.hn-check input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+.hn-adm-pics{display:flex;flex-wrap:wrap;gap:10px}
+.hn-adm-pic{display:flex;flex-direction:column;gap:4px;width:150px;font-size:.9rem}
+.hn-adm-pic img{width:150px;height:110px;object-fit:cover;border:1px solid var(--rule)}
+
+/* ---- Homepage "Recently remembered" carousel (Nov 21) ---- */
+.rc{padding-top:28px}
+.rc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.rc-head h2{font-family:Georgia,"Times New Roman",serif}
+.rc-nav{display:flex;gap:8px}
+.rc-track{list-style:none;margin:0;padding:4px 2px 14px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.rc-card{flex:0 0 220px;scroll-snap-align:start;background:var(--card);border:1px solid var(--rule);box-shadow:3px 3px 0 var(--sunk)}
+.rc-card a{display:flex;flex-direction:column;height:100%;color:inherit;text-decoration:none}
+.rc-card a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.rc-card img{width:100%;height:150px;object-fit:cover;display:block;background:var(--sunk)}
+.rc-mark{display:flex;align-items:center;justify-content:center;height:70px;font-size:1.6rem;color:var(--ink-2);background:var(--sunk)}
+.rc-body{display:flex;flex-direction:column;gap:4px;padding:12px 14px 14px;align-items:flex-start}
+.rc-name{font:700 1.15rem/1.25 Georgia,"Times New Roman",serif}
+.rc-nee{font-weight:400;color:var(--ink-2)}
+.rc-dates{font-weight:700;color:var(--red)}
+.rc-town{font-size:.95rem;color:var(--ink-2)}
+.rc-hon{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--wheat)}
+.rc-add{background:var(--sunk);border-style:dashed}
+.rc-add .rc-name{text-decoration:underline}
+@media (max-width:600px){.rc-nav{display:none}.rc-card{flex-basis:72%}}
+
+/* ---- phone-photo tips for history books (Nov 21) ---- */
+.phone-tips{margin:0;padding-left:1.3em;display:grid;gap:6px}
+
+/* ---- Whole-book upload (Nov 21) ---- */
+.bk-tips{max-width:820px}
+.bk-tips h2{font-size:1.3rem}
+.bk-count{font-weight:700;margin:6px 0 0}
+.bk-prog{display:flex;flex-direction:column;gap:6px}
+.bk-prog progress{width:100%;height:22px}
+#bk-status{font-weight:700}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.bk-grid a{position:relative;display:block;border:1px solid var(--rule);background:var(--sunk)}
+.bk-grid img{display:block;width:100%;height:150px;object-fit:contain;background:#fff}
+.bk-grid span{position:absolute;left:4px;top:4px;background:var(--ink);color:#fff;font:700 .8rem/1 var(--body);padding:3px 6px}
+.bk-pdf{display:flex!important;align-items:center;justify-content:center;height:150px;font-weight:700}
+
+/* ---- Copy page address on memorial pages (Nov 21) ---- */
+.rm-fix{display:flex;flex-direction:column;gap:8px;max-width:760px}
+.rm-copyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rm-copyrow .rm-url{flex:1 1 260px;margin:0;padding:10px 12px;font-size:.95rem;user-select:all}
+.rm-copied{font-weight:700;color:var(--ok);min-height:1em}
+/* Nov 26 2026: clippings as compact cards; click opens the full clipping */
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px}
+@media (min-width:760px){.cl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.cl-grid{grid-template-columns:minmax(0,1fr)}}
+.cl-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--card);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--rule);padding:10px 12px 14px;color:var(--ink);position:relative}
+.cl-card:hover,.cl-card:focus-visible{box-shadow:4px 4px 0 var(--wheat)}
+.cl-card:focus-visible{outline:3px solid var(--denim);outline-offset:2px}
+.cl-thumb{display:block;height:140px;overflow:hidden;background:var(--sunk);border:1px solid var(--rule);margin:-2px -4px 4px}
+.cl-thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.cl-meta{font:700 .8rem/1.2 var(--hand,inherit);text-transform:uppercase;letter-spacing:.06em;color:var(--red-2)}
+.cl-title{font-size:1.08rem;line-height:1.3}
+.cl-by{font-size:.88rem;color:var(--ink-2)}
+.cl-dlg{max-width:min(880px,94vw);width:100%;border:3px solid var(--ink);padding:18px 20px 22px;background:var(--paper,#FFFCF3);color:var(--ink)}
+.cl-dlg::backdrop{background:rgba(30,41,48,.6)}
+.cl-dlg .cl-x{display:flex;justify-content:flex-end;margin:0 0 6px}
+.cl-dlg-body{display:flex;flex-direction:column;gap:12px}
+.cl-big img{max-width:100%;max-height:75vh;width:auto;display:block;margin:0 auto;border:1px solid var(--rule);background:#fff}
+.cl-on-item{border:2px solid var(--ink);background:var(--card);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.tt-qgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.tt-qg{border:2px solid var(--ink);background:var(--card);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.tt-qg h3{font-size:1.15rem}
+.cl-decide{border-top:1px dashed var(--rule);padding-top:10px;align-items:center}
+.cl-txnote.err{color:var(--red,#B4512C);font-weight:700}
+.cl-txnote.ok{color:var(--denim,#2B5C80)}
+.tt-ct{overflow-x:auto}.tt-ct table{border-collapse:collapse;width:100%;font-size:.92rem}.tt-ct th,.tt-ct td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+
+/* Book cover drawn as a real book: spine shading on the left, page edges on the right, soft shadow (Nov 26 2026) */
+.bk-cover{position:relative;width:240px;border-radius:3px 7px 7px 3px;box-shadow:-2px 0 0 rgba(0,0,0,.25) inset,16px 18px 28px rgba(30,41,48,.38),0 2px 0 #cfc6b0;transform:perspective(900px) rotateY(-8deg);transform-origin:left center}
+.bk-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,rgba(0,0,0,.38),rgba(255,255,255,.12) 55%,rgba(0,0,0,.12));border-radius:3px 0 0 3px;pointer-events:none}
+.bk-cover::after{content:"";position:absolute;right:-7px;top:5px;bottom:5px;width:7px;background:repeating-linear-gradient(180deg,#fffaf0 0 2px,#d9cfb8 2px 3px);border-radius:0 3px 3px 0;box-shadow:1px 1px 3px rgba(0,0,0,.3)}
+.bk-fig{width:260px;padding-right:8px}
+@media (prefers-reduced-motion:reduce){.bk-cover{transform:none}}
+
+/* Free Remembrance photo (Nov 26 2026) */
+.rm-photo{margin:0;max-width:420px}
+.rm-photo img{width:100%;height:auto;display:block;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--rule);background:#fff}
+.rm-photo figcaption{margin-top:8px;line-height:1.45}
+.rm-addphoto{max-width:760px}
+.rm-addphoto summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.rm-addphoto summary::-webkit-details-marker{display:none}
+#mp-prev img{max-width:220px;max-height:220px;display:block;margin-top:8px;border:1px solid var(--rule)}
+.mp-q{display:grid;grid-template-columns:160px 1fr;gap:14px;align-items:start;border-bottom:1px solid var(--rule);padding:12px 0}
+.mp-q img{width:160px;height:auto;border:1px solid var(--rule)}
+
+/* Rural municipality pages (Nov 27 2026). Prefix mun- (rm- is taken by Remembrance). */
+.mun-az a{padding:0 10px}
+.mun-list a{font-size:1.08rem}
+.mun-facts{max-width:520px}
+.mun-group{margin-top:8px}
+.mun-link{margin:-4px 0 6px}
+.mun-link a{font-weight:700}
+.mun-tl details{border-bottom:1px solid var(--rule);padding:10px 0}
+.mun-tl summary{cursor:pointer;font-size:1.12rem;min-height:44px;display:flex;align-items:center;gap:10px}
+.mun-tl ol{list-style:none;padding:0;margin:6px 0 0}
+.mun-tl li{padding:7px 0;line-height:1.45}
+.mun-yr{display:inline-block;min-width:7.5em;font-weight:700;color:var(--muted,#555)}
+.mun-tl li a{font-weight:600}
+.mun-town{font-size:.9rem;background:var(--sunk);border:1px solid var(--rule);border-radius:3px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.tt-ai-pre{white-space:pre-wrap;font:15px/1.5 Georgia,serif;background:var(--sunk);border:1px solid var(--rule);padding:10px;max-height:320px;overflow:auto}
+
+/* RM maps and add-history (Nov 28 2026) */
+.mun-maps{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.mun-mapyr{font-family:Georgia,serif;font-size:1.6rem;font-weight:700;margin:0}
+.mun-mapimg{width:100%;height:auto;display:block;border:1px solid var(--rule);margin:6px 0}
+.mun-suggest summary,.mun-hist summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.mun-pick{border:1px solid var(--rule);padding:10px 14px;margin:0 0 14px}
+.mun-pick legend{font-weight:700;padding:0 6px}
+.mun-pick .check{display:flex;gap:8px;align-items:center;min-height:44px}

@@ -1,0 +1,6 @@
+[
+  {
+    "find": "Not there? <a href=\"#addtown\">Add your town</a> first.</span></div></div>",
+    "replace": "Not there? <a href=\"#addtown\">Add your town</a> first.</span></div><div id=\"u-rmask\"></div></div>"
+  }
+]

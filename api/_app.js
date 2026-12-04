@@ -6,6 +6,15 @@ const path = require('path');
 let patches = require('../patches.json');
 // Optional add-on patches (provincial flags on the elevators, train icon). Missing file is fine.
 try { patches = patches.concat(require('../flag-patches.json')); } catch (e) { /* optional */ }
+// Nov 2026 add-ons: homepage "help us grow" copy + stylesheet link, regional icons, province links. Missing files are fine.
+try { patches = patches.concat(require('../grow-patches.json')); } catch (e) { /* optional */ }
+try { patches = patches.concat(require('../icon-patches.json')); } catch (e) { /* optional */ }
+// Nov 19 2026: timeline card links, item pages opened directly, admin deep links (#admin/item-<id>, #admin/report-<id>).
+try { patches = patches.concat(require('../fix-patches.json')); } catch (e) { /* optional */ }
+// Nov 26 2026: place_kind for markers, timeline card data (5-per-year cap, tags), people-only note, report town.
+try { patches = patches.concat(require('../more-patches.json')); } catch (e) { /* optional */ }
+// Nov 27 2026: "This is about the whole RM or district" tick box on the share form (items.scope = 'rm').
+try { patches = patches.concat(require('../rm-patches.json')); } catch (e) { /* optional */ }
 
 const GA_ID = 'G-C4E2QYM9XW';
 const GA_TAG = `<!-- Google tag (gtag.js) -->
