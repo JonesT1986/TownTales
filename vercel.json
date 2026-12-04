@@ -50,6 +50,14 @@
       "destination": "/api/extra?kind=milestones"
     },
     {
+      "source": "/community-books",
+      "destination": "/api/extra?kind=community"
+    },
+    {
+      "source": "/sell-your-book",
+      "destination": "/api/extra?kind=community&sell=1"
+    },
+    {
       "source": "/donors",
       "destination": "/api/extra?kind=donors"
     },

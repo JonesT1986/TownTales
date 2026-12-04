@@ -60,6 +60,8 @@ function call(handler, reqUrl) {
     ['rm-bad', require('../api/extra'), '/api/extra?kind=rm&slug=atlantis'],
     ['sitemap-core', sitemap, '/api/sitemap?part=core'],
     ['donors', require('../api/extra'), '/api/extra?kind=donors'],
+    ['community-books', require('../api/extra'), '/api/extra?kind=community'],
+    ['sell-book', require('../api/extra'), '/api/extra?kind=community&sell=1'],
     ['sitemap', sitemap, '/api/sitemap'],
   ];
   for (const [name, h, u] of cases) {
