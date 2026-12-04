@@ -1062,7 +1062,10 @@
     sec.id = "tt-homebooks"; sec.className = "wrap";
     sec.innerHTML = '<div class="grow" style="max-width:none"><p class="eyebrow">TownTales books</p><h2>Buy a town history book</h2>' +
       "<p>Each town's page becomes a printed or digital history book, with every source. <b>The more history is added to a town's page, the better its book will be.</b> Printed to order, free shipping in Canada.</p>" +
-      '<div class="btns"><a class="btn" href="/books">See the books</a><a class="btn alt" href="#upload">Add to your town\'s page</a></div></div>';
+      '<div class="btns"><a class="btn" href="/books">See the books</a><a class="btn alt" href="#upload">Add to your town\'s page</a></div></div>' +
+      '<div class="grow" style="max-width:none;margin-top:18px"><p class="eyebrow">Community books</p><h2>History books by local people</h2>' +
+      "<p>Have your own family, church, school or town history book? Sell it here. Listing is free.</p>" +
+      '<div class="btns"><a class="btn" href="/sell-your-book">Sell your history book</a><a class="btn alt" href="/community-books">See community books</a></div></div>';
     grow.parentNode.insertBefore(sec, grow);
   }
   function recentBlock() {
