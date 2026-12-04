@@ -169,7 +169,7 @@
       if (slug === last && box.getAttribute("data-for") === slug) return;
       last = slug; box.setAttribute("data-for", slug); box.innerHTML = "";
       if (!slug) return;
-      fetch(SB + "/rest/v1/towns?slug=eq." + encodeURIComponent(slug) + "&select=rm:rms(slug,name,number,prov,kind_label,full_name)", { headers: H() })
+      fetch(SB + "/rest/v1/towns?slug=eq." + encodeURIComponent(slug) + "&select=rm:rms!towns_rm_fkey(slug,name,number,prov,kind_label,full_name)", { headers: H() })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
           var r = rows && rows[0] && rows[0].rm;
@@ -365,7 +365,7 @@
   }
   function rmLink(t) {
     var view = $("#view"); if (!view || $("#tt-rmlink", view)) return;
-    rmCache[t.slug] = rmCache[t.slug] || get("towns?slug=eq." + encodeURIComponent(t.slug) + "&select=rm:rms(slug,name,number,kind_label,full_name)").catch(function () { return []; });
+    rmCache[t.slug] = rmCache[t.slug] || get("towns?slug=eq." + encodeURIComponent(t.slug) + "&select=rm:rms!towns_rm_fkey(slug,name,number,kind_label,full_name)").catch(function () { return []; });
     rmCache[t.slug].then(function (rows) {
       var r = rows && rows[0] && rows[0].rm; if (!r || !r.slug) return;
       var h1 = $("#view h1"); if (!h1 || $("#tt-rmlink", view)) return;

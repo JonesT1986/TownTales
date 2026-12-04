@@ -208,7 +208,7 @@ module.exports = async (req, res) => {
             archive ? Promise.resolve([]) : soft(q('cemeteries?town=eq.' + s + '&select=name&order=name')),
             archive ? soft(q('clippings?town=eq.' + s + '&select=paper_name,date_label,description,transcription,transcription_status,submitter_name&order=created_at.desc&limit=100')) : Promise.resolve([]),
             archive ? Promise.resolve([]) : soft(q('teams?town=eq.' + s + '&select=name,sport,league,years_label,home_venue,championships,note,tier,source&order=sport,name')),
-            soft(q('towns?slug=eq.' + s + '&select=rm:rms(slug,name,number,prov,kind_label,full_name)')),
+            soft(q('towns?slug=eq.' + s + '&select=rm:rms!towns_rm_fkey(slug,name,number,prov,kind_label,full_name)')),
           ]);
           main = townBody(town, timeline, items, archive, cems, clips, teams, towns);
           const rm = rmRow && rmRow[0] && rmRow[0].rm;
