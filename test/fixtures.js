@@ -194,7 +194,7 @@ filt = function (rows, params) {
     const u = new URL(url);
     const table = u.pathname.split('/').pop();
     const sel = u.searchParams.get('select') || '';
-    if (table === 'towns' && /^rm:rms\(/.test(sel)) { // embed: towns?slug=eq.x&select=rm:rms(...)
+    if (table === 'towns' && /^rm:rms(!towns_rm_fkey)?\(/.test(sel)) { // embed: towns?slug=eq.x&select=rm:rms(...)
       const t = towns.find((x) => 'eq.' + x.slug === u.searchParams.get('slug'));
       const r = t && t.rm && tables.rms.find((x) => x.slug === t.rm && !x.hidden);
       return new Response(JSON.stringify(t ? [{ rm: r || null }] : []), { status: 200, headers: { 'content-type': 'application/json' } });

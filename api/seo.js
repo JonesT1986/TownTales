@@ -17,6 +17,7 @@ const SITE = 'https://www.towntales.ca';
 const ARCHIVE_MIN = 25; // the town page shows this many archive items in full
 const PROV = { SK: 'Saskatchewan', AB: 'Alberta', MB: 'Manitoba', BC: 'British Columbia', ON: 'Ontario', QC: 'Quebec', NB: 'New Brunswick', NS: 'Nova Scotia', PE: 'Prince Edward Island', NL: 'Newfoundland and Labrador', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
 const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const provSlug = (c) => String(PROV[c] || c).toLowerCase().replace(/ /g, '-');
 const jsonLd = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
 
 let creds = null;
@@ -84,16 +85,17 @@ function directory(towns, current) {
     '<nav aria-label="All towns" id="ssr-towns" style="padding:8px 0 4px;display:grid;gap:16px">' + groups + '</nav></details></div>';
 }
 
-function townBody(town, timeline, items, archive, cems, clips, teams) {
-  cems = cems || []; clips = clips || []; teams = teams || [];
+function townBody(town, timeline, items, archive, cems, clips, teams, towns) {
+  cems = cems || []; clips = clips || []; teams = teams || []; towns = towns || [];
   const prov = PROV[town.prov] || town.prov;
-  let h = '<section class="wrap stack" id="ssr-town"><p class="small"><a href="/">TownTales</a> › ' + esc(town.name) + '</p>' +
+  const provHref = '/province/' + provSlug(town.prov);
+  let h = '<section class="wrap stack" id="ssr-town"><p class="small"><a href="/">TownTales</a> › <a href="' + provHref + '">' + esc(prov) + '</a> › ' + esc(town.name) + '</p>' +
     '<h1>' + esc(town.name) + ', ' + esc(prov) + (archive ? ' — Archive' : '') + '</h1>';
   if (!archive) {
     h += '<p>A community-built history of ' + esc(town.name) + ', ' + esc(prov) + ': ' + timeline.length + ' timeline entries and ' + items.length + ' archive items so far. <a href="/' + esc(town.slug) + '/archive">Browse the full archive</a>.</p>';
     if (timeline.length) {
       h += '<h2>' + esc(town.name) + ' history timeline</h2><ol>';
-      for (const e of timeline) h += '<li><h3>' + esc(e.label || e.year || '') + (e.title ? ' — ' + esc(e.title) : '') + '</h3><p>' + esc(e.body) + '</p></li>';
+      for (const e of timeline) h += '<li><h3>' + esc(e.label || e.year || '') + (e.title ? ' — ' + esc(e.title) : '') + '</h3><p>' + esc(e.body) + '</p><p class="small">' + (e.tier === 'memory' ? 'Community memory' : 'Documented') + (e.cite ? ' · Source: ' + esc(e.cite) : '') + '</p></li>';
       h += '</ol>';
     } else {
       h += '<p>' + esc(town.name) + '\'s page is just getting started. Have an old photo or a story? You could be the first to add it.</p>';
@@ -144,6 +146,21 @@ function townBody(town, timeline, items, archive, cems, clips, teams) {
     }
     h += '</ul>';
   }
+  if (!archive) {
+    const same = towns.filter((t) => t.prov === town.prov);
+    const i = same.findIndex((t) => t.slug === town.slug);
+    if (i >= 0 && same.length > 1) {
+      const pick = [];
+      for (let k = 1; pick.length < 8 && k < same.length; k++) {
+        const a = same[(i + k) % same.length];
+        if (a.slug !== town.slug && !pick.includes(a)) pick.push(a);
+        const b = same[(i - k + same.length) % same.length];
+        if (pick.length < 8 && b.slug !== town.slug && !pick.includes(b)) pick.push(b);
+      }
+      h += '<h2>More towns in ' + esc(prov) + '</h2><p>' + pick.map((t) => '<a href="/' + esc(t.slug) + '">' + esc(t.name) + '</a>').join(' · ') +
+        ' · <a href="' + provHref + '">All ' + esc(prov) + ' towns</a></p>';
+    }
+  }
   return h + '</section>';
 }
 
@@ -186,14 +203,14 @@ module.exports = async (req, res) => {
           const s = encodeURIComponent(slug);
           const soft = (p) => p.catch(() => []); // new tables: never let them break the town page
           const [timeline, items, cems, clips, teams, rmRow] = await Promise.all([
-            archive ? Promise.resolve([]) : q('timeline?town=eq.' + s + '&select=year,label,title,body&order=year,sort'),
+            archive ? Promise.resolve([]) : q('timeline?town=eq.' + s + '&select=year,label,title,body,tier,cite&order=year,sort'),
             q('items?town=eq.' + s + '&status=eq.published&select=title,body,year,source&order=created_at.desc'),
             archive ? Promise.resolve([]) : soft(q('cemeteries?town=eq.' + s + '&select=name&order=name')),
             archive ? soft(q('clippings?town=eq.' + s + '&select=paper_name,date_label,description,transcription,transcription_status,submitter_name&order=created_at.desc&limit=100')) : Promise.resolve([]),
             archive ? Promise.resolve([]) : soft(q('teams?town=eq.' + s + '&select=name,sport,league,years_label,home_venue,championships,note,tier,source&order=sport,name')),
-            soft(q('towns?slug=eq.' + s + '&select=rm:rms(slug,name,number,prov,kind_label,full_name)')),
+            soft(q('towns?slug=eq.' + s + '&select=rm:rms!towns_rm_fkey(slug,name,number,prov,kind_label,full_name)')),
           ]);
-          main = townBody(town, timeline, items, archive, cems, clips, teams);
+          main = townBody(town, timeline, items, archive, cems, clips, teams, towns);
           const rm = rmRow && rmRow[0] && rmRow[0].rm;
           if (rm && rm.slug) main = main.replace('</h1>', '</h1><p class="small">Part of the <a href="/rm/' + esc(rm.slug) + '">' + esc(require('./_rm').rmTitle(rm)) + '</a></p>');
           // The town page now carries every archive item in full (up to 25), so an archive page with 25 or fewer
@@ -209,8 +226,9 @@ module.exports = async (req, res) => {
             about: { '@type': 'Place', name: town.name + ', ' + prov, address: { '@type': 'PostalAddress', addressLocality: town.name, addressRegion: town.prov, addressCountry: 'CA' } },
             breadcrumb: { '@type': 'BreadcrumbList', itemListElement: [
               { '@type': 'ListItem', position: 1, name: 'TownTales', item: SITE + '/' },
-              { '@type': 'ListItem', position: 2, name: town.name, item: SITE + '/' + slug },
-            ].concat(archive ? [{ '@type': 'ListItem', position: 3, name: 'Archive', item: pageUrl }] : []) },
+              { '@type': 'ListItem', position: 2, name: prov, item: SITE + '/province/' + provSlug(town.prov) },
+              { '@type': 'ListItem', position: 3, name: town.name, item: SITE + '/' + slug },
+            ].concat(archive ? [{ '@type': 'ListItem', position: 4, name: 'Archive', item: pageUrl }] : []) },
           }));
         }
       }
