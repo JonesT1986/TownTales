@@ -13,6 +13,7 @@ const PAGES = {
   anniversary: () => require('./_anniversary'),
   rm: () => require('./_rm'),
   donors: () => require('./_donors'),
+  community: () => require('./_community'),
   milestones: () => require('./_milestones-page'),
 };
 module.exports = (req, res) => {

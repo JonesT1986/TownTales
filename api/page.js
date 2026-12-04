@@ -4,6 +4,7 @@
 const town = require('./town');
 const TAG = '<script src="/api/fam?v=2" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=1" defer></script>';
+const COMMUNITY_TAG = '<script src="/towntales-community.js?v=1" defer></script>';
 const EXTRA_TAG = '<script src="/towntales-extra.js?v=24" defer></script>';
 const ADMIN_TAG = '<script src="/towntales-admin.js?v=10" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
@@ -96,6 +97,8 @@ module.exports = async (req, res) => {
         if (!body.includes('/towntales-more.js')) body = body.replace('</body>', MORE_TAG + '\n</body>');
         // Donors: town "Friends of" block, town-aware donate links, admin approval (towntales-donors.js).
         if (!body.includes('/towntales-donors.js')) body = body.replace('</body>', DONORS_TAG + '\n</body>');
+        // Community books: town page block and admin approval (towntales-community.js).
+        if (!body.includes('/towntales-community.js')) body = body.replace('</body>', COMMUNITY_TAG + '\n</body>');
         if (res.getHeader && res.getHeader('Content-Length')) res.removeHeader('Content-Length');
       }
     } catch (e) { /* serve unchanged */ }
