@@ -42,7 +42,7 @@
  {
   "name": "towns-book-card",
   "find": "<p><a href=\"/province\">Browse towns by province and territory →</a></p>",
-  "replace": "<p><a href=\"/province\">Browse towns by province and territory →</a></p><div class=\"grow\" style=\"max-width:none;margin:6px 0 14px\"><p class=\"eyebrow\">New: town history books</p><h2>The Wapella Book</h2><p>Wapella's history in one book: the timeline, the people, the cemeteries and the teams, with every source. See what's inside before you ask for a copy.</p><div class=\"btns\"><a class=\"btn\" href=\"/wapella-sk/book\">See the Wapella Book</a></div><p class=\"small\">Want one for your town? Open your town's page below and choose the <b>Book</b> tab.</p></div>"
+  "replace": "<p><a href=\"/province\">Browse towns by province and territory →</a></p><div class=\"grow\" style=\"max-width:none;margin:6px 0 14px\"><p class=\"eyebrow\">Town history books</p><h2>Help your town reach its book</h2><p>A book needs 64 pages, hardcover needs 76 and a Big Book 120, plus an old Main Street photo. Every photo, story and name counts.</p><div class=\"btns\"><a class=\"btn\" href=\"/books\">See which towns are closest</a></div></div>"
  },
  {
   "name": "home-growing-notice",

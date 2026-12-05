@@ -3,26 +3,16 @@
 // Everything shown comes from the live collection; nothing is hand-written about the town.
 const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
 const bp = require('./_bookprice');
+const goals = require('./_goals');
 
 // Towns with a book file ready. sample = public URL of the free sample PDF (null until supplied).
 // mainStreet = the town's main street photo used as the cover: { image, credit } (credit = who took it / where it's from).
 // Rule: the cover is always the main street. No photo yet → illustrated cover + a request for one, and the town is
 // listed in NEEDS_MAIN_STREET so it can be reported.
-const BOOKS = {
-  'wapella-sk': {
-    pages: 78, sample: null, mainStreet: null,
-    // "Look inside" images: /book-preview/<slug>/<file>.jpg, rendered from the print PDF (KDP edition, Nov 23 2026).
-    look: {
-      title: 'Wapella: Railway Town, Prairie Crossroads', format: '8.5 × 11 in · 78 pages · black & white inside',
-      pages: [
-        ['p3', 'Title page'], ['p7', 'Contents'], ['p9', 'Before You Begin'], ['p13', 'Chapter 1: Before the Townsite'],
-        ['p14', 'Treaty 4 and the meaning of “Wapella”'], ['p19', 'Chapter 3: Crofters and Pioneers'], ['p23', 'Chapter 4: The Colony'],
-        ['p24', 'Abraham Klenman and the families'], ['p25', 'The farmer-rabbi; life on a colony farm'], ['p49', 'The Roll of Remembrance'],
-        ['p67', 'Wapella at a Glance'],
-      ],
-    },
-  },
-};
+const BOOKS = {};
+// Books taken down Dec 4 2026 while the new book goals are set up (Wapella's file is still in book-source/).
+// Moosomin's was a row in town_books: delete that row at launch, then remove it from this list.
+const PULLED = new Set(['wapella-sk', 'moosomin-sk']);
 // Until each town has its own, every cover shows Wapella's main street, with a note under it.
 // Put the photo at /img/wapella-main-street.jpg (in the site folder: img/wapella-main-street.jpg).
 // Linked from prairie-towns.com; shown on previews only until permission / a print-quality scan is sorted out.
@@ -30,7 +20,6 @@ const SAMPLE_COVER = { town: 'Wapella', image: 'https://prairie-towns.com/wapell
 // Live site: the postcard only shows once permission is in hand. Set COVER_PHOTO_OK=1 in Vercel to switch it on.
 const PHOTO_OK = process.env.VERCEL_ENV !== 'production' || process.env.COVER_PHOTO_OK === '1';
 if (!PHOTO_OK) SAMPLE_COVER.image = '';
-BOOKS['wapella-sk'].mainStreet = PHOTO_OK ? SAMPLE_COVER : null; // Wapella's own cover
 // Printed-book ordering via Stripe Payment Links, set in Vercel: BOOK_PAPERBACK_LINK, BOOK_HARDCOVER_LINK
 // (optional BOOK_PAPERBACK_PRICE / BOOK_HARDCOVER_PRICE, e.g. "$45", shown on the buttons). A link that isn't
 // a https://buy.stripe.com/... address is ignored. Each order carries client_reference_id = "book_<town slug>",
@@ -53,8 +42,19 @@ function digitalCfg(slug, book) {
   if (!/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]+$/.test(v) || !(book && book.digital !== false)) return [];
   return [{ key: 'digital', name: 'Digital edition', blurb: 'The full book as a PDF, to read on any phone, tablet or computer. Emailed to you after you pay, usually within a day.', link: v, price: String(process.env.BOOK_DIGITAL_PRICE || '$19.99').trim().slice(0, 20), digital: true }];
 }
+// Big Book (120+ pages): its own Stripe Payment Links, made by Travis Dec 4 2026.
+function BLURB_TEXT(k) { return k === 'paperback' ? 'Soft cover. Lighter, and easy to pass around the family.' : 'Hard cover. Made to last, for the shelf or as a gift.'; }
+const BIG = [
+  { key: 'paperback', name: 'Paperback', blurb: BLURB_TEXT('paperback'), price: '$54.99', link: 'https://buy.stripe.com/8x2fZa2jk8glfqb61F2oE0f' },
+  { key: 'hardcover', name: 'Hardcover', blurb: BLURB_TEXT('hardcover'), price: '$79.99', link: 'https://buy.stripe.com/7sY4gs5vwdAF0vh2Pt2oE0g' },
+  { key: 'digital', name: 'Digital edition', blurb: 'The full book as a PDF. Emailed to you after you pay, usually within a day.', price: '$24.99', link: 'https://buy.stripe.com/3cI6oA4rscwBfqbblZ2oE0h', digital: true },
+];
+const HARDCOVER_PAGES = 76, BIG_PAGES = 120;
 async function editionsFor(slug, book) {
-  return (await printEditions(slug, book)).concat(digitalCfg(slug, book));
+  const pages = (book && book.pages) || 0;
+  if (pages >= BIG_PAGES) return BIG;
+  const eds = (await printEditions(slug, book)).concat(digitalCfg(slug, book));
+  return pages && pages < HARDCOVER_PAGES ? eds.filter((e) => e.key !== 'hardcover') : eds;
 }
 async function printEditions(slug, book) {
   const fixed = printCfg();
@@ -121,7 +121,7 @@ const NEEDS_MAIN_STREET = Object.keys(BOOKS).filter((k) => !(BOOKS[k].mainStreet
 
 // Finished books that aren't hard-coded above: rows in town_books, added from the admin ("Mark book ready").
 async function dbBook(slug) {
-  if (!/^[a-z0-9-]{2,80}$/.test(slug || '')) return null;
+  if (!/^[a-z0-9-]{2,80}$/.test(slug || '') || PULLED.has(slug)) return null;
   try {
     const [r] = await q(`town_books?slug=eq.${encodeURIComponent(slug)}&select=pages,title`);
     return r ? { pages: r.pages, title: r.title || '', sample: null, mainStreet: null, look: null } : null;
@@ -143,6 +143,7 @@ async function finishedBooks() {
     const slugs = new Set(Object.keys(BOOKS).concat(rows.map((r) => r.slug)));
     const towns = await q('towns?select=slug,name,prov&hidden=eq.false&slug=in.(' + [...slugs].map(encodeURIComponent).join(',') + ')');
     for (const t of towns) {
+      if (PULLED.has(t.slug)) continue;
       const row = rows.find((r) => r.slug === t.slug), b = BOOKS[t.slug] || row;
       if (b) out.push({ slug: t.slug, name: t.name, prov: t.prov, pages: (row && row.pages) || b.pages, title: (b.look && b.look.title) || (row && row.title) || '', revision: (row && row.revision) || 1, revised_at: (row && row.revised_at) || null });
     }
@@ -156,7 +157,7 @@ const SHELF_CSS = '<style>.bk-shelf{display:flex;flex-wrap:wrap;gap:34px;align-i
 
 // /books — every town that has a finished book, with its revision number, plus the towns people are asking for.
 async function booksIndex(res) {
-  const [done, counts] = await Promise.all([finishedBooks(), requestCounts()]);
+  const [done, counts, closest] = await Promise.all([finishedBooks(), requestCounts(), goals.closestSection()]);
   const have = new Set(done.map((b) => b.slug));
   const want = Object.entries(counts).filter(([slug]) => !have.has(slug)).sort((a, b) => b[1] - a[1]).slice(0, 24);
   let wantTowns = [];
@@ -169,6 +170,7 @@ async function booksIndex(res) {
 <p class="small muted">A book's revision number goes up each time it is updated with new history from its town's page. The number under each book tells you which version you'd get.</p>
 <h2>${done.length ? 'Books you can buy now' : 'No books are finished yet'}</h2>
 ${done.length ? `<div class="bk-shelf">${done.map(shelfCard).join('')}</div>` : '<p>The first books are being finished. Request your town\'s below and we\'ll email you the day it is ready.</p>'}
+${closest.replace('class="wrap stack"', 'class="stack"')}
 <h2>Don't see your town's book yet?</h2>
 <p>Find your town and request its book. When it's finished we'll email you a link to look through it first.</p>
 <p><a class="btn" href="/">Find my town</a></p>
@@ -403,7 +405,6 @@ async function samplePage(res, town) {
 
   const pages = out.join('');
   const hasBook = !!(BOOKS[town.slug] || (await dbBook(town.slug)));
-  const realPages = [['p23', 'A chapter opening'], ['p24', 'Families and the people who built the town'], ['p14', 'Treaty 4 and the meaning of the town’s name'], ['p49', 'The Roll of Remembrance']];
   const contents = [
     `<li><b>Written chapters</b>: how ${esc(town.name)} began, grew and changed</li>`,
     timeline.length && `<li><b>The timeline</b>: ${n(timeline.length)} dated events, each sourced</li>`,
@@ -420,8 +421,6 @@ async function samplePage(res, town) {
 <section class="wrap stack"><h2>Sample pages from the ${esc(town.name)} book</h2><div class="sp-grid">${pages}</div>
 <p class="small muted sp-note">Sample pages are set from ${esc(town.name)}'s TownTales page as it stands today, and marked SAMPLE. The finished book is longer and fuller.</p></section>
 <section class="wrap stack"><h2>What's in the full book</h2><ul class="bk-inside">${contents}</ul></section>
-<section class="wrap stack"><h2>Real pages from a finished TownTales book</h2><p class="sp-note">These are pages from <i>Wapella: Railway Town, Prairie Crossroads</i>, our first finished book, exactly as printed. Every TownTales book is made to the same standard.</p>
-<div class="sp-real">${realPages.map(([f, c]) => `<figure class="sp-fig"><a href="/book-preview/wapella-sk/${f}.jpg" target="_blank" rel="noopener"><img src="/book-preview/wapella-sk/${f}.jpg" alt="Printed page: ${esc(c)}" loading="lazy" width="935" height="1210"></a><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div></section>
 <section class="wrap stack"><h2>A book made to keep</h2><ul class="sp-spec">
 <li><b>Written, not just listed</b>Chapters tell the story in full sentences, checked against the sources, with every fact numbered to where it came from.</li>
 <li><b>Full size, 8.5 × 11 in</b>A proper coffee-table size, set in a classic book typeface with room for photographs.</li>
@@ -460,14 +459,15 @@ async function booksSection() {
     let wantTowns = [];
     if (want.length) wantTowns = await q('towns?select=slug,name,prov&hidden=eq.false&slug=in.(' + want.map(([slug]) => encodeURIComponent(slug)).join(',') + ')');
     wantTowns = wantTowns.filter((t) => counts[t.slug] >= 3);
-    if (!done.length && !wantTowns.length) return '';
+    const closest = await goals.closestSection();
+    if (!done.length && !wantTowns.length) return closest;
     const next = wantTowns.map((t) => `<li><a href="/${esc(t.slug)}/book#request">${esc(t.name)}</a>${counts[t.slug] >= 5 ? ` <span class="small muted">· ${counts[t.slug]} requests</span>` : ''}</li>`).join('');
     return `<section class="wrap stack" id="books-shelf"><h2>${done.length ? 'Books you can buy now' : 'Town history books'}</h2>
 <p>Each book is built from a town's TownTales page: the timeline, the people, the cemeteries and the teams, with every source. Printed to order by <a href="https://www.lulu.com" rel="noopener">Lulu</a>, a print-on-demand publisher founded by Canadian Bob Young, with free shipping anywhere in Canada. Allow 4 to 6 weeks for a printed copy. <b>The more history is added to a town's page, the better its book will be.</b></p>
 ${done.length ? `<div class="bk-shelf">${done.map(shelfCard).join('')}</div><p><a href="/books">See all books</a></p>` : ''}
 ${next ? `<h3>Coming next</h3><p class="small">People are asking for these. Don't see your town's book yet? Request it and we'll email you when it's ready.</p><ul class="bk-next">${next}</ul>` : ''}
 ${SHELF_CSS}
-</section>`;
+</section>` + closest;
   } catch (e) { return ''; }
 }
 
@@ -494,7 +494,7 @@ async function checkout(res, url) {
   const slug = String(url.searchParams.get('town') || '').toLowerCase(), edition = String(url.searchParams.get('edition') || '');
   const book = BOOKS[slug] || await dbBook(slug);
   const back = (msg) => { res.statusCode = 303; res.setHeader('Location', `/${slug || ''}/book${msg ? '?order=unavailable' : ''}#order`); res.setHeader('Cache-Control', 'no-store'); return res.end(); };
-  if (!book || !bp.EDITIONS[edition] || !bp.luluReady() || !bp.stripeReady()) return back(true);
+  if (!book || book.pages >= BIG_PAGES || !bp.EDITIONS[edition] || !bp.luluReady() || !bp.stripeReady()) return back(true);
   try {
     const [town] = await q(`towns?slug=eq.${encodeURIComponent(slug)}&hidden=eq.false&select=slug,name`);
     if (!town) return back(true);
@@ -531,7 +531,13 @@ module.exports = async (req, res) => {
     const towns = await q(`towns?slug=eq.${s}&hidden=eq.false&select=slug,name,prov`);
     const town = towns[0];
     if (!town) return notFound(res, "We don't have a town at that address.");
-    if (!book) return waitlist(res, town, (await requestCounts())[town.slug] || 0);
+    if (url.searchParams.get('wanted')) return goals.wantedPage(res, town);
+    if (!book) {
+      let prog = await goals.progressFor(town.slug);
+      const ex = url.searchParams.get('demo');
+      const shown = prog && ex ? goals.demo(prog, ex) : null;
+      return waitlist(res, town, (await requestCounts())[town.slug] || 0, shown || prog);
+    }
     const eds = await editionsFor(slug, book);
     const revRow = (await q(`town_books?slug=eq.${s}&select=revision,revised_at`).catch(() => []))[0];
     const revLine = `<p class="small muted">${esc(revText({ revision: revRow && revRow.revision, revised_at: revRow && revRow.revised_at }))}. <a href="/books">See all TownTales books</a></p>
@@ -627,19 +633,20 @@ module.exports.requestCounts = requestCounts;
 
 // Towns without a book yet: "Don't see your book yet?" request page. Requests show which towns to build next, and
 // everyone on the list gets an email with a link to the finished book when it is ready.
-function waitlist(res, town, asked) {
+function waitlist(res, town, asked, prog) {
   const prov = PROV[town.prov] || town.prov;
   const pageUrl = `${SITE}/${town.slug}/book`;
   const share = encodeURIComponent(`Know someone from ${town.name}? A history book about ${town.name} is on the way if enough people ask: ${pageUrl}`);
   const main = `<section class="wrap stack" style="padding-top:22px">
 <p class="crumbs"><a href="/">TownTales</a> › <a href="/province/${esc(PROV_SLUG[town.prov] || '')}">${esc(prov)}</a> › <a href="/${esc(town.slug)}">${esc(town.name)}</a> › Book</p>
-<div class="bk-hero">${cover(town, prov)}<div class="stack">
+<div class="bk-hero">${cover(town, prov, prog && !prog.demo && prog.mainStreet ? { image: prog.mainStreet, credit: prog.mainStreetCredit || '' } : undefined)}<div class="stack">
 <p class="eyebrow">The ${esc(town.name)} Book</p>
 <h1>Don't see ${esc(town.name)}'s book yet?</h1>
-<p class="lede">Request it. We build each town's history book from everything on its TownTales page, and the towns people ask for most come first. When ${esc(town.name)}'s book is finished we'll email you a link straight to it. You can look through it first, then decide if you want a copy. No pressure.</p>
+<p class="lede">Request it. We build each town's history book from everything on its TownTales page, once the town has gathered enough for a book worth paying for. When ${esc(town.name)}'s book is finished we'll email you a link straight to it. You can look through it first, then decide if you want a copy. No pressure.</p>
 ${asked >= 5 ? `<p class="small"><b>${asked} people</b> have asked for the ${esc(town.name)} book.</p>` : ''}
 <div class="btns"><a class="btn" href="#request">Request the ${esc(town.name)} book</a><a class="btn alt" href="/${esc(town.slug)}/book/sample">See a sample</a></div>
 </div></div></section>
+${goals.progressSection(prog)}
 <section class="wrap stack" id="request"><h2>Request the ${esc(town.name)} book</h2>
 <form class="formbox" data-tt-bookform data-town="${esc(town.slug)}" data-waitlist="1" data-share="${esc(share)}" novalidate style="max-width:820px">
 <div class="grid2">
@@ -661,5 +668,5 @@ ${asked >= 5 ? `<p class="small"><b>${asked} people</b> have asked for the ${esc
     title: `${town.name}, ${prov} history book | TownTales`,
     desc: `Request a history book about ${town.name}, ${prov}, built from the TownTales collection.`,
     canonical: `${SITE}/${town.slug}/book`, main, noindex: true,
-  }), 'public, s-maxage=3600, stale-while-revalidate=86400');
+  }), prog && prog.demo ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300');
 }

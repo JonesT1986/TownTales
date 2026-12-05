@@ -83,6 +83,15 @@ tables.memorials.push(
   { id: 'mj-0002', town: 'moose-jaw-sk', name: 'Helen Kowalchuk', maiden_name: 'Sawchuk', birth_date_label: '1915', death_date_label: '2004', status: 'published', tier: 'community', source: 'x' });
 const pendingMem = { id: 'm-pend1', town: 'wapella-sk', name: 'Agnes Fraser', birth_date_label: '1901', death_date_label: '1988', status: 'pending' };
 const mockFetch = async (url, opts = {}) => {
+  const goalFn = String(url).match(/\/rest\/v1\/rpc\/(book_progress|books_closest|cast_book_vote)/);
+  if (goalFn) {
+    const mk = (town, name, have) => ({ town, name, prov: 'SK', photos: 3, chaptersDone: 6, names: 100, mainStreet: null, votingOpen: false, yes: 0, more: 0, needed: 5, lastCallEnds: null,
+      chapters: ['The land and first peoples', 'Arrival and first families', 'Building the town', 'Faith and learning', 'Hard years', 'Town life', 'Changing times', 'The town today'].map((label, i) => ({ label, done: i < 6 })),
+      levels: [['book', 'Book', 64, 5, 20], ['hardcover', 'Hardcover', 76, 6, 25], ['big', 'Big Book', 120, 8, 60]].map(([key, label, pages, chapters, photos]) => ({ key, label, pages, chapters, photos, have, auto: 20, met: false })) });
+    let slug = 'wapella-sk'; try { slug = JSON.parse(opts.body).p_town || slug; } catch (e) { /* none */ }
+    const body = goalFn[1] === 'books_closest' ? [mk('wapella-sk', 'Wapella', 34), mk('radville-sk', 'Radville', 22)] : mk(slug, slug.split('-')[0].replace(/^./, (c) => c.toUpperCase()), 34);
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  }
   const u = new URL(url);
   if (u.hostname === 'commons.wikimedia.org') {
     const md = (lic, art, desc) => ({ LicenseShortName: { value: lic }, Artist: { value: art }, ImageDescription: { value: desc } });
