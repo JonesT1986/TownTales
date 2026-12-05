@@ -98,7 +98,7 @@
   }
 
   /* ---------- town book request (DRAFT, Wapella only) → existing book_interest table ---------- */
-  var PULLED_BOOKS = { "wapella-sk": true, "moosomin-sk": true }; // taken down Dec 4 2026
+  var PULLED_BOOKS = {}; // add a slug here to hide a finished book
   function wireBookForm(f) {
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();

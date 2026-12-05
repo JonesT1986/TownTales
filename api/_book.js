@@ -12,7 +12,7 @@ const goals = require('./_goals');
 const BOOKS = {};
 // Books taken down Dec 4 2026 while the new book goals are set up (Wapella's file is still in book-source/).
 // Moosomin's was a row in town_books: delete that row at launch, then remove it from this list.
-const PULLED = new Set(['wapella-sk', 'moosomin-sk']);
+const PULLED = new Set();
 // Until each town has its own, every cover shows Wapella's main street, with a note under it.
 // Put the photo at /img/wapella-main-street.jpg (in the site folder: img/wapella-main-street.jpg).
 // Linked from prairie-towns.com; shown on previews only until permission / a print-quality scan is sorted out.

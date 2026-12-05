@@ -49,12 +49,12 @@ p as (
 ),
 alltext as (select txt from it union all select txt from tl),
 ch(n, label, rx) as (values
-  (1, 'The land and first peoples', 'treaty|first nation|m[eé]tis|cree|assiniboine|nakota|saulteaux|dakota|blackfoot|indigenous|buffalo|bison'),
+  (1, 'The land and first peoples', 'treaty|first nation|m[eé]tis|\ycree\y|assiniboine|nakota|saulteaux|dakota|blackfoot|indigenous|buffalo|bison'),
   (2, 'Arrival and first families', 'railway|homestead|settler|surveyor|colony|pioneer|immigra|arriv'),
   (3, 'Building the town', 'store|elevator|hotel|post office|bank|newspaper|lumber|blacksmith|incorporat'),
   (4, 'Faith and learning', 'church|school|parish|congregation|synagogue|teacher|convent'),
   (5, 'Hard years', '\yfire\y|burned|drought|depression|\ywar\y|soldier|flood|influenza|cyclone|tornado|blizzard'),
-  (6, 'Town life', 'rink|hockey|curling|baseball|\yfair\y|\yband\y|\yclub\y|celebrat|dance|sports'),
+  (6, 'Town life', '\yrink|hockey|curling|baseball|\yfair\y|\yband\y|\yclub\y|celebrat|\ydance|sports'),
   (7, 'Changing times', 'closed|closure|demolish|consolidat|abandon|discontinu|amalgamat'),
   (8, 'The town today', '\y(199\d|20[0-2]\d)\y')
 ),
@@ -71,7 +71,7 @@ levels as (
   from lv, p
 ),
 l as (
-  select jsonb_agg(jsonb_build_object('key', key, 'label', label, 'pages', pages, 'chapters', chapters, 'photos', photos,
+  select jsonb_agg(jsonb_build_object('key', key, 'label', label, 'pages', pages, 'chapters', levels.chapters, 'photos', levels.photos,
            'have', have, 'auto', auto_have,
            'met', have >= pages and c.done >= levels.chapters and p.photos >= levels.photos and (select main_street_url from g) is not null)
            order by pages) as list
@@ -84,7 +84,7 @@ select jsonb_build_object(
   'chaptersDone', c.done, 'chapters', c.list,
   'mainStreet', (select main_street_url from g), 'mainStreetCredit', (select main_street_credit from g),
   'levels', l.list,
-  'level', (select key from levels, jsonb_array_elements(l.list) e where e->>'key' = levels.key and (e->>'met')::boolean order by levels.pages desc limit 1),
+  'level', (select e->>'key' from jsonb_array_elements(l.list) e where (e->>'met')::boolean order by (e->>'pages')::int desc limit 1),
   'votingOpen', coalesce((l.list->0->>'met')::boolean, false),
   'yes', v.yes, 'more', v.more, 'needed', 5,
   'lastCallEnds', (select last_call_at + interval '30 days' from g)
@@ -97,7 +97,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_email text := lower(left(trim(coalesce(p_email,'')), 200)); v_name text := left(trim(coalesce(p_name,'')), 100); s jsonb; n int;
 begin
   if v_name = '' or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then return jsonb_build_object('ok', false, 'error', 'Please add your name and a real email.'); end if;
-  if p_choice not in ('yes','more') then return jsonb_build_object('ok', false, 'error', 'Please choose an answer.'); end if;
+  if p_choice is null or p_choice not in ('yes','more') then return jsonb_build_object('ok', false, 'error', 'Please choose an answer.'); end if;
   s := book_progress(p_town);
   if s is null or not (s->>'votingOpen')::boolean then return jsonb_build_object('ok', false, 'error', 'Voting is not open for this town yet.'); end if;
   insert into book_votes(town, name, email, choice) values (p_town, v_name, v_email, p_choice)
@@ -115,7 +115,7 @@ with cand as (
     select town from items where origin = 'community' and status = 'published'
     union select town from book_interest
     union select town from town_goals
-  ) x where town is not null and town not in (select slug from town_books where slug <> 'moosomin-sk') limit 60
+  ) x where town is not null and town not in (select slug from town_books) limit 60
 )
 select s from (select book_progress(town) as s from cand) y
 where s is not null
