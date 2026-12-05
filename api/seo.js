@@ -233,6 +233,8 @@ module.exports = async (req, res) => {
         }
       }
 
+      // Ask for the app's town list as soon as the page starts arriving.
+      inject.push('<script>if(location.hash.indexOf("#admin")!==0){window.ttBoot=fetch("/api/extra?kind=boot");window.ttBoot.catch(function(){})}</script>');
       if (main) html = html.replace('<main id="view"></main>', '<main id="view">' + main + '</main>');
       if (towns.length) html = html.replace('</footer>', directory(towns, slug) + '</footer>');
       if (inject.length) html = html.replace('</head>', inject.join('') + '</head>');

@@ -390,8 +390,10 @@ h(extra){return Object.assign({apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,
 async get(path){const r=await fetch(CFG.url+"/rest/v1/"+path,{headers:this.h()});if(!r.ok)throw new Error(await r.text());return r.json();},
 async getAll(path){const out=[],step=1000;for(let from=0;;from+=step){const r=await fetch(CFG.url+"/rest/v1/"+path,{headers:this.h({"Range-Unit":"items",Range:from+"-"+(from+step-1)})});if(!r.ok)throw new Error(await r.text());const rows=await r.json();out.push(...rows);if(rows.length<step)return out;}},
 async post(table,row){const r=await fetch(CFG.url+"/rest/v1/"+table,{method:"POST",headers:this.h({Prefer:"return=minimal"}),body:JSON.stringify(row)});if(!r.ok)throw new Error(await r.text());},
+async boot(){ /* one cached request; admin always reads the database directly */
+if(location.hash.startsWith("#admin"))throw 0;const r=await(window.ttBoot||fetch("/api/extra?kind=boot"));if(!r.ok)throw 0;const d=await r.json();if(!d.towns||!d.towns.length||!d.stats)throw 0;return [d.towns,d.stats];},
 async load(){
-const [towns,stats]=await Promise.all([this.getAll("towns?hidden=eq.false&select=slug,name,prov,est,line,intro,hidden,timeline_status,timeline_built_at,created_at&order=name,slug"),this.getAll("town_stats?select=*&order=slug")]);
+const [towns,stats]=await this.boot().catch(()=>Promise.all([this.getAll("towns?hidden=eq.false&select=slug,name,prov,est,line,intro,hidden,timeline_status,timeline_built_at,created_at&order=name,slug"),this.getAll("town_stats?select=*&order=slug")]));
 S.towns=towns;S.stats={};stats.forEach(s=>{S.stats[s.slug]=s;S.meta[s.slug]={timeline_status:s.timeline_status,timeline_built_at:s.timeline_built_at};});},
 async ensureTown(slug){if(loadedTowns.has(slug))return;
 const [items,tl]=await Promise.all([this.get(`items?town=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,town,kind,title,body,year,date_label,image_url,source,source_url,contributor,origin,status,created_at&order=created_at.desc`),this.get(`timeline?town=eq.${encodeURIComponent(slug)}&select=*&order=year,sort`)]);
@@ -829,7 +831,9 @@ if(a==="reset"){local.reset();route();return;}
 }catch(err){alert("That didn't work: "+err.message);}
 });
 document.getElementById("demo-bar").hidden=LIVE;
-DB.load().then(route,err=>{document.getElementById("view").innerHTML=`<section class="wrap stack"><h1>TownTales is taking a breather</h1><p class="muted">We couldn't reach the database. Please try again in a minute.</p></section>`;console.error(err);});
+/* draw only after the deferred add-on scripts have started, as when the data took longer to arrive */
+const domReady=new Promise(ok=>{if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ok);else ok();});
+Promise.all([DB.load(),domReady]).then(()=>route(),err=>{document.getElementById("view").innerHTML=`<section class="wrap stack"><h1>TownTales is taking a breather</h1><p class="muted">We couldn't reach the database. Please try again in a minute.</p></section>`;console.error(err);});
 })();
 </script>
 </body>
