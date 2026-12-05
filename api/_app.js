@@ -16,6 +16,9 @@ try { patches = patches.concat(require('../more-patches.json')); } catch (e) { /
 // Nov 27 2026: "This is about the whole RM or district" tick box on the share form (items.scope = 'rm').
 try { patches = patches.concat(require('../rm-patches.json')); } catch (e) { /* optional */ }
 
+// Dec 4 2026: homepage train line draws only nearby stations. Must stay last: it matches text produced by the patches above.
+try { patches = patches.concat(require('../speed-patches.json')); } catch (e) { /* optional */ }
+
 const GA_ID = 'G-C4E2QYM9XW';
 const GA_TAG = `<!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
