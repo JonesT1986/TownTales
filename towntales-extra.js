@@ -98,7 +98,7 @@
   }
 
   /* ---------- town book request (DRAFT, Wapella only) → existing book_interest table ---------- */
-  var BOOK_TOWNS = { "wapella-sk": true };
+  var PULLED_BOOKS = {}; // add a slug here to hide a finished book
   function wireBookForm(f) {
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -126,6 +126,32 @@
         .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Request my copy"; });
     });
   }
+  /* ---------- book goals (Dec 4 2026): progress bar at the top of every town page ---------- */
+  function goalRpc(fn, args) {
+    return fetch(SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: H({ "Content-Type": "application/json" }), body: JSON.stringify(args) })
+      .then(function (r) { if (!r.ok) throw new Error(fn); return r.json(); });
+  }
+  function goalNext(p) { return p.levels.filter(function (l) { return !l.met; })[0] || p.levels[p.levels.length - 1]; }
+  function goalMeter(have, need) {
+    return '<span style="display:block;height:22px;border:2px solid var(--ink);background:var(--sunk)"><i style="display:block;height:100%;background:var(--red);width:' + Math.min(100, Math.round(100 * have / need)) + '%"></i></span>';
+  }
+  function goalBar(t) {
+    var view = $("#view"), h1 = view && $("h1", view);
+    if (!h1 || $("#tt-goal", view)) return;
+    var sec = document.createElement("section"); sec.id = "tt-goal"; sec.className = "wrap"; sec.hidden = true;
+    var top = h1; while (top.parentNode && top.parentNode !== view) top = top.parentNode;
+    view.insertBefore(sec, top.nextSibling);
+    goalRpc("book_progress", { p_town: t.slug }).then(function (p) {
+      if (!p || !p.levels) return;
+      var n = goalNext(p), url = "/" + encodeURIComponent(t.slug) + "/book";
+      sec.innerHTML = '<div style="border:3px solid var(--ink);background:var(--card);box-shadow:5px 5px 0 var(--wheat);padding:16px 18px;margin-top:14px;display:flex;flex-direction:column;gap:10px">' +
+        '<b style="font:900 1.5rem/1.1 var(--display);text-transform:uppercase">' + esc(p.name) + "'s book: " + n.have + " of " + n.pages + " pages</b>" + goalMeter(n.have, n.pages) +
+        "<span>" + (p.mainStreet ? "✓ Old Main Street photo found" : "<b>Wanted: an old Main Street photo</b> for the cover") + " · " + p.photos + " of " + n.photos + " photos</span>" +
+        '<div class="btns">' + (p.votingOpen ? '<a class="btn" href="' + url + '#vote">Vote to print · ' + Math.min(p.yes, 5) + ' of 5</a>' : '<a class="btn" href="#upload">Add to the book</a>') +
+        '<a class="btn alt" href="' + url + '#goals">See what\'s needed</a></div></div>';
+      sec.hidden = false;
+    }).catch(function () {});
+  }
   function bookBlock(t) {
     var view = $("#view"); if (!view || $("#tt-book", view)) return;
     var anchor = $("#history", view); if (!anchor) return;
@@ -144,7 +170,8 @@
       put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Don\'t see ' + esc(tn) + '\'s book yet?</h2><p>Request it. When it\'s finished we\'ll email you a link to look through it, and you decide if you want a copy.</p>' +
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book#request">Request the ' + esc(tn) + ' book</a></div>');
     };
-    if (BOOK_TOWNS[t.slug]) return ready();
+    goalBar(t);
+    if (PULLED_BOOKS[t.slug]) return ask();
     fetch(SB + "/rest/v1/town_books?slug=eq." + encodeURIComponent(t.slug) + "&select=slug", { headers: H() })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) { rows && rows.length ? ready() : ask(); })
@@ -1067,6 +1094,18 @@
       "<p>Have your own family, church, school or town history book? Sell it here. Listing is free.</p>" +
       '<div class="btns"><a class="btn" href="/sell-your-book">Sell your history book</a><a class="btn alt" href="/community-books">See community books</a></div></div>';
     grow.parentNode.insertBefore(sec, grow);
+    goalRpc("books_closest", { p_limit: 6 }).then(function (list) {
+      list = (list || []).filter(function (p) { return p && p.levels; });
+      if (!list.length || !sec.isConnected) return;
+      var box = document.createElement("div"); box.className = "grow"; box.style.cssText = "max-width:none;margin-bottom:18px";
+      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Towns closest to a book</h2><p>64 pages makes a book, 76 allows hardcover and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:10px">' + list.map(function (p) {
+          var n = goalNext(p);
+          return '<a href="/' + encodeURIComponent(p.town) + '/book#goals" style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);background:var(--card);padding:12px;text-decoration:none;color:var(--ink)"><b style="font:900 1.35rem/1 var(--display);text-transform:uppercase">' + esc(p.name) + "</b>" + goalMeter(n.have, n.pages) +
+            '<span class="small">' + n.have + " of " + n.pages + " pages" + (p.votingOpen ? " · " + Math.min(p.yes, 5) + " of 5 votes" : "") + "</span></a>";
+        }).join("") + "</div>";
+      sec.insertBefore(box, sec.firstChild);
+    }).catch(function () {});
   }
   function recentBlock() {
     var view = $("#view"), grow = view && $("#grow", view);
