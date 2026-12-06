@@ -132,6 +132,13 @@ tables.timeline.push({ id: 'ww-1', town: 'whitewood-sk', year: 1884, label: '188
 tables.timeline.push({ id: 'ww-2', town: 'whitewood-sk', year: 1905, label: 'September 1, 1905', title: 'Saskatchewan becomes a province', body: 'Whitewood becomes part of the new province.', cat: 'Events', tier: 'documented', item_ids: ['568f3cdc-c042-4c15-a5b5-275cc5f7a05a'], cite: 'p. 27', sort: 1 });
 
 tables.memorial_photos = [{ memorial_id: 'wap-0003', status: 'published', url: 'ph/0.jpg', caption: 'On the farm, about 1940', kind: 'portrait', shared_by: 'Mary Smith', relation: 'granddaughter' }];
+// Dec 6 2026: has_content (set by database triggers in real life). wap-0001 Honour Page, wap-0003 photo,
+// wap-0004 a long biography note. Everything else is name-and-dates only.
+for (const m of tables.memorials) m.has_content = false;
+Object.assign(tables.memorials[0], { has_content: true, content_updated_at: '2026-11-21T12:00:00Z' });
+Object.assign(tables.memorials[2], { has_content: true, content_updated_at: '2026-11-26T09:30:00Z' });
+Object.assign(tables.memorials[3], { has_content: true, content_updated_at: '2026-11-16T00:00:00Z',
+  note: 'Private, South Saskatchewan Regiment. Enlisted at Regina in June 1940 and served in England before landing in France in July 1944. Wounded near Falaise in August 1944, he came home to farm the family quarter north of Wapella and served on the town council for twelve years.' });
 tables.town_books = [{ slug: 'whitewood-sk', pages: 60, title: 'Whitewood test book', ready_at: '2026-11-26T00:00:00Z', revision: 2, revised_at: '2026-11-30T12:00:00Z' }];
 
 try { const mo = require('./data/moosomin.json'); towns.push(mo.town); tables.timeline.push(...mo.timeline); tables.items.push(...mo.items); tables.memorials.push(...mo.memorials); } catch (e) {}
@@ -213,6 +220,28 @@ filt = function (rows, params) {
       const ts = m ? m[2].split(',') : [];
       const rows = tables.items.filter((i) => i.status === 'published' && m && (i.rm === m[1] || (i.scope === 'rm' && ts.includes(i.town))));
       return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    const ok = (body, extra = {}) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json', ...extra } });
+    const pub = tables.memorials.filter((m) => m.status === 'published');
+    // Remembrance RPCs (Nov 23) and memorial_towns (Dec 6).
+    if (table === 'memorials_summary') {
+      const t = u.searchParams.get('p_town'), by = {};
+      const rows = pub.filter((m) => m.town === t);
+      for (const m of rows) by[m.cemetery_id || ''] = (by[m.cemetery_id || ''] || 0) + 1;
+      return ok({ total: rows.length, by_cemetery: by });
+    }
+    if (table === 'memorials_sample') return ok(pub.filter((m) => m.town === u.searchParams.get('p_town')).slice(0, Number(u.searchParams.get('p_n')) || 20));
+    if (table === 'memorials_search') {
+      const qq = (u.searchParams.get('p_q') || '').toLowerCase(), c = u.searchParams.get('p_cem') || '';
+      const rows = pub.filter((m) => m.town === u.searchParams.get('p_town') && (!qq || m.name.toLowerCase().includes(qq)) && (!c || m.cemetery_id === c));
+      return ok({ total: rows.length, rows: rows.slice(0, Number(u.searchParams.get('p_limit')) || 200) });
+    }
+    if (table === 'memorial_towns') return ok([...new Set(pub.map((m) => m.town))].sort());
+    // count=exact (sitemap index): answer with a Content-Range header like PostgREST.
+    const h = (opts && opts.headers) || {};
+    if (table === 'memorials' && /count=exact/.test(h.Prefer || '')) {
+      const n = filt(pub, u.searchParams).length;
+      return ok(n ? [{}] : [], { 'content-range': `0-0/${n}` });
     }
     const res = await base(url, opts);
     if (!['rm_places', 'rm_maps', 'rm_first_owners'].includes(table) || res.status !== 200) return res;
