@@ -232,28 +232,32 @@ const SAMPLE_CSS = `<style>
 .sp-src li{margin:0 0 .45em}
 </style>`;
 
-// An engraved-style plate of a prairie town (original artwork, used where the town has no photographs yet).
-function plateSvg(seed) {
+// Prairie provinces: homesteads, quarter sections, grain elevators. Elsewhere the book and drawings stay general.
+const PRAIRIE = new Set(['SK', 'MB', 'AB']);
+
+// An engraved-style plate of a small railway town (original artwork, used where the town has no photographs yet).
+// The grain elevator is drawn only for prairie towns.
+function plateSvg(seed, prairie = true) {
   const h = [...String(seed)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const elevX = 250 + (h % 60), sun = 60 + (h % 90);
   let hatch = '';
   for (let y = 18; y < 118; y += 5) hatch += `<path d="M0 ${y}h400" stroke="#cdbf9e" stroke-width=".6"/>`;
   let furrows = '';
   for (let i = 0; i < 14; i++) furrows += `<path d="M${-40 + i * 34} 240L${200 + (i - 7) * 8} 168" stroke="#8c7a55" stroke-width=".8"/>`;
-  return `<svg class="sp-plate" viewBox="0 0 400 240" role="img" aria-label="Illustration of a prairie railway town"><rect width="400" height="240" fill="#f3ead6"/>${hatch}<circle cx="${sun}" cy="62" r="20" fill="#f3ead6" stroke="#8c7a55" stroke-width="1.2"/>
+  return `<svg class="sp-plate" viewBox="0 0 400 240" role="img" aria-label="Illustration of a ${prairie ? 'prairie ' : 'small '}railway town"><rect width="400" height="240" fill="#f3ead6"/>${hatch}<circle cx="${sun}" cy="62" r="20" fill="#f3ead6" stroke="#8c7a55" stroke-width="1.2"/>
 <path d="M0 168h400v72H0z" fill="#e6d8b4"/>${furrows}
 <path d="M0 166h400" stroke="#1E2930" stroke-width="2"/><path d="M0 172h400M0 176h400" stroke="#1E2930" stroke-width="1"/>
 ${Array.from({ length: 40 }, (_, i) => `<path d="M${i * 10} 170v8" stroke="#1E2930" stroke-width="1.4"/>`).join('')}
-<g stroke="#1E2930" stroke-width="1.6" fill="#f8f1df"><path d="M${elevX} 166V70l18-20 18 20v96z"/><path d="M${elevX - 2} 70h40"/><path d="M${elevX + 36} 166v-52h34v52z"/><path d="M${elevX + 8} 92h20v12h-20z" fill="#e6d8b4"/></g>
+${prairie ? `<g stroke="#1E2930" stroke-width="1.6" fill="#f8f1df"><path d="M${elevX} 166V70l18-20 18 20v96z"/><path d="M${elevX - 2} 70h40"/><path d="M${elevX + 36} 166v-52h34v52z"/><path d="M${elevX + 8} 92h20v12h-20z" fill="#e6d8b4"/></g>` : ''}
 <g stroke="#1E2930" stroke-width="1.6" fill="#f8f1df"><path d="M70 166v-38h80v38z"/><path d="M62 130l48-22 48 22z" fill="#d9c79c"/><path d="M84 142h12v14H84zM122 142h12v14h-12z" fill="#e6d8b4"/><path d="M100 166v-20h14v20"/></g>
 <g stroke="#1E2930" stroke-width="1.4" fill="#f8f1df"><path d="M170 166v-24h22v24zM196 166v-30h26v30zM226 166v-20h18v20z"/></g>
 <path d="M330 120c12-10 22 4 34-6" stroke="#8c7a55" fill="none" stroke-width="1.2"/><path d="M20 40c16-8 30 2 46-4" stroke="#8c7a55" fill="none" stroke-width="1"/></svg>`;
 }
 
-function farmPlateSvg() {
+function farmPlateSvg(prairie = true) {
   let sky = ''; for (let y = 14; y < 120; y += 5) sky += `<path d="M0 ${y}h400" stroke="#cdbf9e" stroke-width=".6"/>`;
   let rows = ''; for (let i = 0; i < 16; i++) rows += `<path d="M0 ${150 + i * 6}c120-6 280 6 400 0" stroke="#8c7a55" stroke-width=".7" fill="none"/>`;
-  return `<svg class="sp-plate" viewBox="0 0 400 240" role="img" aria-label="Illustration of a prairie homestead"><rect width="400" height="240" fill="#f3ead6"/>${sky}<path d="M0 146h400v94H0z" fill="#e6d8b4"/>${rows}
+  return `<svg class="sp-plate" viewBox="0 0 400 240" role="img" aria-label="Illustration of ${prairie ? 'a prairie homestead' : 'an early farm'}"><rect width="400" height="240" fill="#f3ead6"/>${sky}<path d="M0 146h400v94H0z" fill="#e6d8b4"/>${rows}
 <g stroke="#1E2930" stroke-width="1.6" fill="#f8f1df"><path d="M60 146v-46h70v46z"/><path d="M52 102l43-30 43 30z" fill="#d9c79c"/><path d="M86 146v-22h18v22z" fill="#e6d8b4"/><path d="M150 146v-30h46v30z"/><path d="M144 118l29-18 29 18z" fill="#d9c79c"/><path d="M164 128h12v10h-12z" fill="#e6d8b4"/></g>
 <g stroke="#1E2930" stroke-width="1.4" fill="none"><path d="M300 146l12-80 12 80M304 120h16M302 132h20"/><path d="M312 66l-16-10M312 66l16-10M312 66l-10 16M312 66l10 16"/><circle cx="312" cy="66" r="2" fill="#1E2930"/></g>
 <g stroke="#1E2930" stroke-width="1.2">${Array.from({ length: 12 }, (_, i) => `<path d="M${215 + i * 15} 146v-14"/>`).join('')}<path d="M212 136h170M212 141h170"/></g>
@@ -297,7 +301,7 @@ async function townPhotos(town) {
 }
 
 async function samplePage(res, town) {
-  const s = encodeURIComponent(town.slug), prov = PROV[town.prov] || town.prov;
+  const s = encodeURIComponent(town.slug), prov = PROV[town.prov] || town.prov, prairie = PRAIRIE.has(town.prov);
   const [timeline, items, people, cems, teams, photos, revRow] = await Promise.all([
     q(`timeline?town=eq.${s}&select=year,label,title,body,cat,item_ids&order=year,sort`, { all: true }).catch(() => []),
     q(`items?town=eq.${s}&status=eq.published&select=id,kind,title,body,date_label,source,image_url`, { all: true }).catch(() => []),
@@ -350,12 +354,12 @@ async function samplePage(res, town) {
 
   // 1. Cover
   const coverPic = pics.find((p) => p.wide) || null;
-  out.push(fig(pg(`<p class="k">A TownTales history</p><div><p class="t">${esc(town.name)}</p><p class="pv">${esc(prov)}</p></div>${coverPic ? `<img class="sp-photo sp-cover-photo" src="${esc(coverPic.src)}" alt="">` : plateSvg(town.slug)}<p class="f">Every fact sourced · Every name remembered</p>`, '', 'sp-cover'),
+  out.push(fig(pg(`<p class="k">A TownTales history</p><div><p class="t">${esc(town.name)}</p><p class="pv">${esc(prov)}</p></div>${coverPic ? `<img class="sp-photo sp-cover-photo" src="${esc(coverPic.src)}" alt="">` : plateSvg(town.slug, prairie)}<p class="f">Every fact sourced · Every name remembered</p>`, '', 'sp-cover'),
     `The cover, in full colour. ${coverPic ? `Photo: ${esc(cut(coverPic.credit, 90))}.` : `The finished book puts a photograph of ${esc(town.name)}'s main street here.`}`));
   if (coverPic) pics.splice(pics.indexOf(coverPic), 1);
 
   // 2. Title page
-  out.push(fig(pg(`<div class="sp-title"><p class="k">A TownTales history</p><p class="t">${esc(town.name)}</p><p>${esc(prov)}</p><p class="sp-orn">❦</p><p style="font-style:italic">The story of a prairie town, told from its own records, newspapers, land grants and families.</p><p class="sp-imprint">Revision ${(revRow && revRow.revision) || 1} · Printed to order by Lulu<br>TownTales · towntales.ca</p></div>`, ''),
+  out.push(fig(pg(`<div class="sp-title"><p class="k">A TownTales history</p><p class="t">${esc(town.name)}</p><p>${esc(prov)}</p><p class="sp-orn">❦</p><p style="font-style:italic">${prairie ? 'The story of a prairie town, told from its own records, newspapers, land grants and families.' : 'The story of a small town, told from its own records, newspapers and families.'}</p><p class="sp-imprint">Revision ${(revRow && revRow.revision) || 1} · Printed to order by Lulu<br>TownTales · towntales.ca</p></div>`, ''),
     'The title page, with the revision number of your copy.'));
 
   // 3. Contents
@@ -370,7 +374,7 @@ async function samplePage(res, town) {
   const n0 = notes.length; const c1 = fill(early.length ? early : usable, 1250, true); const n1 = notes.length;
   if (c1) out.push(fig(pg(`<p class="sp-kick">Chapter 1</p><h3 class="sp-ch">Beginnings</h3>${c1}${fnBox(n0, n1)}`, '1'), `Chapter 1 opens with ${esc(town.name)}'s own story, written in full sentences, with every fact numbered to its source.`));
   const p5pic = nextPic(); const c1b = fill(early.length ? early : usable, p5pic ? 520 : 1100, false); const n2 = notes.length;
-  if (c1b) out.push(fig(pg(`${p5pic ? picHtml(p5pic) : farmPlateSvg() + `<p class="sp-cap">A homestead near ${esc(town.name)}, as the first settlers built them. Illustration.</p>`}${c1b}${fnBox(n1, n2)}`, '2'), 'Photographs run through the chapters, each with a caption and credit. Inside pages print in black and white.'));
+  if (c1b) out.push(fig(pg(`${p5pic ? picHtml(p5pic) : farmPlateSvg(prairie) + `<p class="sp-cap">${prairie ? `A homestead near ${esc(town.name)}, as the first settlers built them.` : `An early farm near ${esc(town.name)}.`} Illustration.</p>`}${c1b}${fnBox(n1, n2)}`, '2'), 'Photographs run through the chapters, each with a caption and credit. Inside pages print in black and white.'));
 
   // 6. Full-page photograph
   const fullPic = nextPic();
