@@ -49,7 +49,7 @@ await t('sitemap index lists one remembrance file for 3 content pages', async ()
 await t('remembrance sitemap lists only pages with content, with lastmod', async () => {
   const r = await call(sitemap, '/api/sitemap?part=rem&n=1');
   const locs = [...r.body.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs.sort(), ['wap-0001', 'wap-0003', 'wap-0004'].map((id) => `https://www.towntales.ca/wapella-sk/remembrance/${id}`));
+  assert.deepEqual(locs.sort(), ['wap-0001', 'wap-0003', 'wap-0004', 'wap-0005'].map((id) => `https://www.towntales.ca/wapella-sk/remembrance/${id}`));
   assert.ok(r.body.includes('<lastmod>2026-11-21</lastmod>'));
   assert.ok(!r.body.includes('/remembrance</loc>'), 'town index pages belong in sitemap-core');
 });

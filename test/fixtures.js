@@ -137,6 +137,15 @@ tables.memorial_photos = [{ memorial_id: 'wap-0003', status: 'published', url: '
 for (const m of tables.memorials) m.has_content = false;
 Object.assign(tables.memorials[0], { has_content: true, content_updated_at: '2026-11-21T12:00:00Z' });
 Object.assign(tables.memorials[2], { has_content: true, content_updated_at: '2026-11-26T09:30:00Z' });
+// "Create this page" (Dec 6): wap-0005 has an approved biography and family block; wap-0006 only a pending one.
+Object.assign(tables.memorials[4], { has_content: true, content_updated_at: '2026-12-06T10:00:00Z' });
+tables.memorial_contributions = [
+  { memorial_id: 'wap-0005', kind: 'bio', status: 'published', contributor_name: 'Ruth Irvine', relationship: 'granddaughter', source: 'Family memory',
+    body: 'Came west from Ontario in 1906 and farmed north of town for forty years.\n\nSang bass in the choir. <script>alert(1)</script>' },
+  { memorial_id: 'wap-0005', kind: 'family', status: 'published', contributor_name: 'Ruth Irvine', relationship: 'granddaughter', source: null,
+    body: 'Son of John and Mary Irvine. Married Annie Kerr in 1910.' },
+  { memorial_id: 'wap-0006', kind: 'bio', status: 'pending', contributor_name: 'X', body: 'Still waiting for review, must not show on the page at all.' },
+];
 Object.assign(tables.memorials[3], { has_content: true, content_updated_at: '2026-11-16T00:00:00Z',
   note: 'Private, South Saskatchewan Regiment. Enlisted at Regina in June 1940 and served in England before landing in France in July 1944. Wounded near Falaise in August 1944, he came home to farm the family quarter north of Wapella and served on the town council for twelve years.' });
 tables.town_books = [{ slug: 'whitewood-sk', pages: 60, title: 'Whitewood test book', ready_at: '2026-11-26T00:00:00Z', revision: 2, revised_at: '2026-11-30T12:00:00Z' }];

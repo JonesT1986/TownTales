@@ -319,3 +319,15 @@ input[type=search]:focus{border-color:var(--ink)}
 .mun-pick{border:1px solid var(--rule);padding:10px 14px;margin:0 0 14px}
 .mun-pick legend{font-weight:700;padding:0 6px}
 .mun-pick .check{display:flex;gap:8px;align-items:center;min-height:44px}
+
+/* "Create this page" (Dec 6 2026): free biography, family connections, the free photo */
+.rm-create{max-width:760px}
+.rm-create summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.rm-create summary::-webkit-details-marker{display:none}
+.rm-create[open] summary{margin-bottom:8px}
+#cp-prev img{max-width:220px;max-height:220px;display:block;margin-top:8px;border:1px solid var(--rule)}
+.rm-bio,.rm-family{max-width:760px}
+.rm-bio p,.rm-family p{line-height:1.6}
+.rm-by{margin-top:-4px}
+.pg-q{grid-template-columns:1fr}
+.pg-q textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--rule)}
