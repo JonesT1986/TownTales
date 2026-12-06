@@ -64,6 +64,11 @@ const srcHtml = (source, url) => {
 };
 const cemName = (m, cems) => (cems.find((c) => c.id === m.cemetery_id) || {}).name || m.cemetery_name || '';
 
+// Dec 6 2026: a memorial page goes to Google only once it has approved content (photo, Honour Page, or a
+// real biography: see db/2026-12-06-memorial-has-content.sql). Name-and-dates pages stay live for families
+// and QR plaques but are noindex,follow and left out of the sitemap. Bad imported ids (150+ chars) never index.
+const indexable = (m, h, photo) => String(m.id).length <= 150 && (m.has_content === true || !!h || !!photo);
+
 async function loadTown(slug) {
   const rows = await q(`towns?slug=eq.${encodeURIComponent(slug)}&hidden=eq.false&select=slug,name,prov`);
   return rows[0] || null;
@@ -128,13 +133,16 @@ async function indexPage(req, res, town, url) {
   const fq = String(url.searchParams.get('q') || '').trim().slice(0, 80);
   const fc = String(url.searchParams.get('c') || '').trim().slice(0, 120);
   const filtered = !!(fq || fc);
-  const [cems, summary, hon, found] = await Promise.all([
+  const [cems, summary, hon, found, stories] = await Promise.all([
     q(`cemeteries?town=eq.${s}&select=*&order=name`),
     rpcGet('memorials_summary', { p_town: town.slug }),
     q(`honour_pages?town=eq.${s}&status=eq.published&select=memorial_id`, { all: true }).catch(() => []),
     filtered
       ? rpcGet('memorials_search', { p_town: town.slug, p_q: fq, p_cem: fc, p_limit: 200 })
       : rpcGet('memorials_sample', { p_town: town.slug, p_n: 20 }).then((rows) => ({ total: rows.length, rows })),
+    // Every page with photos or a life story, always listed (these are the pages in the sitemap; this is their
+    // permanent link from the indexed town page). Unfiltered view only.
+    filtered ? [] : q(`memorials?town=eq.${s}&status=eq.published&has_content=eq.true&select=id,name,maiden_name,birth_date_label,death_date_label,cemetery_id,cemetery_name,tier&order=name`, { all: true, timeout: 8000 }).catch(() => []),
   ]);
   const honoured = new Set(hon.map((h) => h.memorial_id));
   const prov = PROV[town.prov] || town.prov;
@@ -168,6 +176,9 @@ ${intro}
 <div class="rm-legend"><p>${pill('documented')} ${esc(TIER.documented.note)}</p><p>${pill('community')} ${esc(TIER.community.note)}</p></div>
 <div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}">Back to ${esc(town.name)}'s history</a></div>
 </section>
+${stories.length ? `<section class="wrap stack" id="stories"><h2>Life stories and photos</h2>
+<p class="small muted">${stories.length === 1 ? 'One person here has' : n(stories.length) + ' people here have'} a page with a life story or photos.</p>
+<ul class="rm-names">${stories.slice().sort((a, b) => surnameKey(a.name).localeCompare(surnameKey(b.name))).map(row).join('')}</ul></section>` : ''}
 ${cems.length ? `<section class="wrap stack"><h2>${cems.length === 1 ? 'The cemetery' : 'The cemeteries'}</h2><div class="rm-cems">${cems.map((c) => cemeteryCard(c, count[c.id] || 0)).join('')}</div></section>` : ''}
 ${mems.length ? `<section class="wrap stack" id="names"><h2>Names</h2>
 <form class="filters rm-filter" method="get" action="#names" role="search">
@@ -317,7 +328,7 @@ ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
   else if (freePhotoRow) person.image = freePhotoRow.url;
   const html = page({
     title: `${plainName(m)}${d ? ' (' + d + ')' : ''} — ${cn ? cn + ', ' : ''}${town.name}, ${prov} | TownTales`,
-    desc, canonical: pageUrl, main, noindex: String(m.id).length > 150, // bad imported ids: keep out of Google
+    desc, canonical: pageUrl, main, robots: indexable(m, h, freePhotoRow) ? 'index,follow' : 'noindex,follow',
     ld: [{
       '@context': 'https://schema.org', '@type': 'WebPage', url: pageUrl, name: `In memory of ${plainName(m)}`, about: person,
       breadcrumb: { '@type': 'BreadcrumbList', itemListElement: [

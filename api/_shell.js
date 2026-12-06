@@ -66,7 +66,8 @@ function shellParts() {
 }
 
 // Build a complete page. `main` is trusted HTML (callers escape their data).
-function page({ title, desc, canonical, main, ld = [], noindex = false, navKey = 'towns' }) {
+// `robots` (e.g. 'index,follow') writes that robots tag as given; otherwise `noindex` adds a plain noindex.
+function page({ title, desc, canonical, main, ld = [], noindex = false, robots = '', navKey = 'towns' }) {
   const p = shellParts();
   if (!p) return null;
   const header = p.header.replace(/(<a href="\/#towns")/, navKey === 'towns' ? '$1 aria-current="page"' : '$1');
@@ -74,7 +75,7 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, navKey =
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     canonical ? `<link rel="canonical" href="${esc(canonical)}">` : '',
-    noindex ? '<meta name="robots" content="noindex">' : '',
+    robots ? `<meta name="robots" content="${esc(robots)}">` : noindex ? '<meta name="robots" content="noindex">' : '',
     `<meta property="og:type" content="website">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
