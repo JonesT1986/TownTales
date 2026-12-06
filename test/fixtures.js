@@ -146,6 +146,21 @@ tables.memorial_contributions = [
     body: 'Son of John and Mary Irvine. Married Annie Kerr in 1910.' },
   { memorial_id: 'wap-0006', kind: 'bio', status: 'pending', contributor_name: 'X', body: 'Still waiting for review, must not show on the page at all.' },
 ];
+// Video links (Dec 6): wap-0007 has only a video (must stay noindex) plus a bad row that must not render;
+// wap-0005 adds a Vimeo video and a funeral-home link; wap-0008 is full (3 videos), so the form has no video field.
+const VT = 'https://zpqwrzsgpwwjrlbnfynn.supabase.co/storage/v1/object/public/honour/video/';
+const vid = (memorial_id, video_provider, video_id, body, extra = {}) => ({ memorial_id, kind: 'video', status: 'published', video_provider, video_id, body,
+  contributor_name: 'Ruth Irvine', relationship: 'granddaughter', source: null, video_title: null, video_thumb: null, ...extra });
+tables.memorial_contributions.push(
+  vid('wap-0007', 'youtube', 'dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', { video_title: 'Service for <Tom> & family', video_thumb: VT + 'wap-0007/a.jpg' }),
+  vid('wap-0007', 'youtube', '"><script>x', 'javascript:alert(1)'),
+  vid('wap-0005', 'vimeo', '76979871/8f2e1a9b3c', 'https://vimeo.com/76979871/8f2e1a9b3c', { video_title: 'Celebration of life', video_thumb: VT + 'wap-0005/b.jpg' }),
+  vid('wap-0005', 'link', null, 'https://www.smithfuneralhome.ca/obituaries/james-irvine'),
+  vid('wap-0006', 'youtube', 'aaaaaaaaaaa', 'https://youtu.be/aaaaaaaaaaa', { status: 'pending' }),
+  vid('wap-0008', 'youtube', 'bbbbbbbbbbb', 'https://youtu.be/bbbbbbbbbbb'),
+  vid('wap-0008', 'youtube', 'ccccccccccc', 'https://youtu.be/ccccccccccc'),
+  vid('wap-0008', 'vimeo', '123456789', 'https://vimeo.com/123456789'),
+);
 Object.assign(tables.memorials[3], { has_content: true, content_updated_at: '2026-11-16T00:00:00Z',
   note: 'Private, South Saskatchewan Regiment. Enlisted at Regina in June 1940 and served in England before landing in France in July 1944. Wounded near Falaise in August 1944, he came home to farm the family quarter north of Wapella and served on the town council for twelve years.' });
 tables.town_books = [{ slug: 'whitewood-sk', pages: 60, title: 'Whitewood test book', ready_at: '2026-11-26T00:00:00Z', revision: 2, revised_at: '2026-11-30T12:00:00Z' }];
