@@ -55,7 +55,7 @@ async function provPage(res, code) {
     : `<div class="pv-soon"><p><b>Being written.</b> A short history of how ${esc(name)} was settled is on its way. Like everything on TownTales, every fact in it will carry its source.</p></div>`;
   const topicsHtml = topics.length
     ? topics.map((t) => `<div class="rm-cem"><h3>${esc(t.title)}</h3><p>${esc(t.body)}</p>${srcLine(t.source, t.source_url)}</div>`).join('')
-    : `<div class="pv-soon"><p><b>Coming soon.</b> Some history belongs to the whole ${kind(code).toLowerCase()} rather than one town: the railways, homesteading, schools, wars and hard years that shaped every community here. Those stories will be gathered here.</p><p>Have a source to suggest? <a href="/#corrections">Send it to us</a>.</p></div>`;
+    : `<div class="pv-soon"><p><b>Coming soon.</b> Some history belongs to the whole ${kind(code).toLowerCase()} rather than one town: ${['SK', 'MB', 'AB'].includes(code) ? 'the railways, homesteading, schools, wars and hard years' : 'the railways, settlement, schools, wars and hard years'} that shaped every community here. Those stories will be gathered here.</p><p>Have a source to suggest? <a href="/#corrections">Send it to us</a>.</p></div>`;
   const year = MS.yearNow();
   const celebrating = MS.celebrating(towns, year);
   const msHtml = celebrating.length ? `<style>${MS.CSS}</style>` + MS.section(celebrating, year, { title: `${name} towns celebrating milestones in ${year}` }) : '';

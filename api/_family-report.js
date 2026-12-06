@@ -71,7 +71,7 @@ ${born.length ? `<p class="small">Includes ${born.length === 1 ? 'one woman' : b
 <section class="wrap stack"><h2>In the full report</h2>
 <ul class="fr-more">
 <li class="fr-ok"><b>Everyone above</b>, each with their own remembrance page and source</li>
-<li class="fr-soon"><b>The family homestead</b>: the original land grant, with the quarter section marked on the township map <span class="pill">coming</span></li>
+${['SK', 'MB', 'AB'].includes(town.prov) ? '<li class="fr-soon"><b>The family homestead</b>: the original land grant, with the quarter section marked on the township map <span class="pill">coming</span></li>' : ''}
 <li class="fr-soon"><b>The ${esc(fam)} name in ${esc(town.name)}'s history</b>: timeline events, teams and archive pieces that mention the family <span class="pill">as the archive grows</span></li>
 <li class="fr-ok"><b>A printable PDF</b> to share with the rest of the family</li>
 </ul>
