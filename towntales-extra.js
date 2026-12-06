@@ -661,8 +661,9 @@
       var v = function (k) { var el = f.elements[k]; return el ? String(el.value || "").trim() : ""; };
       var err = $("#cp-err", f), btn = f.querySelector('button[type="submit"]'), mem = f.getAttribute("data-mem"), file = fi && fi.files[0];
       err.textContent = "";
-      if (!v("bio") && !v("family") && !file) return (err.textContent = "Please add a short biography, family connections or a photo.");
+      if (!v("bio") && !v("family") && !file && !v("video")) return (err.textContent = "Please add a short biography, family connections, a photo or a video link.");
       if (v("bio") && v("bio").length < BIO_MIN) return (err.textContent = "Please write a little more in the biography (at least " + BIO_MIN + " characters).");
+      if (v("video") && !/^https?:\/\/[^\s\/?#@]+\.[a-z]{2,}([:\/?#]\S*)?$/i.test(v("video"))) return (err.textContent = "Please paste the full video link, starting with https://");
       if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) return (err.textContent = "Please choose a JPG, PNG or WebP photo.");
       if (!v("name")) return (err.textContent = "Please enter your name.");
       if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
@@ -676,7 +677,7 @@
           .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/honour/" + path; });
       }) : Promise.resolve("")).then(function (url) {
         return rpc("submit_memorial_page", { p_memorial_id: mem, p_bio: v("bio"), p_family: v("family"), p_photo_url: url, p_photo_caption: v("caption"), p_photo_kind: v("kind"),
-          p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source") });
+          p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source"), p_video_url: v("video") || null });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
         f.hidden = true;
@@ -687,27 +688,63 @@
     });
   }
 
-  /* ---------- admin: biographies and family connections waiting for review ---------- */
+  /* ---------- memorial videos: show our thumbnail; load the YouTube/Vimeo player only when pressed ---------- */
+  function wireVideos() {
+    $$(".rm-vplay img").forEach(function (img) { // a missing thumbnail: keep the dark box and play button only
+      var gone = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+      if (img.complete && !img.naturalWidth) gone(); else img.addEventListener("error", gone);
+    });
+    if (document.documentElement.getAttribute("data-tt-videos")) return;
+    document.documentElement.setAttribute("data-tt-videos", "1");
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest("[data-tt-video]");
+      if (!b) return;
+      var src = b.getAttribute("data-tt-video") || "";
+      if (!/^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(src)) return;
+      ev.preventDefault();
+      var f = document.createElement("iframe");
+      f.src = src; f.title = b.getAttribute("data-title") || "Video";
+      f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+      f.setAttribute("allowfullscreen", ""); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      f.className = "rm-vframe";
+      b.parentNode.replaceChild(f, b);
+    });
+  }
+
+  /* ---------- admin: biographies, family connections and video links waiting for review ---------- */
+  var PG_KIND = { bio: "Biography", family: "Family", video: "Video" };
+  function pgVideo(x) {
+    var p = x.preview || {}, link = '<a href="' + esc(x.body) + '" target="_blank" rel="noopener noreferrer">' + esc(x.body) + "</a>";
+    if (x.video_provider === "link") {
+      return '<p class="small"><b>Link to another site.</b> Open it and check it before approving: ' + link + "</p>" +
+        '<label class="small">Link text <input type="text" class="pg-title" maxlength="200" placeholder="Watch the tribute video"></label>';
+    }
+    var site = x.video_provider === "vimeo" ? "Vimeo" : "YouTube";
+    if (!p.ok) return '<div class="notice warn"><p>This ' + site + " video couldn't be checked" + (p.status ? " (" + esc(p.status) + ")" : "") + ". It may be private or removed, or its owner doesn't allow it to play on other sites. Approving will try again; otherwise decline it.</p></div><p class=\"small\">" + link + "</p>";
+    return '<div class="pg-vid">' + (p.thumb ? '<a href="' + esc(x.body) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(p.thumb) + '" alt="" referrerpolicy="no-referrer"></a>' : "") +
+      '<div class="stack" style="gap:4px"><p class="small">' + site + (p.author ? " · " + esc(p.author) : "") + " · " + link + "</p>" +
+      '<label class="small">Title shown on the page <input type="text" class="pg-title" maxlength="200" value="' + esc(p.title || "") + '"></label></div></div>';
+  }
   function loadMemPage(out) {
     out.innerHTML = '<p class="muted">Loading…</p>';
     ph("page-queue").then(function (r) {
       var rows = r.items || [];
-      if (!rows.length) { out.innerHTML = '<div class="empty">No biographies or family connections waiting.</div>'; return; }
-      out.innerHTML = "<h3>Biographies and family waiting (" + rows.length + ")</h3><p class=\"small muted\">Free additions to a person's page. Edit the text if needed, then approve. Approving replaces that page's earlier biography or family block, and makes the page indexable in Google.</p>" + rows.map(function (x) {
+      if (!rows.length) { out.innerHTML = '<div class="empty">No biographies, family connections or videos waiting.</div>'; return; }
+      out.innerHTML = "<h3>Biographies, family and videos waiting (" + rows.length + ")</h3><p class=\"small muted\">Free additions to a person's page. Edit the text if needed, then approve. Approving a biography or family block replaces the page's earlier one and makes the page indexable in Google. Videos (up to 3 a page) don't make a page indexable on their own; watch them before approving.</p>" + rows.map(function (x) {
         var m = x.memorial || {};
         return '<div class="mp-q pg-q" data-id="' + esc(x.id) + '"><div class="stack" style="gap:6px">' +
           '<p><a href="/' + esc(x.town) + '/remembrance/' + encodeURIComponent(x.memorial_id) + '" target="_blank" rel="noopener"><b>' + esc(m.name || x.memorial_id) + "</b></a> " + esc([m.birth_date_label, m.death_date_label].filter(Boolean).join(" – ")) +
-          ' · <span class="pill st">' + (x.kind === "bio" ? "Biography" : "Family") + "</span>" + (x.batch_code ? ' <span class="small muted">code ' + esc(x.batch_code) + "</span>" : "") + "</p>" +
-          '<textarea class="pg-body" rows="4" maxlength="1500" aria-label="Text">' + esc(x.body) + "</textarea>" +
+          ' · <span class="pill st">' + (PG_KIND[x.kind] || esc(x.kind)) + "</span>" + (x.batch_code ? ' <span class="small muted">code ' + esc(x.batch_code) + "</span>" : "") + "</p>" +
+          (x.kind === "video" ? pgVideo(x) : '<textarea class="pg-body" rows="4" maxlength="1500" aria-label="Text">' + esc(x.body) + "</textarea>") +
           '<p class="small">From <b>' + esc(x.contributor_name) + "</b>" + (x.relationship ? " (" + esc(x.relationship) + ")" : "") + ' · <a href="mailto:' + esc(x.contributor_email) + '">' + esc(x.contributor_email) + "</a> · " + esc(String(x.created_at).slice(0, 10)) + (x.source ? " · Source: " + esc(x.source) : "") + "</p>" +
           '<div class="btns"><button class="btn sm" data-tt="pg-ok" data-id="' + esc(x.id) + '">Approve</button><button class="btn sm alt" data-tt="pg-no" data-id="' + esc(x.id) + '">Decline</button></div></div></div>';
       }).join("");
     }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
   }
   function memPageDecide(b, out, ok) {
-    var box = b.closest(".mp-q"), ta = box && $(".pg-body", box);
+    var box = b.closest(".mp-q"), ta = box && $(".pg-body", box), ti = box && $(".pg-title", box);
     b.disabled = true;
-    ph("page-decide", { id: b.getAttribute("data-id"), ok: ok, body: ok && ta ? ta.value : null }).then(function () { loadMemPage(out); }, function (e) { b.disabled = false; window.alert(e.message); });
+    ph("page-decide", { id: b.getAttribute("data-id"), ok: ok, body: ok && ta ? ta.value : null, title: ok && ti ? ti.value : null }).then(function () { loadMemPage(out); }, function (e) { b.disabled = false; window.alert(e.message); });
   }
 
   /* ---------- admin: free Remembrance photos waiting for review ---------- */
@@ -750,7 +787,7 @@
     sec.innerHTML = '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
       '<div class="tt-qgroups">' +
       '<div class="tt-qg"><h3>Archive review</h3><p class="small muted">Newspaper clippings, photos, stories and documents. Clippings go here, never to Remembrance.</p><div class="btns"><button class="btn sm" data-tt="cl-load">Clippings waiting</button><button class="btn sm alt" data-tt="cl-all">All clippings (incl. approved)</button></div></div>' +
-      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button><button class="btn sm alt" data-tt="pg-load">Biographies and family</button></div></div>' +
+      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button><button class="btn sm alt" data-tt="pg-load">Biographies, family and videos</button></div></div>' +
       '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Book waitlist</button></div></div>' +
       '</div><div id="tt-adm-out" class="stack"></div>';
     host.parentNode.insertBefore(sec, host.nextSibling);
@@ -1369,6 +1406,7 @@
     $$("[data-tt-contact]").forEach(function (f) { try { wireContact(f); } catch (e) {} });
     $$("[data-tt-memphoto]").forEach(function (f) { try { wireMemPhoto(f); } catch (e) {} });
     $$("[data-tt-mempage]").forEach(function (f) { try { wireMemPage(f); } catch (e) {} });
+    if ($("[data-tt-video]")) { try { wireVideos(); } catch (e) {} }
     $$("[data-tt-bookform]").forEach(function (f) { try { wireBookForm(f); } catch (e) {} });
     try { watchUploadRm(); } catch (e) {}
     $$("[data-tt-rmhist]").forEach(function (f) { try { wireRmHist(f); } catch (e) {} });
