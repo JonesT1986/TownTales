@@ -216,7 +216,7 @@
       var err = $("#rh-err"), btn = f.querySelector('button[type="submit"]');
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       err.textContent = "";
-      if (v("website")) return;
+      if (v("hp_site")) return;
       var both = f.elements.where && f.elements.where.value === "both";
       var towns = both ? $$('input[name="town"]:checked', f).map(function (c) { return c.value; }) : [];
       if (both && !towns.length) return (err.textContent = "Please tick at least one town, or choose just the RM page.");
@@ -281,7 +281,7 @@
       var err = $("#mp-err"), btn = f.querySelector('button[type="submit"]');
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       err.textContent = "";
-      if (v("website")) return;
+      if (v("hp_site")) return;
       if (!v("title")) return (err.textContent = "Please tell us what the map is.");
       var link = v("link").replace(/\s+/g, "");
       if (link && !/^https?:\/\//i.test(link)) link = "https://" + link.replace(/^\/+/, "");
