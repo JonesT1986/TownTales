@@ -22,10 +22,12 @@ function form(town, fam) {
 <div class="fh-find"${town ? ' hidden' : ''}><input type="search" id="fh-town-q" autocomplete="off" autocapitalize="words" placeholder="Type your town's name"><ul class="fh-list" hidden></ul>
 <span class="hint">Type a few letters, then tap your town. Not there? <a href="/#addtown">Add your town</a> first.</span></div></div>
 <div class="field"><label for="fh-family">2. Family name</label><input type="text" id="fh-family" name="family" maxlength="60" value="${esc(fam || '')}" placeholder="e.g. Kowalski"></div>
-<div class="field"><label for="fh-files">3. Photos of the pages <span class="hint">(if it's in a book)</span></label>
-<input type="file" id="fh-files" name="files" accept="image/*" multiple>
-<span class="hint">No scanner needed. Take a clear photo of each page with your phone and choose them all at once, up to 12. Old family photos are welcome too.</span>
-<p class="fh-count" aria-live="polite"></p></div>
+<div class="field"><span class="lbl" style="font-weight:700">3. Photos of the pages <span class="hint">(if it's in a book)</span></span>
+<input type="file" id="fh-camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="fh-files" accept="image/*" multiple hidden>
+<div class="btns"><button type="button" class="btn" data-fh-camera hidden>📷 Take photos</button><button type="button" class="btn alt" data-fh-pick>Choose from my photos</button></div>
+<span class="hint">No scanner needed. Snap one page after another, or choose several from your photos at once, up to 12. Old family photos are welcome too.</span>
+<p class="fh-count" aria-live="polite"></p><ul class="fh-thumbs"></ul></div>
 <div class="field"><label for="fh-text">4. ${known ? 'What would you like to add or fix?' : 'Or type the story, or what\'s new since the book'}</label>
 <textarea id="fh-text" name="text" rows="6" maxlength="8000" placeholder="e.g. Who moved where, marriages, grandchildren, who farms the home place now, a date the book got wrong"></textarea></div>
 <div class="field"><label for="fh-source">Name of the book <span class="hint">(if it came from one)</span></label><input type="text" id="fh-source" name="source" maxlength="200" placeholder="e.g. our town's 1982 history book"></div>
@@ -50,7 +52,7 @@ const how = `<ol class="phone-tips">
 </ol>`;
 
 const tail = `<script src="/towntales-family-history.js?v=${ASSET_V}" defer></script>`;
-const STYLE = `<style>.fh-list{list-style:none;margin:6px 0 0;padding:0;border:2px solid var(--ink);background:#FFFEFA}.fh-list button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:12px 14px;cursor:pointer}.fh-entry{background:var(--card);border:2px solid var(--ink);padding:18px;max-width:780px;display:flex;flex-direction:column;gap:10px}.fh-entry img{max-width:100%;height:auto;border:1px solid var(--rule)}.fh-entry p.fh-body{white-space:pre-wrap}</style>`;
+const STYLE = `<style>.fh-cam{position:fixed;inset:0;z-index:2000;background:#111;color:#fff;display:flex;flex-direction:column;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.fh-cam p{margin:0;text-align:center;font-size:1.05rem}.fh-cam video{flex:1;min-height:0;width:100%;object-fit:contain}.fh-cam div{display:flex;gap:12px}.fh-cam button{flex:1;min-height:60px;font:700 1.15rem var(--body);border-radius:4px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}.fh-cam .fh-snap{flex:2;background:var(--red);border-color:var(--red)}.fh-thumbs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}.fh-thumbs li{display:flex;flex-direction:column;gap:6px;align-items:center}.fh-thumbs img{width:96px;height:128px;object-fit:cover;border:2px solid var(--ink)}.fh-list{list-style:none;margin:6px 0 0;padding:0;border:2px solid var(--ink);background:#FFFEFA}.fh-list button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:12px 14px;cursor:pointer}.fh-entry{background:var(--card);border:2px solid var(--ink);padding:18px;max-width:780px;display:flex;flex-direction:column;gap:10px}.fh-entry img{max-width:100%;height:auto;border:1px solid var(--rule)}.fh-entry p.fh-body{white-space:pre-wrap}</style>`;
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
