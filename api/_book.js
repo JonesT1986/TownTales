@@ -176,7 +176,7 @@ ${closest.replace('class="wrap stack"', 'class="stack"')}
 <p><a class="btn" href="/">Find my town</a></p>
 ${next ? `<h3>Towns people are asking for</h3><ul class="bk-next">${next}</ul>` : ''}
 ${SHELF_CSS}</section>`;
-  send(res, 200, page({ title: 'Town history books | TownTales', desc: 'Printed and digital history books for small prairie towns, built from each town\'s TownTales page. Free shipping in Canada.', canonical: `${SITE}/books`, main }), 'public, s-maxage=600, stale-while-revalidate=86400');
+  send(res, 200, page({ title: 'Town history books | TownTales', desc: 'Printed and digital history books for small Canadian towns, built from each town\'s TownTales page. Free shipping in Canada.', canonical: `${SITE}/books`, main }), 'public, s-maxage=600, stale-while-revalidate=86400');
 }
 
 // /<town>/book/sample — sample pages built from the town's live TownTales data, for any town (no finished book needed).
