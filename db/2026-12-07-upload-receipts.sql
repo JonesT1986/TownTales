@@ -1,0 +1,3 @@
+-- Upload receipts (Dec 7 2026). Applied via migration "upload_receipts" (+ "upload_receipt_url"): table upload_receipts, trigger on items,
+-- upload_receipt_pending/mark/tick functions, pg_cron 'upload-receipt-tick' every 3 minutes -> edge function upload-receipt.
+-- See Supabase migrations for the exact SQL.
