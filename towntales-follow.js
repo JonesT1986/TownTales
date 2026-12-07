@@ -63,7 +63,7 @@
     var st = document.createElement("style"); st.id = "tt-follow-css";
     st.textContent =
       ".tt-fw{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}" +
-      ".tt-fw .btn{min-height:44px}" +
+      ".tt-fw .btn{min-height:56px;font-size:1.25rem;padding:14px 30px}.tt-fw-why{flex:1 1 100%;margin:0;font-size:1rem;color:var(--ink-2,#5b6770)}" +
       ".tt-fw .btn.on{background:var(--card,#fff);color:var(--ink,#2E251D);border:2px solid var(--ink,#2E251D)}" +
       ".tt-fw-note{font-size:.95rem;color:var(--ink-2,#5b6770);margin:0}" +
       ".tt-bell{position:relative;background:none;border:2px solid transparent;font:inherit;color:inherit;cursor:pointer;padding:8px 10px;min-height:44px;border-radius:4px}" +
@@ -91,15 +91,19 @@
     addStyle();
     var box = document.createElement("div");
     box.className = "tt-fw"; box.setAttribute("data-key", t.kind + ":" + t.ref);
-    box.innerHTML = '<button type="button" class="btn" aria-pressed="false"><span>Follow</span></button><p class="tt-fw-note" role="status"></p>';
+    box.innerHTML = '<button type="button" class="btn" aria-pressed="false"><span>Follow</span></button><p class="tt-fw-why"></p><p class="tt-fw-note" role="status"></p>';
     t.anchor.insertAdjacentElement("afterend", box);
-    var btn = $("button", box), note = $(".tt-fw-note", box), following = false;
+    var btn = $("button", box), note = $(".tt-fw-note", box), why = $(".tt-fw-why", box), following = false;
+    why.textContent = t.kind === "town" ? "Get a notice when new history is added to " + t.name + ", and an email when its book reaches a new goal. Free account."
+      : t.kind === "rm" ? "Get a notice when new history is added to " + t.name + ". Free account." : "Get a notice when something new is added to this page. Free account.";
     function paint() {
       btn.className = "btn" + (following ? " on" : "");
       btn.setAttribute("aria-pressed", following ? "true" : "false");
-      $("span", btn).textContent = following ? "Following ✓" : "Follow";
+      $("span", btn).textContent = following ? "Following \u2713" : "\uD83D\uDD14 Follow " + (t.kind === "memorial" ? "this page" : t.name);
+      why.hidden = following;
     }
     // Only ask the database about this visitor's follow if they look signed in; everyone else just sees "Follow".
+    paint();
     var welcome = ""; try { welcome = sessionStorage.getItem("tt-follow-welcome") || ""; sessionStorage.removeItem("tt-follow-welcome"); } catch (e) {}
     if (welcome && welcome === t.name) { following = true; paint(); note.textContent = "You\u2019re now following " + t.name + ". We\u2019ll let you know when something new is added."; }
     if (hasSession()) {
