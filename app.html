@@ -51,6 +51,10 @@ nav.main a[aria-current="page"]{color:var(--red);text-decoration:underline;text-
 nav.main a.donate{color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
 nav.main a.donate:hover{background:var(--red);color:#FFF8EC}
 nav.main a.cta{background:var(--red);color:#FFF8EC}
+nav.main a.contact{box-shadow:inset 0 0 0 2px var(--ink)}
+footer .foot-contact{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center;border-top:1px solid rgba(237,227,210,.25);padding-top:22px}
+footer .foot-contact a{background:#FFF8EC;color:var(--ink);border-color:#FFF8EC}
+footer .foot-contact a:hover{background:var(--wheat);color:var(--ink)}
 nav.main a.cta:hover{background:var(--red-2);color:#FFF8EC}
 .demo-bar{background:var(--sunk);border-bottom:1px solid var(--rule);font-size:.88rem;color:var(--ink-2)}
 .demo-bar .wrap{padding-block:7px;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
@@ -305,6 +309,7 @@ footer .hand{color:var(--wheat)}
 <a href="#upload">Share history</a>
 <a href="/books">Books</a>
 <a href="#how">How it works</a>
+<a href="/contact" class="contact">Contact us</a>
 <a href="#donate" class="donate">Donate</a>
 <a href="#addtown" class="cta">Add your town</a>
 </nav>
@@ -317,6 +322,7 @@ footer .hand{color:var(--wheat)}
 <div><h3>TownTales</h3><p class="hand">Every town has a story. Let's keep it.</p><p class="small">Preserving small-town history, one town at a time.</p></div>
 <div><h3>Take part</h3><ul><li><a href="#addtown">Add your town</a></li><li><a href="#upload">Share photos, stories and clippings</a></li><li><a href="#towns">Find your town</a></li><li><a href="/rm">Rural municipalities</a></li><li><a href="/books">Buy a town history book</a></li><li><a href="/community-books">Community books</a></li><li><a href="/sell-your-book">Sell your history book</a></li><li><a href="#donate">Donate</a></li><li><a href="/donors">Our donors</a></li></ul></div>
 <div><h3>About</h3><ul><li><a href="#how">How it works</a></li><li><a href="#status-">Check your submission</a></li><li><a href="#corrections">Corrections and removals</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+<div class="foot-contact"><span>Questions, or something to share?</span><a class="btn" href="/contact">Contact us</a></div>
 </div>
 </footer>
 <script>
