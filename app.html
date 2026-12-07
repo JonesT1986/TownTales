@@ -87,6 +87,7 @@ textarea{min-height:140px;resize:vertical}
 .notice.warn{background:#F7ECD3;border:2px solid var(--warn)}
 .notice.info{background:var(--sunk);border:1px dashed var(--ink-2)}
 .err{color:var(--bad);font-size:.95rem;font-weight:700}
+.err:not(:empty){background:#FBE9E4;border:2px solid var(--bad);padding:12px 14px;font-size:1.05rem;border-radius:3px}
 .empty{border:2px dashed var(--rule);border-radius:2px;padding:22px;color:var(--ink-2);text-align:center;background:rgba(255,253,248,.6)}
 .kinds{display:flex;flex-wrap:wrap;gap:10px}
 .kind{flex:1 1 150px;border:2px solid var(--rule);border-radius:3px;padding:12px 14px;background:#FFFEFA;cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:700}
@@ -769,7 +770,7 @@ function onPhoto(ev){const f=ev.target.files[0];photoBlob=null;photoData="";cons
 const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const max=LIVE?1600:900,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",0.8);c.toBlob(b=>{photoBlob=b;},"image/jpeg",0.82);
 prev.innerHTML=`<img src="${photoData}" alt="Preview" style="max-width:260px;border:2px solid var(--ink);margin-top:6px">`;};img.src=fr.result;};fr.readAsDataURL(f);}
 const val=(f,n)=>(f.elements[n]&&f.elements[n].value||"").trim();
-function fail(id,msg){document.getElementById(id).textContent=msg;return false;}
+function fail(id,msg){const el=document.getElementById(id);el.textContent=msg;try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(_){}return false;}
 function done(id,html,form){const el=document.getElementById(id);el.innerHTML=html;if(form)form.hidden=true;el.scrollIntoView({block:"nearest"});}
 const F={};
 F.statuslook=f=>{const c=val(f,"code").replace(/[^A-Za-z0-9]/g,"").toUpperCase();location.hash="#status-"+c;};
@@ -800,7 +801,7 @@ for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;
 if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
 const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";
-try{while(items.length){const x=items[0];await DB.addItem(x.it,x.blob);x.en.dataset.sent="1";items.shift();}}catch(err){btn.disabled=false;btn.textContent="Send everything to TownTales";return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest.");}
+try{while(items.length){const x=items[0];await DB.addItem(x.it,x.blob);x.en.dataset.sent="1";items.shift();}}catch(err){console.error(err);btn.disabled=false;btn.textContent="Send everything to TownTales";const why=String(err&&err.message||"").replace(/\s+/g," ").slice(0,110);return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest."+(why?" ("+why+")":""));}
 const count=ens.length;f._photos={};const t=town(townSlug)||{name:"",slug:townSlug};const who=val(f,"name");
 done("u-done",`<div class="notice ok"><h3>Got it. Thank you${who?", "+esc(who):""}.</h3><p>${count>1?"We received "+count+" items. ":""}We take a quick look at new uploads, then they go into ${esc(t.name)}'s archive. Anything you chose for the timeline is added when the timeline rebuilds.</p>${LIVE?`<p>Your code is <strong>${code}</strong>. Use it any time to <a href="#status-${code}">see where your items stand</a>.</p>`:""}<div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
 F.correction=f=>{const e="cr-err";if(val(f,"text").length<10)return fail(e,"Tell us what's wrong.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email so we can reply.");
