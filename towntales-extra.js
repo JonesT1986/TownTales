@@ -179,6 +179,16 @@ var TT_SHOWN = Date.now();
       .catch(function () { ask(); });
   }
 
+  /* ---------- 10b: family histories on the town page ---------- */
+  function familyBlock(t) {
+    var view = $("#view"); if (!view || $("#tt-famhist", view)) return;
+    var anchor = $("#history", view); if (!anchor) return;
+    var tn = townName(), sec = document.createElement("section"); sec.className = "wrap"; sec.id = "tt-famhist";
+    sec.innerHTML = '<div class="grow" style="max-width:none"><p class="eyebrow">Family histories</p><h2>Is your family part of ' + esc(tn) + "'s story?</h2><p>Send your family's pages from an old history book, then let relatives add what's new or fix what's wrong.</p>" +
+      '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/family-history">Family histories of ' + esc(tn) + "</a></div></div>";
+    anchor.parentNode.insertBefore(sec, anchor);
+  }
+
   /* ---------- 11: RM page forms (Nov 28 2026) ---------- */
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -1398,7 +1408,7 @@ var TT_SHOWN = Date.now();
       var h = (location.hash || "").slice(1);
       if (h === "admin" || h.indexOf("admin/") === 0) return adminBlock();
       var t = currentTown(); if (!t) { homeBooksBlock(); return recentBlock(); }
-      if (t.archive) clipBlock(t); else { rmLink(t); rmBlock(t); teamsBlock(t); bookBlock(t); }
+      if (t.archive) clipBlock(t); else { rmLink(t); rmBlock(t); teamsBlock(t); bookBlock(t); familyBlock(t); }
     } catch (e) { if (window.console) console.error("towntales-extra", e); }
   }
   function boot() {

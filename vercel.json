@@ -50,6 +50,18 @@
       "destination": "/api/extra?kind=milestones"
     },
     {
+      "source": "/family-history",
+      "destination": "/api/extra?kind=history"
+    },
+    {
+      "source": "/:slug([^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu))/family-history",
+      "destination": "/api/extra?kind=history&slug=:slug"
+    },
+    {
+      "source": "/:slug([^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu))/family-history/:name",
+      "destination": "/api/extra?kind=history&slug=:slug&name=:name"
+    },
+    {
       "source": "/community-books",
       "destination": "/api/extra?kind=community"
     },
