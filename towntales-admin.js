@@ -120,7 +120,7 @@
     var townLabel = qf.town ? townName(qf.town) : "";
     var bar = '<div class="tta-bar"><label class="tta-check"><input type="checkbox" data-tta="all"' + (shown.length && selShown === shown.length ? " checked" : "") + "> Select all " + shown.length + " shown</label>" +
       '<div class="btns"><button class="btn sm" data-tta="pub-sel"' + (selShown ? "" : " disabled") + ">Approve selected (" + selShown + ")</button>" +
-      '<button class="btn sm alt" data-tta="dec-sel"' + (selShown ? "" : " disabled") + ">Decline selected</button>" +
+      '<button class="btn sm alt" data-tta="dec-sel"' + (selShown ? "" : " disabled") + ">Trash selected</button>" +
       (qf.town ? '<button class="btn sm" data-tta="pub-town">Approve all ' + shown.length + " for " + esc(townLabel) + "</button>" : "") + "</div>" +
       (qf.town ? "" : '<p class="small muted">Pick a town to get an "Approve all for this town" button.</p>') +
       '<p class="tt-msg" id="tta-msg" role="status"></p></div>';
@@ -132,7 +132,7 @@
         qimg(i) + "<p>" + esc(i.body) + "</p>" +
         '<dl class="kv"><dt>When</dt><dd>' + esc(i.date_label || "—") + "</dd><dt>Source</dt><dd>" + esc(i.source || "—") +
         (i.source_url ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener">open page</a>' : "") + "</dd><dt>From</dt><dd>" + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "</dd></dl>" +
-        '<div class="btns"><button class="btn sm" data-act="approve" data-id="' + esc(i.id) + '">Publish</button><button class="btn sm alt" data-act="decline" data-id="' + esc(i.id) + '">Decline</button></div></div>';
+        '<div class="btns"><button class="btn sm" data-act="approve" data-id="' + esc(i.id) + '">Publish</button><button class="btn sm alt" data-act="decline" data-id="' + esc(i.id) + '">Trash</button></div></div>';
     }).join("");
 
     applyFocus("item-");
@@ -142,7 +142,7 @@
 
   function bulk(ids, status, label) {
     if (!ids.length) return;
-    if (status === "declined" && !confirm("Decline " + plural(ids.length, "item") + "? They won't be published.")) return;
+    if (status === "declined" && !confirm("Are you sure you want to trash " + plural(ids.length, "item") + "? They won't be published.")) return;
     var bs = document.querySelectorAll("[data-tta^=pub],[data-tta^=dec]"); bs.forEach(function (b) { b.disabled = true; });
     msg((status === "published" ? "Publishing " : "Declining ") + plural(ids.length, "item") + "…", true);
     var job = LIVE ? live.api("moderate-bulk", { ids: ids, status: status })
