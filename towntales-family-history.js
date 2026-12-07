@@ -55,45 +55,19 @@
     if (!busy) Array.prototype.forEach.call(input.files, function (file) { picked.push({ file: file, preview: URL.createObjectURL(file), url: "" }); });
     input.value = ""; drawPhotos();
   }
-  /* In-page camera: stays open so page after page can be snapped. If the browser won't allow it
-     (some in-app browsers, or permission refused), fall back to the phone's own camera, one shot per tap. */
-  var live = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), opening = false;
+  /* The shared camera (towntales-camera.js) stays open so page after page can be snapped. If the browser won't
+     allow it (some in-app browsers, or permission refused), fall back to the phone's own camera, one shot per tap. */
   function openCamera() {
-    if (busy || opening) return;
+    if (busy) return;
     if (picked.length >= MAX) { count.textContent = "That's " + MAX + " photos, the most for one send. Send these, then add more."; return; }
-    if (!live) return cam.click();
-    opening = true;
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
-      .then(showCamera, function () {
-        live = false;
-        count.textContent = "We couldn't open the camera here. Tap Take photos again to use your phone's camera.";
-      }).then(function () { opening = false; });
-  }
-  function showCamera(stream) {
-    var box = document.createElement("div"); box.className = "fh-cam";
-    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Camera");
-    box.innerHTML = '<p aria-live="polite"></p><video playsinline autoplay muted></video><div><button type="button" class="fh-snap">Take picture</button><button type="button" class="fh-ok">Done</button></div>';
-    var video = box.querySelector("video"), note = box.querySelector("p"), snap = box.querySelector(".fh-snap"), saving = false, taken = 0;
-    function say() { note.textContent = (picked.length ? picked.length + (picked.length === 1 ? " photo taken. " : " photos taken. ") : "") + (picked.length >= MAX ? "That's the most for one send. Tap Done." : "Fit the whole page in, then tap Take picture."); }
-    function close() { stream.getTracks().forEach(function (t) { t.stop(); }); box.remove(); document.body.style.overflow = ""; window.removeEventListener("pagehide", close); drawPhotos(); camBtn.focus(); }
-    snap.onclick = function () {
-      if (saving || picked.length >= MAX || !video.videoWidth) return;
-      saving = true;
-      var cv = document.createElement("canvas"); cv.width = video.videoWidth; cv.height = video.videoHeight;
-      cv.getContext("2d").drawImage(video, 0, 0);
-      cv.toBlob(function (b) {
-        saving = false; if (!b) return;
-        picked.push({ file: b, preview: URL.createObjectURL(b), url: "" }); taken++;
-        video.style.opacity = ".2"; setTimeout(function () { video.style.opacity = ""; }, 180);
-        say();
-      }, "image/jpeg", 0.92);
-    };
-    box.querySelector(".fh-ok").onclick = close;
-    box.addEventListener("keydown", function (ev) { if (ev.key === "Escape") close(); });
-    window.addEventListener("pagehide", close);
-    document.body.appendChild(box); document.body.style.overflow = "hidden";
-    video.srcObject = stream; var pl = video.play(); if (pl && pl.catch) pl.catch(function () {});
-    say(); snap.focus();
+    if (!window.ttCamera) return cam.click();
+    window.ttCamera.open({
+      max: MAX, taken: picked.length,
+      shot: function (b) { picked.push({ file: b, preview: URL.createObjectURL(b), url: "" }); },
+      closed: function () { drawPhotos(); camBtn.focus(); },
+      fallback: function () { cam.click(); },
+      refused: function () { count.textContent = "We couldn't open the camera here. Tap Take photos again to use your phone's camera."; }
+    });
   }
   camBtn.addEventListener("click", openCamera);
   $("[data-fh-pick]").addEventListener("click", function () { fi.click(); });
