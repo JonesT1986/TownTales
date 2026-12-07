@@ -27,6 +27,7 @@ function form(town, fam) {
 <input type="file" id="fh-files" accept="image/*" multiple hidden>
 <div class="btns"><button type="button" class="btn" data-fh-camera hidden>📷 Take photos</button><button type="button" class="btn alt" data-fh-pick>Choose from my photos</button></div>
 <span class="hint">No scanner needed. Snap one page after another, or choose several from your photos at once, up to 12. Old family photos are welcome too.</span>
+<p style="margin:8px 0;font-weight:700">Make sure people can read it: use bright light (by a window works well), lay the page flat, hold the phone straight above it and fill the screen. No shadows or glare. Tap a picture to check it before you send.</p>
 <p class="fh-count" aria-live="polite"></p><ul class="fh-thumbs"></ul></div>
 <div class="field"><label for="fh-text">4. ${known ? 'What would you like to add or fix?' : 'Or type the story, or what\'s new since the book'}</label>
 <textarea id="fh-text" name="text" rows="6" maxlength="8000" placeholder="e.g. Who moved where, marriages, grandchildren, who farms the home place now, a date the book got wrong"></textarea></div>

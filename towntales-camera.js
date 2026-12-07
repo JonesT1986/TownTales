@@ -11,9 +11,11 @@
     ".ttcam{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#000;color:#fff}" +
     ".ttcam p{margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;text-align:center;font-weight:700}" +
     ".ttcam video{flex:1;min-height:0;width:100%;object-fit:contain}" +
-    ".ttcam div{display:flex;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}" +
+    ".ttcam>div:last-child{display:flex;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}" +
     ".ttcam button{flex:1;font:inherit;font-weight:700;font-size:1.15rem;padding:18px 10px;border-radius:6px;border:3px solid #fff;background:#fff;color:#111;cursor:pointer}" +
-    ".ttcam button.ttcam-done{background:transparent;color:#fff;flex:0 0 34%}";
+    ".ttcam button.ttcam-done{background:transparent;color:#fff;flex:0 0 34%}" +
+    ".ttcam img{flex:1;min-height:0;width:100%;object-fit:contain}.ttcam-big{flex:1;min-height:0;overflow:auto}.ttcam .ttcam-big img{display:block;width:250%;max-width:none;height:auto}" +
+    ".ttcam-tip{flex-basis:100%;margin:0;font-weight:700}";
   document.head.appendChild(style);
 
   /* o: { max, taken, single, shot(blob), closed(), fallback(), refused() } */
@@ -32,7 +34,7 @@
     var video = box.querySelector("video"), note = box.querySelector("p"), snap = box.querySelector(".ttcam-snap"), done = box.querySelector(".ttcam-done");
     var n = o.taken || 0, saving = false, closed = false, overflow = document.body.style.overflow;
     done.textContent = o.single ? "Cancel" : "Done";
-    function say() { note.textContent = (n ? n + (n === 1 ? " photo taken. " : " photos taken. ") : "") + (n >= o.max ? "That's the most for one send. Tap Done." : "Fit the whole thing in, then tap Take picture."); }
+    function say() { note.textContent = (n ? n + (n === 1 ? " photo taken. " : " photos taken. ") : "") + (n >= o.max ? "That's the most for one send. Tap Done." : "Bright light, hold still, fill the screen. Then tap Take picture."); }
     function close() {
       if (closed) return; closed = true;
       stream.getTracks().forEach(function (t) { t.stop(); }); box.remove(); document.body.style.overflow = overflow;
@@ -61,6 +63,21 @@
   }
   window.ttCamera = { open: open };
 
+  /* Tap any preview to see it big and check the words can be read before sending. */
+  document.addEventListener("click", function (ev) {
+    var img = ev.target; if (!img.matches || !img.matches(".fh-thumbs img, [data-prev] img, #cl-prev img, .hn-prev img, #cp-prev img, #mp-prev img")) return;
+    ev.preventDefault();
+    var box = document.createElement("div"); box.className = "ttcam";
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Check your photo");
+    box.innerHTML = '<p>Can you read it? Slide to look around. If it\'s blurry or dark, remove it and take it again.</p><div class="ttcam-big"></div><div><button type="button">Close</button></div>';
+    var big = document.createElement("img"); big.src = img.src; big.alt = ""; box.querySelector(".ttcam-big").appendChild(big);
+    var overflow = document.body.style.overflow;
+    function close() { box.remove(); document.body.style.overflow = overflow; window.removeEventListener("hashchange", close); }
+    box.querySelector("button").onclick = close; window.addEventListener("hashchange", close);
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    document.body.appendChild(box); document.body.style.overflow = "hidden"; box.querySelector("button").focus();
+  });
+
   /* ---------- add the button to every photo file box ---------- */
   var touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
   try { new DataTransfer(); } catch (e) { return; } // very old browsers keep the plain file box
@@ -84,7 +101,9 @@
     btn.textContent = many ? "📷 Take photos" : "📷 Take a photo";
     clear.textContent = "Start over"; clear.hidden = true;
     msg.className = "hint"; msg.setAttribute("role", "status");
-    row.appendChild(btn); row.appendChild(clear); row.appendChild(msg);
+    var tip = document.createElement("p"); tip.className = "ttcam-tip hint";
+    tip.textContent = "Make it easy to read: bright light, lay pages flat, hold the phone straight above, no shadows or glare.";
+    row.appendChild(tip); row.appendChild(btn); row.appendChild(clear); row.appendChild(msg);
     input.insertAdjacentElement("afterend", row);
 
     function add(blobs) {
