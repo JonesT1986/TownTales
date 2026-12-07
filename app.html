@@ -52,6 +52,11 @@ nav.main a.donate{color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
 nav.main a.donate:hover{background:var(--red);color:#FFF8EC}
 nav.main a.cta{background:var(--red);color:#FFF8EC}
 nav.main a.contact{box-shadow:inset 0 0 0 2px var(--ink)}
+.tt-bulletin{background:var(--denim);color:#FFF8EC;border-top:2px solid var(--ink)}
+.mast .tt-bulletin .wrap{flex-wrap:nowrap;gap:12px;padding-block:8px}
+.tt-bulletin p{margin:0;flex:1;line-height:1.45}
+.tt-bulletin a{color:#FFF8EC;font-weight:700;text-decoration:underline;white-space:nowrap}
+.tt-bulletin button{flex:none;min-width:44px;min-height:44px;border:2px solid #FFF8EC;background:transparent;color:#FFF8EC;font-weight:700;border-radius:3px;cursor:pointer}
 footer .foot-contact{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center;border-top:1px solid rgba(237,227,210,.25);padding-top:22px}
 footer .foot-contact a{background:#FFF8EC;color:var(--ink);border-color:#FFF8EC}
 footer .foot-contact a:hover{background:var(--wheat);color:var(--ink)}
@@ -314,13 +319,15 @@ footer .hand{color:var(--wheat)}
 <a href="#addtown" class="cta">Add your town</a>
 </nav>
 </div>
+<div class="tt-bulletin" id="tt-bulletin" role="note"><div class="wrap"><p><b>New:</b> Is your family in an old history book? Send the pages and relatives can add updates. <a href="/family-history">Start here</a></p><button type="button" aria-label="Close this message" onclick="try{localStorage.setItem('tt-bulletin-family','1')}catch(e){};this.closest('.tt-bulletin').remove()">&#10005;</button></div></div>
+<script>try{if(localStorage.getItem('tt-bulletin-family')||/family-history/.test(location.pathname))document.getElementById('tt-bulletin').remove()}catch(e){}</script>
 </header>
 <div class="demo-bar" id="demo-bar" hidden><div class="wrap"><span><b>Preview.</b> Uploads save in this browser only until the database is switched on.</span><span><a href="#admin">Admin</a></span></div></div>
 <main id="view"></main>
 <footer>
 <div class="wrap">
 <div><h3>TownTales</h3><p class="hand">Every town has a story. Let's keep it.</p><p class="small">Preserving small-town history, one town at a time.</p></div>
-<div><h3>Take part</h3><ul><li><a href="#addtown">Add your town</a></li><li><a href="#upload">Share photos, stories and clippings</a></li><li><a href="#towns">Find your town</a></li><li><a href="/rm">Rural municipalities</a></li><li><a href="/books">Buy a town history book</a></li><li><a href="/community-books">Community books</a></li><li><a href="/sell-your-book">Sell your history book</a></li><li><a href="#donate">Donate</a></li><li><a href="/donors">Our donors</a></li></ul></div>
+<div><h3>Take part</h3><ul><li><a href="#addtown">Add your town</a></li><li><a href="#upload">Share photos, stories and clippings</a></li><li><a href="#towns">Find your town</a></li><li><a href="/family-history">Family histories</a></li><li><a href="/rm">Rural municipalities</a></li><li><a href="/books">Buy a town history book</a></li><li><a href="/community-books">Community books</a></li><li><a href="/sell-your-book">Sell your history book</a></li><li><a href="#donate">Donate</a></li><li><a href="/donors">Our donors</a></li></ul></div>
 <div><h3>About</h3><ul><li><a href="#how">How it works</a></li><li><a href="#status-">Check your submission</a></li><li><a href="#corrections">Corrections and removals</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
 <div class="foot-contact"><span>Questions, or something to share?</span><a class="btn" href="/contact">Contact us</a></div>
 </div>
@@ -620,7 +627,7 @@ return `<section class="wrap stack up-easy"><p class="eyebrow">Share something f
 P.upload=()=>{if(prefill.town&&town(prefill.town))upTown=prefill.town;if(!upTown){const ps=location.pathname.split("/")[1]||"";if(ps&&town(ps))upTown=ps;}const sel=upTown&&town(upTown)?upTown:"";const has=liveTowns().length;return `
 <section class="wrap stack up-easy"><p class="eyebrow">Share history</p><h1>Add something to your town's history</h1>
 <p class="lede">An old photo, a newspaper clipping, a story only you remember, or a link to a website. Fill in what you can. Nothing needs to be perfect.</p>
-<div class="up-help"><span class="t">How it works</span>Fill in the boxes below, top to bottom, then press the big <b>Send it to TownTales</b> button at the bottom. We look at everything before it goes on the website, so you can't break anything. Stuck? <a href="/contact">Send us a note</a> and we'll help.</div>
+<div class="up-help"><span class="t">How it works</span>Fill in the boxes below, top to bottom, then press the big <b>Send it to TownTales</b> button at the bottom. We look at everything before it goes on the website, so you can't break anything. Sharing your family's story from an old book? <a href="/family-history">Go to Family histories</a>. Stuck? <a href="/contact">Send us a note</a> and we'll help.</div>
 ${has?`<form class="formbox" data-form="upload" novalidate>
 <div class="field tpick" id="u-tpick"><span class="up-step">Step 1</span><label for="u-town-q">Which town is it about?</label>
 <input type="hidden" id="u-town" name="town" value="${esc(sel)}">
