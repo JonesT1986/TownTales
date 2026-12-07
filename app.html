@@ -87,6 +87,8 @@ textarea{min-height:140px;resize:vertical}
 .notice.warn{background:#F7ECD3;border:2px solid var(--warn)}
 .notice.info{background:var(--sunk);border:1px dashed var(--ink-2)}
 .err{color:var(--bad);font-size:.95rem;font-weight:700}
+.err:not(:empty){background:#FBE9E4;border:2px solid var(--bad);padding:12px 14px;font-size:1.05rem;border-radius:3px}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid var(--rule);border-top-color:var(--bad);border-radius:50%;animation:ttspin .8s linear infinite;vertical-align:-2px}@keyframes ttspin{to{transform:rotate(360deg)}}
 .empty{border:2px dashed var(--rule);border-radius:2px;padding:22px;color:var(--ink-2);text-align:center;background:rgba(255,253,248,.6)}
 .kinds{display:flex;flex-wrap:wrap;gap:10px}
 .kind{flex:1 1 150px;border:2px solid var(--rule);border-radius:3px;padding:12px 14px;background:#FFFEFA;cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:700}
@@ -622,6 +624,7 @@ ${has?`<form class="formbox" data-form="upload" novalidate>
 <label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it's OK to share this (it's mine, or it's already public), and TownTales can show it on the town's page with credit.</span></label>
 <input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="u-err" role="alert"></p>
+<p class="hint" id="u-prog" role="status" aria-live="polite"></p>
 <button class="btn" type="submit" id="u-go">Send everything to TownTales</button>
 </form><div id="u-done"></div>`:`<div class="notice info"><b>There are no towns yet.</b><p>Start with your town's page, then come back here.</p><div class="btns"><a class="btn" href="#addtown">Add your town</a></div></div>`}
 </section>`;};
@@ -723,9 +726,9 @@ async function route(){setTour(false);let r=(location.hash||"#home").slice(1)||"
 if(r.startsWith("tl-"))r="t-"+r.slice(3);
 const view=document.getElementById("view");let html,navKey=r,kind=r;document.title=TITLES[r]||TITLES.home;
 try{
-if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
+if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);if(town(slug))upTown=slug;html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
 else if(r.startsWith("i-")){html=P.item(r.slice(2));navKey="towns";kind="item";}
-else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);html=P.door(slug);navKey="towns";kind="door";}
+else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);if(town(slug))upTown=slug;html=P.door(slug);navKey="towns";kind="door";}
 else if(r.startsWith("status-")){html=P.status(r.slice(7));navKey="towns";kind="status";document.title="Check your submission | TownTales";}
 else html=(P[r]||P.home)();
 }catch(e){html=`<section class="wrap stack"><h1>Something went wrong loading this page</h1><p class="muted">${esc(e.message)}</p><p><a href="#home">Back home</a></p></section>`;}
@@ -769,7 +772,7 @@ function onPhoto(ev){const f=ev.target.files[0];photoBlob=null;photoData="";cons
 const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const max=LIVE?1600:900,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",0.8);c.toBlob(b=>{photoBlob=b;},"image/jpeg",0.82);
 prev.innerHTML=`<img src="${photoData}" alt="Preview" style="max-width:260px;border:2px solid var(--ink);margin-top:6px">`;};img.src=fr.result;};fr.readAsDataURL(f);}
 const val=(f,n)=>(f.elements[n]&&f.elements[n].value||"").trim();
-function fail(id,msg){document.getElementById(id).textContent=msg;return false;}
+function fail(id,msg){const el=document.getElementById(id);el.textContent=msg;try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(_){}return false;}
 function done(id,html,form){const el=document.getElementById(id);el.innerHTML=html;if(form)form.hidden=true;el.scrollIntoView({block:"nearest"});}
 const F={};
 F.statuslook=f=>{const c=val(f,"code").replace(/[^A-Za-z0-9]/g,"").toUpperCase();location.hash="#status-"+c;};
@@ -799,8 +802,11 @@ for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;
  items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title"),body:g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?p.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?p.blob:null,en});}
 if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
-const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";
-try{while(items.length){const x=items[0];await DB.addItem(x.it,x.blob);x.en.dataset.sent="1";items.shift();}}catch(err){btn.disabled=false;btn.textContent="Send everything to TownTales";return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest.");}
+const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";document.getElementById(e).textContent="";
+const total=items.length;let sentN=0;const prog=document.getElementById("u-prog");const say=m=>{btn.textContent=m;if(prog)prog.innerHTML='<span class="spin" aria-hidden="true"></span> '+esc(m)+" Please keep this page open.";};
+say(total>1?"Sending "+total+" items…":"Sending…");
+try{const withPics=items.filter(x=>x.blob);let upN=0;if(withPics.length){say("Uploading "+(withPics.length>1?withPics.length+" photos":"your photo")+"…");await Promise.all(withPics.map(async x=>{x.it.image_url=await DB.upload(x.blob);x.blob=null;upN++;if(withPics.length>1)say("Uploaded "+upN+" of "+withPics.length+" photos…");}));}
+while(items.length){const x=items[0];say(total>1?"Saving item "+(sentN+1)+" of "+total+"…":"Saving…");await DB.addItem(x.it,null);x.en.dataset.sent="1";items.shift();sentN++;}if(prog)prog.innerHTML="";}catch(err){console.error(err);if(prog)prog.innerHTML="";btn.disabled=false;btn.textContent="Send everything to TownTales";const why=String(err&&err.message||"").replace(/\s+/g," ").slice(0,110);return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest."+(why?" ("+why+")":""));}
 const count=ens.length;f._photos={};const t=town(townSlug)||{name:"",slug:townSlug};const who=val(f,"name");
 done("u-done",`<div class="notice ok"><h3>Got it. Thank you${who?", "+esc(who):""}.</h3><p>${count>1?"We received "+count+" items. ":""}We take a quick look at new uploads, then they go into ${esc(t.name)}'s archive. Anything you chose for the timeline is added when the timeline rebuilds.</p>${LIVE?`<p>Your code is <strong>${code}</strong>. Use it any time to <a href="#status-${code}">see where your items stand</a>.</p>`:""}<div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
 F.correction=f=>{const e="cr-err";if(val(f,"text").length<10)return fail(e,"Tell us what's wrong.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email so we can reply.");
