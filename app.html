@@ -723,9 +723,9 @@ async function route(){setTour(false);let r=(location.hash||"#home").slice(1)||"
 if(r.startsWith("tl-"))r="t-"+r.slice(3);
 const view=document.getElementById("view");let html,navKey=r,kind=r;document.title=TITLES[r]||TITLES.home;
 try{
-if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
+if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);if(town(slug))upTown=slug;html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
 else if(r.startsWith("i-")){html=P.item(r.slice(2));navKey="towns";kind="item";}
-else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);html=P.door(slug);navKey="towns";kind="door";}
+else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);if(town(slug))upTown=slug;html=P.door(slug);navKey="towns";kind="door";}
 else if(r.startsWith("status-")){html=P.status(r.slice(7));navKey="towns";kind="status";document.title="Check your submission | TownTales";}
 else html=(P[r]||P.home)();
 }catch(e){html=`<section class="wrap stack"><h1>Something went wrong loading this page</h1><p class="muted">${esc(e.message)}</p><p><a href="#home">Back home</a></p></section>`;}
