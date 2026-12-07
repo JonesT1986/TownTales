@@ -514,7 +514,7 @@
       ${t.people.length ? `<div class="stack" style="gap:10px"><h2>Everyone in this tree</h2><div class="fam-plist">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button><button class="btn alt sm" data-rel="child" data-of="${esc(p.id)}" type="button">+ Child</button><button class="btn alt sm" data-rel="spouse" data-of="${esc(p.id)}" type="button">+ Spouse</button><button class="btn alt sm" data-rel="parent" data-of="${esc(p.id)}" type="button">+ Parent</button></div></div>`).join("")}</div></div>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
         <form id="fe-pf" class="stack" style="gap:14px;margin-top:16px" novalidate>
-          <div class="field"><label for="fph-file">Photo <span class="muted small">(JPG, PNG or WebP)</span></label><input type="file" id="fph-file" accept="image/jpeg,image/png,image/webp"></div>
+          <div class="field"><label for="fph-file">Photos <span class="muted small">(JPG, PNG or WebP. You can add several at once.)</span></label><input type="file" id="fph-file" accept="image/jpeg,image/png,image/webp" multiple data-cam-max="12"></div>
           <div class="grid2"><div class="field"><label for="fph-cap">Caption</label><input type="text" id="fph-cap" maxlength="200" placeholder="e.g. Wedding of John and Mary"></div>
           <div class="field"><label for="fph-year">Year <span class="muted small">(optional)</span></label><input type="text" id="fph-year" maxlength="30" placeholder="e.g. 1948 or about 1920"></div></div>
           ${t.people.length ? `<fieldset class="field"><legend>Who's in this photo?</legend><div class="fam-tagpick">${people.map((p) => `<label><input type="checkbox" value="${esc(p.id)}"> ${esc(fullName(p))}${p.living ? ' <span class="muted small">(living)</span>' : ""}</label>`).join("")}</div><p class="fam-fine">A photo that shows anyone marked living is only visible to you, never to visitors.</p></fieldset>` : ""}
@@ -543,15 +543,21 @@
     $$("[data-rel]").forEach((b) => (b.onclick = () => personForm(null, { rel: b.dataset.rel, of: b.dataset.of })));
     $("#fe-pf").onsubmit = async (e) => {
       e.preventDefault(); const err = $("#fph-err"), btn = $("#fe-pf button[type=submit]"); err.hidden = true;
-      const file = $("#fph-file").files[0];
-      if (!file) { err.textContent = "Please choose a photo."; err.hidden = false; return; }
-      btn.disabled = true; btn.textContent = "Uploading…";
+      const files = [...$("#fph-file").files];
+      if (!files.length) { err.textContent = "Please choose a photo."; err.hidden = false; return; }
+      btn.disabled = true;
       try {
-        const url = await uploadPhoto(file);
-        const { data: ph, error } = await sb.from("family_photos").insert({ tree: t.id, url, caption: $("#fph-cap").value.trim() || null, year_label: $("#fph-year").value.trim() || null }).select("id").single();
-        if (error) throw error;
-        const tags = $$(".fam-tagpick input:checked").map((c) => ({ photo: ph.id, person: c.value }));
-        if (tags.length) { const { error: e2 } = await sb.from("family_photo_people").insert(tags); if (e2) throw e2; }
+        const tags = $$(".fam-tagpick input:checked").map((c) => c.value);
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          if (file.ttSaved) continue; // saved on an earlier try
+          btn.textContent = files.length > 1 ? `Uploading ${i + 1} of ${files.length}…` : "Uploading…";
+          const url = await uploadPhoto(file);
+          const { data: ph, error } = await sb.from("family_photos").insert({ tree: t.id, url, caption: $("#fph-cap").value.trim() || null, year_label: $("#fph-year").value.trim() || null }).select("id").single();
+          if (error) throw error;
+          file.ttSaved = true;
+          if (tags.length) { const { error: e2 } = await sb.from("family_photo_people").insert(tags.map((person) => ({ photo: ph.id, person }))); if (e2) throw e2; }
+        }
         await reloadTree(); const d = $("#fe-photos"); if (d) d.open = true;
       } catch (x) { err.textContent = (x && x.message) || "Couldn't add that photo."; err.hidden = false; btn.disabled = false; btn.textContent = "Add photo"; }
     };

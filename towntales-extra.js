@@ -528,7 +528,7 @@ var TT_SHOWN = Date.now();
     return '<details class="cl-form"' + (location.hash.indexOf("clip") >= 0 || window.ttOpenClip ? " open" : "") + '><summary class="btn">Share a newspaper clipping</summary>' +
       '<form class="formbox" data-tt-clipform novalidate style="margin-top:14px">' +
       '<p>Take a clear photo of the clipping, flat and in good light. We\'ll type out the words so they can be searched. Everything is checked before it appears.</p>' +
-      '<div class="field"><label for="cl-file">Photo or scan of the clipping</label><input type="file" id="cl-file" name="file" accept="image/*"><div class="cl-prev" id="cl-prev"></div></div>' +
+      '<div class="field"><label for="cl-file">Photos or scans of the clipping</label><input type="file" id="cl-file" name="file" accept="image/*" multiple data-cam-max="12"><span class="hint">You can add up to 12 at once.</span><div class="cl-prev" id="cl-prev"></div></div>' +
       '<div class="grid2"><div class="field"><label for="cl-paper">Newspaper <span class="hint">(if you know it)</span></label><input type="text" id="cl-paper" name="paper" placeholder="e.g. the ' + esc(tn) + ' paper"></div>' +
       '<div class="field"><label for="cl-date">Date <span class="hint">(if you know it)</span></label><input type="text" id="cl-date" name="date" placeholder="e.g. June 1952"></div></div>' +
       '<div class="field"><label for="cl-desc">Who\'s in it, what it shows <span class="hint">(optional)</span></label><textarea id="cl-desc" name="desc"></textarea></div>' +
@@ -554,29 +554,48 @@ var TT_SHOWN = Date.now();
   function wireClipForm(root, slug) {
     var f = $("[data-tt-clipform]", root); if (!f) return;
     var fi = $("#cl-file", f);
-    fi.addEventListener("change", function () { var p = $("#cl-prev", f), x = fi.files[0]; p.innerHTML = x && /^image\//.test(x.type) ? '<img alt="Preview" src="' + URL.createObjectURL(x) + '">' : ""; });
+    var sent = []; // clippings already saved, so trying again doesn't send them twice
+    fi.addEventListener("change", function () {
+      var xs = Array.prototype.slice.call(fi.files);
+      $("#cl-prev", f).innerHTML = xs.filter(function (x) { return /^image\//.test(x.type); }).map(function (x) { return '<img alt="Preview" src="' + URL.createObjectURL(x) + '">'; }).join("");
+      fi.setAttribute("data-cam-max", Math.max(0, 12 - xs.length));
+    });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
-      var err = $("#cl-err", f), btn = f.querySelector('button[type="submit"]'), file = fi.files[0];
+      var err = $("#cl-err", f), btn = f.querySelector('button[type="submit"]'), files = Array.prototype.slice.call(fi.files);
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       err.textContent = "";
-      if (!file) return (err.textContent = "Please choose a photo of the clipping.");
-      if (!/^image\//.test(file.type)) return (err.textContent = "Please choose a photo (JPG or PNG).");
-      if (file.size > 30 * 1024 * 1024) return (err.textContent = "That photo is very large. Please choose a smaller one.");
+      if (!files.length) return (err.textContent = "Please choose a photo of the clipping.");
+      if (files.length > 12) return (err.textContent = "Please send up to 12 at a time. You can send more after.");
+      if (files.some(function (x) { return !/^image\//.test(x.type); })) return (err.textContent = "Please choose photos (JPG or PNG).");
+      if (files.some(function (x) { return x.size > 30 * 1024 * 1024; })) return (err.textContent = "One of those photos is very large. Please choose a smaller one.");
       if (!okEmail(v("email"))) return (err.textContent = v("email") ? "That email address doesn't look right." : "Please add your email. It's never shown.");
-      btn.disabled = true; btn.textContent = "Sending… please wait";
-      shrink(file).then(function (blob) {
-        if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("That photo is too large (15 MB maximum)."), { user: 1 });
-        var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
-        var path = slug + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
-        return fetch(SB + "/storage/v1/object/clippings/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
-          .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/clippings/" + path; });
-      }).then(function (imageUrl) {
-        return rpc("submit_clipping", { p_town: slug, p_image_url: imageUrl, p_paper_name: v("paper"), p_date_label: v("date"), p_description: v("desc"), p_submitter_name: v("name"), p_submitter_email: v("email") });
-      }).then(function (r) {
-        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+      btn.disabled = true;
+      function one(file) {
+        return shrink(file).then(function (blob) {
+          if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("That photo is too large (15 MB maximum)."), { user: 1 });
+          var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+          var path = slug + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+          return fetch(SB + "/storage/v1/object/clippings/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
+            .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/clippings/" + path; });
+        }).then(function (imageUrl) {
+          return rpc("submit_clipping", { p_town: slug, p_image_url: imageUrl, p_paper_name: v("paper"), p_date_label: v("date"), p_description: v("desc"), p_submitter_name: v("name"), p_submitter_email: v("email") });
+        }).then(function (r) {
+          if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+          sent.push(file);
+        });
+      }
+      var chain = Promise.resolve();
+      files.forEach(function (file, i) {
+        chain = chain.then(function () {
+          if (sent.indexOf(file) >= 0) return;
+          btn.textContent = files.length > 1 ? "Sending " + (i + 1) + " of " + files.length + "…" : "Sending… please wait";
+          return one(file);
+        });
+      });
+      chain.then(function () {
         f.hidden = true;
-        $("#cl-done", root).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>Your clipping is in. We\'ll type out the words and check it, then it will appear here with your name on it.</p></div>';
+        $("#cl-done", root).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>' + (files.length > 1 ? "Your " + files.length + " photos are in. We\'ll type out the words and check them, then they will appear here with your name on them." : "Your clipping is in. We\'ll type out the words and check it, then it will appear here with your name on it.") + '</p></div>';
       }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send the clipping"; });
     });
   }
@@ -592,10 +611,10 @@ var TT_SHOWN = Date.now();
     }
     fi.addEventListener("change", function () {
       Array.prototype.slice.call(fi.files).forEach(function (x) { if (/^image\//.test(x.type) && picked.length < 6) picked.push({ file: x, preview: URL.createObjectURL(x), caption: "" }); });
-      fi.value = ""; draw();
+      fi.value = ""; fi.setAttribute("data-cam-max", 6 - picked.length); draw();
     });
     prev.addEventListener("input", function (e) { var i = e.target.getAttribute("data-cap"); if (i != null) picked[+i].caption = e.target.value; });
-    prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); draw(); } });
+    prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); fi.setAttribute("data-cam-max", 6 - picked.length); draw(); } });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };

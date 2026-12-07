@@ -469,7 +469,7 @@ async function honourFormPage(req, res, town, id) {
     body = `${tg.status === 'pending' ? `<p class="notice info">We're still checking ${fn}'s record. Your Honour Page goes live together with it.</p>` : ''}
 <form class="formbox hn-form" data-tt-honourform data-mem="${esc(tg.id)}" data-link="${esc(cfg.link)}" novalidate>
 <div class="field"><label for="hn-story">${fn}'s story</label><textarea id="hn-story" name="story" maxlength="6000" rows="9" placeholder="Where they grew up, who they married, the work they did, what people remember about them."></textarea><span class="hint">Plain words are perfect. Leave a blank line between paragraphs.</span></div>
-<div class="field"><label for="hn-files">Photos <span class="hint">(up to 6)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
+<div class="field"><label for="hn-files">Photos <span class="hint">(up to 6)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple data-cam-max="6"><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
 <div class="field"><label for="hn-by">Placed by</label><input type="text" id="hn-by" name="by" maxlength="200" placeholder="e.g. The Anderson family"><span class="hint">Shown on the page as "Placed by …".</span></div>
 <div class="grid2">
 <div class="field"><label for="hn-name">Your name</label><input type="text" id="hn-name" name="name" required autocomplete="name"></div>

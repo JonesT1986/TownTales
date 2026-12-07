@@ -2,10 +2,11 @@
 // Also swaps the Donate page's "Send us a note" (which went to Corrections) for a real donation form.
 // town.js is left untouched; if anything here fails the page is served as before.
 const town = require('./town');
-const TAG = '<script src="/api/fam?v=2" defer></script>';
+const TAG = '<script src="/api/fam?v=3" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=1" defer></script>';
 const COMMUNITY_TAG = '<script src="/towntales-community.js?v=2" defer></script>';
-const EXTRA_TAG = '<script src="/towntales-extra.js?v=33" defer></script>';
+const EXTRA_TAG = '<script src="/towntales-extra.js?v=34" defer></script>';
+const CAMERA_TAG = '<script src="/towntales-camera.js?v=1" defer></script>';
 const ADMIN_TAG = '<script src="/towntales-admin.js?v=11" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
 const FOLLOW_TAG = '<script src="/towntales-follow.js?v=4" defer></script>';
@@ -90,6 +91,7 @@ module.exports = async (req, res) => {
         if (!body.includes('/family.js') && !body.includes('/api/fam')) body = body.replace('</body>', TAG + '\n</body>');
         // Remembrance, clippings and admin review add-ons (towntales-extra.js). Loaded after the app; it never blocks it.
         if (!body.includes('/towntales-extra.js')) body = body.replace('</body>', EXTRA_TAG + '\n</body>');
+        if (!body.includes('/towntales-camera.js')) body = body.replace('</body>', CAMERA_TAG + '\n</body>');
         // Admin review queue, problem reports and email deep links (towntales-admin.js). Only acts on #admin.
         if (!body.includes('/towntales-admin.js')) body = body.replace('</body>', ADMIN_TAG + '\n</body>');
         // Milestone birthdays: banner + gold on the town page, badges on town lists, homepage list (towntales-milestones.js).
