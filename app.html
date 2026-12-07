@@ -736,7 +736,7 @@ else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);i
 else if(r.startsWith("status-")){html=P.status(r.slice(7));navKey="towns";kind="status";document.title="Check your submission | TownTales";}
 else html=(P[r]||P.home)();
 }catch(e){html=`<section class="wrap stack"><h1>Something went wrong loading this page</h1><p class="muted">${esc(e.message)}</p><p><a href="#home">Back home</a></p></section>`;}
-view.innerHTML=html;
+view.innerHTML=html;window.__ttShown=Date.now();
 document.querySelectorAll("nav.main a").forEach(a=>{const h=a.getAttribute("href").slice(1);if(h===navKey)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
 const base=r.split("/")[0];if(base!==lastRoute.split("/")[0])window.scrollTo(0,0);lastRoute=r;
 after(kind);if(kind==="status")loadStatus(r.slice(7));prefill={};}
@@ -784,14 +784,16 @@ F.find=f=>{const q=norm(val(f,"q"));const m=document.getElementById("find-msg");
 const hits=liveTowns().filter(x=>norm(x.name).startsWith(q));if(hits.length===1){location.hash="#t-"+hits[0].slug;return;}
 if(hits.length>1){townFilter={q:val(f,"q"),prov:""};location.hash="#towns";return;}
 m.className="msg";m.innerHTML=`${esc(val(f,"q"))} isn't on TownTales yet. <a href="#addtown" data-act="addpre" data-town="${esc(val(f,"q"))}">Add it now</a>. It takes about two minutes.`;};
-F.addtown=async f=>{if(val(f,"hp_site"))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
+// Honeypot: browsers autofill hidden boxes, so only treat a filled box as a bot when the form was also sent within 3 seconds of opening.
+function isBot(f){const h=f.elements.hp_site;if(!h||!h.value)return false;if(Date.now()-(window.__ttShown||0)>3000){h.value="";return false;}return true;}
+F.addtown=async f=>{if(isBot(f))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
 const est=val(f,"est");if(est&&!/^\d{4}$/.test(est))return fail(e,"Enter the founding year as four digits, like 1905, or leave it blank.");
 const slug=slugify(name,val(f,"prov"));const ex=town(slug);
 if(ex)return done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is already on TownTales.</h3><p>Good news: you can start adding to it right now.</p><div class="btns"><a class="btn" href="#t-${esc(ex.slug)}">Go to ${esc(ex.name)}'s page</a></div></div>`);
 const t={slug,name,prov:val(f,"prov"),est,line:val(f,"line"),intro:val(f,"intro"),added_by:val(f,"you"),added_email:val(f,"email"),hidden:false,created_at:now()};
 try{await DB.addTown(t);}catch(err){return fail(e,"Couldn't save that just now. Please try again in a minute.");}
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
-F.upload=async f=>{if(val(f,"hp_site"))return;const e="u-err";if(f._busy)return;const pend=Object.values(f._pending||{});if(pend.length){const bt=document.getElementById("u-go");f._busy=true;bt.disabled=true;bt.textContent="Getting your photos ready…";await Promise.all(pend);f._busy=false;bt.disabled=false;bt.textContent="Send everything to TownTales";}
+F.upload=async f=>{if(isBot(f))return;const e="u-err";if(f._busy)return;const pend=Object.values(f._pending||{});if(pend.length){const bt=document.getElementById("u-go");f._busy=true;bt.disabled=true;bt.textContent="Getting your photos ready…";await Promise.all(pend);f._busy=false;bt.disabled=false;bt.textContent="Send everything to TownTales";}
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
 const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];const code=f._code||(f._code=newCode());const rmBox=f.querySelector('input[name="rmwide"]');const rmOn=!!(rmBox&&rmBox.checked);const rmSlug=rmOn?rmBox.getAttribute("data-rm"):"";
 for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;const lab=ens.length>1?"Item "+(ens.indexOf(en)+1)+": ":"";const g=k=>val(f,k+n);
