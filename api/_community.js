@@ -2,7 +2,7 @@
 const { SITE, PROV, esc, q, page, send } = require('./_shell');
 
 const EMAIL = 'towntalesinfo@gmail.com';
-const SCRIPT = '<script src="/towntales-community.js?v=1" defer></script>';
+const SCRIPT = '<script src="/towntales-community.js?v=2" defer></script>';
 
 function card(b, town) {
   const price = '$' + (b.price_cents / 100).toFixed(2);

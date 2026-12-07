@@ -1,6 +1,7 @@
 // TownTales "community-books" admin function (deploy with JWT checks off). Every route needs x-admin-key.
 //   /community-books/list  all listings with author contact and cover preview
 //   /community-books/save  edit, publish or hide one listing
+//   /community-books/trash delete one listing for good (cover and contact too)
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -34,6 +35,20 @@ Deno.serve(async (req) => {
       books.push({ ...r, preview, contact: Array.isArray(r.contact) ? r.contact[0] : r.contact });
     }
     return json({ books });
+  }
+
+  if (action === "trash") {
+    const id = String(body.id ?? "");
+    const { data: book } = await db.from("community_books").select("id,cover_path").eq("id", id).maybeSingle();
+    if (!book) return json({ error: "Listing not found" }, 404);
+    if (book.cover_path) {
+      await db.storage.from("community-covers-pending").remove([book.cover_path]);
+      await db.storage.from("community-covers").remove([book.cover_path]);
+    }
+    const c = await db.from("community_book_contacts").delete().eq("book_id", id);
+    if (c.error) return json({ error: c.error.message }, 500);
+    const d = await db.from("community_books").delete().eq("id", id);
+    return d.error ? json({ error: d.error.message }, 500) : json({ ok: true });
   }
 
   if (action === "save") {

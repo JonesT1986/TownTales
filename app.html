@@ -685,7 +685,7 @@ if(queueLoaded==="err")return '<div class="notice warn"><p>Couldn\'t load the qu
 const q=pending();
 if(!q.length)return '<div class="empty">Nothing waiting. Share something on the public site to see it here.</div>';
 return q.map(i=>`<div class="qitem"><div class="top"><h3>${esc(i.title)}</h3><span><span class="pill st">${esc(KINDS[i.kind])}</span> <span class="pill new">${esc((town(i.town)||{}).name||i.town)}</span></span></div>${i.image_url?`<img src="${esc(i.image_url)}" alt="">`:""}<p>${esc(i.body)}</p><dl class="kv"><dt>When</dt><dd>${esc(i.date_label||"—")}</dd><dt>Source</dt><dd>${esc(i.source||"—")}</dd><dt>From</dt><dd>${esc(i.contributor||"Anonymous")} ${i.contact_email?"· "+esc(i.contact_email):""}</dd></dl>
-<div class="btns"><button class="btn sm" data-act="approve" data-id="${esc(i.id)}">Publish</button><button class="btn sm alt" data-act="decline" data-id="${esc(i.id)}">Decline</button></div></div>`).join("");};
+<div class="btns"><button class="btn sm" data-act="approve" data-id="${esc(i.id)}">Publish</button><button class="btn sm alt" data-act="decline" data-id="${esc(i.id)}">Trash</button></div></div>`).join("");};
 A.towns=()=>`<div class="tbl"><table><thead><tr><th>Town</th><th class="num">Archive</th><th class="num">Timeline</th><th>Actions</th></tr></thead><tbody>${S.towns.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<tr><td><b>${esc(t.name)}</b>, ${esc(t.prov)}<br><a class="small" href="#t-${esc(t.slug)}">View</a></td><td class="num">${countItems(t.slug)}</td><td class="num">${countTl(t.slug)}</td><td><div class="btns"><button class="btn sm alt" data-act="rebuild" data-id="${esc(t.slug)}">Rebuild timeline</button>${t.hidden?`<button class="btn sm alt" data-act="tshow" data-id="${esc(t.slug)}">Show</button>`:`<button class="btn sm alt" data-act="thide" data-id="${esc(t.slug)}">Hide</button>`}</div></td></tr>`).join("")}</tbody></table></div>
 ${LIVE?"":`<div class="btns"><button class="btn sm alt" data-act="reset">Reset preview data</button></div>`}`;
 A.api=()=>`<div class="stack" style="max-width:820px"><p>Automated tools (like Muse) post straight into a town's archive. Posts from the API skip the review queue and trigger a timeline rebuild.</p>
@@ -824,7 +824,7 @@ if(a==="tab"){at=b.dataset.t;route();return;}
 if(a==="setkey"){sessionStorage.setItem("tt-admin",document.getElementById("adm-key").value);queueLoaded=false;route();return;}
 try{
 if(a==="approve"){await DB.setItem(id,{status:"published"});if(LIVE){S.items=S.items.filter(i=>i.id!==id);loadedTowns.clear();}route();return;}
-if(a==="decline"){await DB.setItem(id,{status:"declined"});if(LIVE)S.items=S.items.filter(i=>i.id!==id);route();return;}
+if(a==="decline"){if(!confirm("Are you sure you want to trash this? It will never be published."))return;await DB.setItem(id,{status:"declined"});if(LIVE)S.items=S.items.filter(i=>i.id!==id);route();return;}
 if(a==="rebuild"){await DB.rebuild(id);b.textContent="Rebuilding…";return;}
 if(a==="thide"||a==="tshow"){await DB.setTown(id,{hidden:a==="thide"});route();return;}
 if(a==="reset"){local.reset();route();return;}

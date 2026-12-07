@@ -94,7 +94,7 @@
       (b.preview ? '<p><a href="' + esc(b.preview) + '" target="_blank" rel="noopener"><img src="' + esc(b.preview) + '" alt="Cover" style="max-height:160px"></a></p>' : '<p class="small muted">No cover.</p>') +
       field("title", "Title", b.title) + '<div class="field"><label>Description</label><textarea data-f="description" rows="4">' + esc(b.description) + "</textarea></div>" +
       field("price", "Price ($)", (b.price_cents / 100).toFixed(2)) + field("town", "Town address (blank = none)", b.town) + field("buy_url", "Stripe payment link (blank = order by email)", b.buy_url) + field("admin_note", "Your private note (orders, payouts)", c.admin_note) +
-      '<div class="btns"><button type="button" class="btn sm" data-s="published">Publish / save as showing</button> <button type="button" class="btn sm alt" data-s="hidden">Hide</button></div><p class="small" data-msg role="status"></p></div>';
+      '<div class="btns"><button type="button" class="btn sm" data-s="published">Publish / save as showing</button> <button type="button" class="btn sm alt" data-s="hidden">Hide</button> <button type="button" class="btn sm alt" data-trash="1">Trash</button></div><p class="small" data-msg role="status"></p></div>';
   }
   function adminBlock(view) {
     if (view.querySelector("#tt-cbooks-adm") || !view.querySelector("#adm-key")) return;
@@ -113,6 +113,15 @@
     }
     sec.addEventListener("click", function (e) {
       if (e.target.closest("[data-load]")) { note.textContent = ""; show(); return; }
+      var t = e.target.closest("[data-trash]");
+      if (t) {
+        var tc = t.closest("[data-id]"), tt = (tc.querySelector('[data-f="title"]') || {}).value || "this listing";
+        if (!window.confirm('Are you sure you want to trash "' + tt + '"? This deletes the listing for good and can\'t be undone.')) return;
+        t.disabled = true;
+        api("trash", { id: tc.getAttribute("data-id") }).then(function () { cache = {}; note.textContent = "Trashed."; show(); })
+          .catch(function (er) { t.disabled = false; tc.querySelector("[data-msg]").textContent = er.message; });
+        return;
+      }
       var b = e.target.closest("[data-s]"); if (!b) return;
       var c = b.closest("[data-id]"), body = { id: c.getAttribute("data-id"), status: b.getAttribute("data-s") };
       Array.prototype.forEach.call(c.querySelectorAll("[data-f]"), function (i) { body[i.getAttribute("data-f")] = i.value; });
