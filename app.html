@@ -52,6 +52,11 @@ nav.main a.donate{color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
 nav.main a.donate:hover{background:var(--red);color:#FFF8EC}
 nav.main a.cta{background:var(--red);color:#FFF8EC}
 nav.main a.contact{box-shadow:inset 0 0 0 2px var(--ink)}
+.tt-bulletin{background:var(--denim);color:#FFF8EC;border-top:2px solid var(--ink)}
+.mast .tt-bulletin .wrap{flex-wrap:nowrap;gap:12px;padding-block:8px}
+.tt-bulletin p{margin:0;flex:1;line-height:1.45}
+.tt-bulletin a{color:#FFF8EC;font-weight:700;text-decoration:underline;white-space:nowrap}
+.tt-bulletin button{flex:none;min-width:44px;min-height:44px;border:2px solid #FFF8EC;background:transparent;color:#FFF8EC;font-weight:700;border-radius:3px;cursor:pointer}
 footer .foot-contact{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center;border-top:1px solid rgba(237,227,210,.25);padding-top:22px}
 footer .foot-contact a{background:#FFF8EC;color:var(--ink);border-color:#FFF8EC}
 footer .foot-contact a:hover{background:var(--wheat);color:var(--ink)}
@@ -314,6 +319,8 @@ footer .hand{color:var(--wheat)}
 <a href="#addtown" class="cta">Add your town</a>
 </nav>
 </div>
+<div class="tt-bulletin" id="tt-bulletin" role="note"><div class="wrap"><p><b>New:</b> Is your family in an old history book? Send the pages and relatives can add updates. <a href="/family-history">Start here</a></p><button type="button" aria-label="Close this message" onclick="try{localStorage.setItem('tt-bulletin-family','1')}catch(e){};this.closest('.tt-bulletin').remove()">&#10005;</button></div></div>
+<script>try{if(localStorage.getItem('tt-bulletin-family')||/family-history/.test(location.pathname))document.getElementById('tt-bulletin').remove()}catch(e){}</script>
 </header>
 <div class="demo-bar" id="demo-bar" hidden><div class="wrap"><span><b>Preview.</b> Uploads save in this browser only until the database is switched on.</span><span><a href="#admin">Admin</a></span></div></div>
 <main id="view"></main>
