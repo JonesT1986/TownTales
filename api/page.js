@@ -8,7 +8,7 @@ const COMMUNITY_TAG = '<script src="/towntales-community.js?v=1" defer></script>
 const EXTRA_TAG = '<script src="/towntales-extra.js?v=30" defer></script>';
 const ADMIN_TAG = '<script src="/towntales-admin.js?v=10" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
-const FOLLOW_TAG = '<script src="/towntales-follow.js?v=1" defer></script>';
+const FOLLOW_TAG = '<script src="/towntales-follow.js?v=2" defer></script>';
 const MORE_TAG = '<script src="/towntales-more.js?v=3" defer></script>';
 
 // Donate buttons switch on when DONATE_LINK_ONCE and/or DONATE_LINK_MONTHLY (Stripe Payment Links) are set in Vercel.

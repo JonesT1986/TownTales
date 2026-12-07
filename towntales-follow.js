@@ -47,10 +47,12 @@
     if (m && h1) return { kind: "rm", ref: m[1], name: h1.textContent.trim(), anchor: h1 };
     m = /^\/[^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu)\/remembrance\/([A-Za-z0-9._-]+)$/.exec(path);
     if (m && m[1] !== "add" && h1) return { kind: "memorial", ref: m[1], name: h1.textContent.trim(), anchor: h1 };
-    var hook = view.querySelector("section.feature [data-act=settown][data-town]");
-    if (hook) {
-      var th = view.querySelector("section.feature h1");
-      if (th) return { kind: "town", ref: hook.getAttribute("data-town"), name: th.textContent.split(",")[0].trim(), anchor: th };
+    // Town page: the app puts the town's slug on a "settown" element, and the page's own address names the same town.
+    var th = view.querySelector("section.feature h1");
+    var hooks = view.querySelectorAll("[data-act=settown][data-town]");
+    for (var i = 0; th && i < hooks.length; i++) {
+      var slug = hooks[i].getAttribute("data-town");
+      if (slug && (path === "/" + slug || (location.hash || "").indexOf("#t-" + slug) === 0)) return { kind: "town", ref: slug, name: th.textContent.split(",")[0].trim(), anchor: th };
     }
     return null;
   }
@@ -207,11 +209,12 @@
 
   /* ---------- boot ---------- */
   var timer = null;
-  function soon() { clearTimeout(timer); timer = setTimeout(function () { try { mountButton(); } catch (e) {} }, 150); }
+  // Throttled (not debounced): the page animates constantly, so waiting for "quiet" would never happen.
+  function soon() { if (timer) return; timer = setTimeout(function () { timer = null; try { mountButton(); } catch (e) { if (window.console) console.error("follow:", e); } }, 250); }
   function boot() {
     if (location.hash === "#following") { loadSB().then(function () { return refreshBell(); }).then(function () { if (bell) openPanel(); }); }
     var v = document.getElementById("view");
-    if (v) new MutationObserver(soon).observe(v, { childList: true });
+    if (v) new MutationObserver(soon).observe(v, { childList: true, subtree: true });
     window.addEventListener("hashchange", function () { soon(); pendingDone(); });
     soon();
     if (hasSession()) { refreshBell(); pendingDone(); } else if (localStorage.getItem(PEND)) pendingDone();

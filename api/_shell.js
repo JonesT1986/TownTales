@@ -84,7 +84,7 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, robots =
     ld.map(jsonLd).join(''),
   ].filter(Boolean).join('\n');
   return `${p.head}\n${metas}\n</head>\n<body>\n${header}\n<main id="view">${main}</main>\n${p.footer}\n` +
-    `<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=1" defer></script>\n</body>\n</html>\n`;
+    `<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=2" defer></script>\n</body>\n</html>\n`;
 }
 
 function send(res, status, html, cache = 'public, s-maxage=3600, stale-while-revalidate=86400') {
