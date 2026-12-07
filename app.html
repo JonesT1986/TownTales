@@ -512,7 +512,7 @@ P.addtown=()=>`
 </div>
 <div class="field"><label for="at-intro">A few words about the town <span class="hint">(optional)</span></label><textarea id="at-intro" name="intro" style="min-height:100px" placeholder="Where it is, who settled it, what it's known for."></textarea></div>
 <div class="grid2"><div class="field"><label for="at-you">Your name</label><input type="text" id="at-you" name="you"></div><div class="field"><label for="at-email">Your email</label><input type="email" id="at-email" name="email"><span class="hint">Never shown publicly.</span></div></div>
-<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="at-err" role="alert"></p>
 <button class="btn" type="submit">Add this town</button>
 </form><div id="at-done"></div></section>`;
@@ -616,7 +616,7 @@ ${has?`<form class="formbox" data-form="upload" novalidate>
 <p class="hint" style="margin-top:-8px">Add as many items as you like. Everything goes to us together when you press the big button at the bottom.</p>
 <span class="up-step">Step 4</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email"><span class="hint">Only if we have a question. Never shown.</span></div></div>
 <label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it's OK to share this (it's mine, or it's already public), and TownTales can show it on the town's page with credit.</span></label>
-<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="u-err" role="alert"></p>
 <button class="btn" type="submit" id="u-go">Send everything to TownTales</button>
 </form><div id="u-done"></div>`:`<div class="notice info"><b>There are no towns yet.</b><p>Start with your town's page, then come back here.</p><div class="btns"><a class="btn" href="#addtown">Add your town</a></div></div>`}
@@ -773,14 +773,14 @@ F.find=f=>{const q=norm(val(f,"q"));const m=document.getElementById("find-msg");
 const hits=liveTowns().filter(x=>norm(x.name).startsWith(q));if(hits.length===1){location.hash="#t-"+hits[0].slug;return;}
 if(hits.length>1){townFilter={q:val(f,"q"),prov:""};location.hash="#towns";return;}
 m.className="msg";m.innerHTML=`${esc(val(f,"q"))} isn't on TownTales yet. <a href="#addtown" data-act="addpre" data-town="${esc(val(f,"q"))}">Add it now</a>. It takes about two minutes.`;};
-F.addtown=async f=>{if(val(f,"website"))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
+F.addtown=async f=>{if(val(f,"hp_site"))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
 const est=val(f,"est");if(est&&!/^\d{4}$/.test(est))return fail(e,"Enter the founding year as four digits, like 1905, or leave it blank.");
 const slug=slugify(name,val(f,"prov"));const ex=town(slug);
 if(ex)return done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is already on TownTales.</h3><p>Good news: you can start adding to it right now.</p><div class="btns"><a class="btn" href="#t-${esc(ex.slug)}">Go to ${esc(ex.name)}'s page</a></div></div>`);
 const t={slug,name,prov:val(f,"prov"),est,line:val(f,"line"),intro:val(f,"intro"),added_by:val(f,"you"),added_email:val(f,"email"),hidden:false,created_at:now()};
 try{await DB.addTown(t);}catch(err){return fail(e,"Couldn't save that just now. Please try again in a minute.");}
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
-F.upload=async f=>{if(val(f,"website"))return;const e="u-err";
+F.upload=async f=>{if(val(f,"hp_site"))return;const e="u-err";
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
 const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];const code=f._code||(f._code=newCode());const rmBox=f.querySelector('input[name="rmwide"]');const rmOn=!!(rmBox&&rmBox.checked);const rmSlug=rmOn?rmBox.getAttribute("data-rm"):"";
 for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;const lab=ens.length>1?"Item "+(ens.indexOf(en)+1)+": ":"";const g=k=>val(f,k+n);
