@@ -37,6 +37,8 @@ function call(handler, reqUrl) {
     ['book-sample', require('../api/_book'), '/api/extra?kind=book&slug=wapella-sk&sample=1'],
     ['book-sample-new', require('../api/_book'), '/api/extra?kind=book&slug=moosomin-sk&sample=1'],
     ['book-request', require('../api/_book'), '/api/extra?kind=book&slug=radville-sk'],
+    ['book-goals-demo', require('../api/_book'), '/api/extra?kind=book&slug=radville-sk&demo=vote'],
+    ['book-wanted', require('../api/_book'), '/api/extra?kind=book&slug=radville-sk&wanted=1'],
     ['book-request-few', require('../api/_book'), '/api/extra?kind=book&slug=moose-jaw-sk'],
     ['book-db-ready', require('../api/_book'), '/api/extra?kind=book&slug=whitewood-sk'],
     ['book-unsub-ok', require('../api/_book'), '/api/extra?kind=book&unsub=1&t=11111111-1111-1111-1111-111111111111'],
@@ -60,6 +62,8 @@ function call(handler, reqUrl) {
     ['rm-bad', require('../api/extra'), '/api/extra?kind=rm&slug=atlantis'],
     ['sitemap-core', sitemap, '/api/sitemap?part=core'],
     ['donors', require('../api/extra'), '/api/extra?kind=donors'],
+    ['community-books', require('../api/extra'), '/api/extra?kind=community'],
+    ['sell-book', require('../api/extra'), '/api/extra?kind=community&sell=1'],
     ['sitemap', sitemap, '/api/sitemap'],
   ];
   for (const [name, h, u] of cases) {

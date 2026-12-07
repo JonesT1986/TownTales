@@ -9,7 +9,7 @@ const SB = 'https://zpqwrzsgpwwjrlbnfynn.supabase.co';
 const KEY = 'sb_publishable_j_Vw3H_ebMP7WL4uZwRowQ_u-DX37QU'; // public key, same as api/_towns.js; RLS limits what it can read
 const PROV = { SK: 'Saskatchewan', MB: 'Manitoba', AB: 'Alberta', BC: 'British Columbia', ON: 'Ontario', QC: 'Quebec', NB: 'New Brunswick', NS: 'Nova Scotia', PE: 'Prince Edward Island', NL: 'Newfoundland and Labrador', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
 const PROV_SLUG = Object.fromEntries(Object.entries(PROV).map(([c, n]) => [c, n.toLowerCase().replace(/ /g, '-')]));
-const ASSET_V = '18';
+const ASSET_V = '23';
 
 const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const jsonLd = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
@@ -66,7 +66,8 @@ function shellParts() {
 }
 
 // Build a complete page. `main` is trusted HTML (callers escape their data).
-function page({ title, desc, canonical, main, ld = [], noindex = false, navKey = 'towns' }) {
+// `robots` (e.g. 'index,follow') writes that robots tag as given; otherwise `noindex` adds a plain noindex.
+function page({ title, desc, canonical, main, ld = [], noindex = false, robots = '', navKey = 'towns' }) {
   const p = shellParts();
   if (!p) return null;
   const header = p.header.replace(/(<a href="\/#towns")/, navKey === 'towns' ? '$1 aria-current="page"' : '$1');
@@ -74,7 +75,7 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, navKey =
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     canonical ? `<link rel="canonical" href="${esc(canonical)}">` : '',
-    noindex ? '<meta name="robots" content="noindex">' : '',
+    robots ? `<meta name="robots" content="${esc(robots)}">` : noindex ? '<meta name="robots" content="noindex">' : '',
     `<meta property="og:type" content="website">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
@@ -83,7 +84,7 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, navKey =
     ld.map(jsonLd).join(''),
   ].filter(Boolean).join('\n');
   return `${p.head}\n${metas}\n</head>\n<body>\n${header}\n<main id="view">${main}</main>\n${p.footer}\n` +
-    `<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n</body>\n</html>\n`;
+    `<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=4" defer></script>\n</body>\n</html>\n`;
 }
 
 function send(res, status, html, cache = 'public, s-maxage=3600, stale-while-revalidate=86400') {

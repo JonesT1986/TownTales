@@ -83,6 +83,15 @@ tables.memorials.push(
   { id: 'mj-0002', town: 'moose-jaw-sk', name: 'Helen Kowalchuk', maiden_name: 'Sawchuk', birth_date_label: '1915', death_date_label: '2004', status: 'published', tier: 'community', source: 'x' });
 const pendingMem = { id: 'm-pend1', town: 'wapella-sk', name: 'Agnes Fraser', birth_date_label: '1901', death_date_label: '1988', status: 'pending' };
 const mockFetch = async (url, opts = {}) => {
+  const goalFn = String(url).match(/\/rest\/v1\/rpc\/(book_progress|books_closest|cast_book_vote)/);
+  if (goalFn) {
+    const mk = (town, name, have) => ({ town, name, prov: 'SK', photos: 3, chaptersDone: 6, names: 100, mainStreet: null, votingOpen: false, yes: 0, more: 0, needed: 5, lastCallEnds: null,
+      chapters: ['The land and first peoples', 'Arrival and first families', 'Building the town', 'Faith and learning', 'Hard years', 'Town life', 'Changing times', 'The town today'].map((label, i) => ({ label, done: i < 6 })),
+      levels: [['book', 'Book', 64, 5, 20], ['hardcover', 'Hardcover', 76, 6, 25], ['big', 'Big Book', 120, 8, 60]].map(([key, label, pages, chapters, photos]) => ({ key, label, pages, chapters, photos, have, auto: 20, met: false })) });
+    let slug = 'wapella-sk'; try { slug = JSON.parse(opts.body).p_town || slug; } catch (e) { /* none */ }
+    const body = goalFn[1] === 'books_closest' ? [mk('wapella-sk', 'Wapella', 34), mk('radville-sk', 'Radville', 22)] : mk(slug, slug.split('-')[0].replace(/^./, (c) => c.toUpperCase()), 34);
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  }
   const u = new URL(url);
   if (u.hostname === 'commons.wikimedia.org') {
     const md = (lic, art, desc) => ({ LicenseShortName: { value: lic }, Artist: { value: art }, ImageDescription: { value: desc } });
@@ -123,6 +132,37 @@ tables.timeline.push({ id: 'ww-1', town: 'whitewood-sk', year: 1884, label: '188
 tables.timeline.push({ id: 'ww-2', town: 'whitewood-sk', year: 1905, label: 'September 1, 1905', title: 'Saskatchewan becomes a province', body: 'Whitewood becomes part of the new province.', cat: 'Events', tier: 'documented', item_ids: ['568f3cdc-c042-4c15-a5b5-275cc5f7a05a'], cite: 'p. 27', sort: 1 });
 
 tables.memorial_photos = [{ memorial_id: 'wap-0003', status: 'published', url: 'ph/0.jpg', caption: 'On the farm, about 1940', kind: 'portrait', shared_by: 'Mary Smith', relation: 'granddaughter' }];
+// Dec 6 2026: has_content (set by database triggers in real life). wap-0001 Honour Page, wap-0003 photo,
+// wap-0004 a long biography note. Everything else is name-and-dates only.
+for (const m of tables.memorials) m.has_content = false;
+Object.assign(tables.memorials[0], { has_content: true, content_updated_at: '2026-11-21T12:00:00Z' });
+Object.assign(tables.memorials[2], { has_content: true, content_updated_at: '2026-11-26T09:30:00Z' });
+// "Create this page" (Dec 6): wap-0005 has an approved biography and family block; wap-0006 only a pending one.
+Object.assign(tables.memorials[4], { has_content: true, content_updated_at: '2026-12-06T10:00:00Z' });
+tables.memorial_contributions = [
+  { memorial_id: 'wap-0005', kind: 'bio', status: 'published', contributor_name: 'Ruth Irvine', relationship: 'granddaughter', source: 'Family memory',
+    body: 'Came west from Ontario in 1906 and farmed north of town for forty years.\n\nSang bass in the choir. <script>alert(1)</script>' },
+  { memorial_id: 'wap-0005', kind: 'family', status: 'published', contributor_name: 'Ruth Irvine', relationship: 'granddaughter', source: null,
+    body: 'Son of John and Mary Irvine. Married Annie Kerr in 1910.' },
+  { memorial_id: 'wap-0006', kind: 'bio', status: 'pending', contributor_name: 'X', body: 'Still waiting for review, must not show on the page at all.' },
+];
+// Video links (Dec 6): wap-0007 has only a video (must stay noindex) plus a bad row that must not render;
+// wap-0005 adds a Vimeo video and a funeral-home link; wap-0008 is full (3 videos), so the form has no video field.
+const VT = 'https://zpqwrzsgpwwjrlbnfynn.supabase.co/storage/v1/object/public/honour/video/';
+const vid = (memorial_id, video_provider, video_id, body, extra = {}) => ({ memorial_id, kind: 'video', status: 'published', video_provider, video_id, body,
+  contributor_name: 'Ruth Irvine', relationship: 'granddaughter', source: null, video_title: null, video_thumb: null, ...extra });
+tables.memorial_contributions.push(
+  vid('wap-0007', 'youtube', 'dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', { video_title: 'Service for <Tom> & family', video_thumb: VT + 'wap-0007/a.jpg' }),
+  vid('wap-0007', 'youtube', '"><script>x', 'javascript:alert(1)'),
+  vid('wap-0005', 'vimeo', '76979871/8f2e1a9b3c', 'https://vimeo.com/76979871/8f2e1a9b3c', { video_title: 'Celebration of life', video_thumb: VT + 'wap-0005/b.jpg' }),
+  vid('wap-0005', 'link', null, 'https://www.smithfuneralhome.ca/obituaries/james-irvine'),
+  vid('wap-0006', 'youtube', 'aaaaaaaaaaa', 'https://youtu.be/aaaaaaaaaaa', { status: 'pending' }),
+  vid('wap-0008', 'youtube', 'bbbbbbbbbbb', 'https://youtu.be/bbbbbbbbbbb'),
+  vid('wap-0008', 'youtube', 'ccccccccccc', 'https://youtu.be/ccccccccccc'),
+  vid('wap-0008', 'vimeo', '123456789', 'https://vimeo.com/123456789'),
+);
+Object.assign(tables.memorials[3], { has_content: true, content_updated_at: '2026-11-16T00:00:00Z',
+  note: 'Private, South Saskatchewan Regiment. Enlisted at Regina in June 1940 and served in England before landing in France in July 1944. Wounded near Falaise in August 1944, he came home to farm the family quarter north of Wapella and served on the town council for twelve years.' });
 tables.town_books = [{ slug: 'whitewood-sk', pages: 60, title: 'Whitewood test book', ready_at: '2026-11-26T00:00:00Z', revision: 2, revised_at: '2026-11-30T12:00:00Z' }];
 
 try { const mo = require('./data/moosomin.json'); towns.push(mo.town); tables.timeline.push(...mo.timeline); tables.items.push(...mo.items); tables.memorials.push(...mo.memorials); } catch (e) {}
@@ -204,6 +244,28 @@ filt = function (rows, params) {
       const ts = m ? m[2].split(',') : [];
       const rows = tables.items.filter((i) => i.status === 'published' && m && (i.rm === m[1] || (i.scope === 'rm' && ts.includes(i.town))));
       return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    const ok = (body, extra = {}) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json', ...extra } });
+    const pub = tables.memorials.filter((m) => m.status === 'published');
+    // Remembrance RPCs (Nov 23) and memorial_towns (Dec 6).
+    if (table === 'memorials_summary') {
+      const t = u.searchParams.get('p_town'), by = {};
+      const rows = pub.filter((m) => m.town === t);
+      for (const m of rows) by[m.cemetery_id || ''] = (by[m.cemetery_id || ''] || 0) + 1;
+      return ok({ total: rows.length, by_cemetery: by });
+    }
+    if (table === 'memorials_sample') return ok(pub.filter((m) => m.town === u.searchParams.get('p_town')).slice(0, Number(u.searchParams.get('p_n')) || 20));
+    if (table === 'memorials_search') {
+      const qq = (u.searchParams.get('p_q') || '').toLowerCase(), c = u.searchParams.get('p_cem') || '';
+      const rows = pub.filter((m) => m.town === u.searchParams.get('p_town') && (!qq || m.name.toLowerCase().includes(qq)) && (!c || m.cemetery_id === c));
+      return ok({ total: rows.length, rows: rows.slice(0, Number(u.searchParams.get('p_limit')) || 200) });
+    }
+    if (table === 'memorial_towns') return ok([...new Set(pub.map((m) => m.town))].sort());
+    // count=exact (sitemap index): answer with a Content-Range header like PostgREST.
+    const h = (opts && opts.headers) || {};
+    if (table === 'memorials' && /count=exact/.test(h.Prefer || '')) {
+      const n = filt(pub, u.searchParams).length;
+      return ok(n ? [{}] : [], { 'content-range': `0-0/${n}` });
     }
     const res = await base(url, opts);
     if (!['rm_places', 'rm_maps', 'rm_first_owners'].includes(table) || res.status !== 200) return res;

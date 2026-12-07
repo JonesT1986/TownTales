@@ -1,4 +1,5 @@
 // One handler for the add-on pages (keeps the site under Vercel's 12-function limit on the Hobby plan).
+//   ?kind=boot         → town list + counts for the app's first paint (_boot.js)
 //   ?kind=book         → /<town>/book               (_book.js)
 //   ?kind=family       → /<town>/family/<surname>   (_family-report.js)
 //   ?kind=partners     → /partners/funeral-homes    (_partners.js)
@@ -7,12 +8,14 @@
 //   ?kind=donors       → /donors                    (_donors.js)
 //   ?kind=milestones   → /milestones                (_milestones-page.js)
 const PAGES = {
+  boot: () => require('./_boot'),
   book: () => require('./_book'),
   family: () => require('./_family-report'),
   partners: () => require('./_partners'),
   anniversary: () => require('./_anniversary'),
   rm: () => require('./_rm'),
   donors: () => require('./_donors'),
+  community: () => require('./_community'),
   milestones: () => require('./_milestones-page'),
 };
 module.exports = (req, res) => {

@@ -98,7 +98,7 @@
   }
 
   /* ---------- town book request (DRAFT, Wapella only) → existing book_interest table ---------- */
-  var BOOK_TOWNS = { "wapella-sk": true };
+  var PULLED_BOOKS = {}; // add a slug here to hide a finished book
   function wireBookForm(f) {
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -126,6 +126,32 @@
         .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Request my copy"; });
     });
   }
+  /* ---------- book goals (Dec 4 2026): progress bar at the top of every town page ---------- */
+  function goalRpc(fn, args) {
+    return fetch(SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: H({ "Content-Type": "application/json" }), body: JSON.stringify(args) })
+      .then(function (r) { if (!r.ok) throw new Error(fn); return r.json(); });
+  }
+  function goalNext(p) { return p.levels.filter(function (l) { return !l.met; })[0] || p.levels[p.levels.length - 1]; }
+  function goalMeter(have, need) {
+    return '<span style="display:block;height:22px;border:2px solid var(--ink);background:var(--sunk)"><i style="display:block;height:100%;background:var(--red);width:' + Math.min(100, Math.round(100 * have / need)) + '%"></i></span>';
+  }
+  function goalBar(t) {
+    var view = $("#view"), h1 = view && $("h1", view);
+    if (!h1 || $("#tt-goal", view)) return;
+    var sec = document.createElement("section"); sec.id = "tt-goal"; sec.className = "wrap"; sec.hidden = true;
+    var top = h1; while (top.parentNode && top.parentNode !== view) top = top.parentNode;
+    view.insertBefore(sec, top.nextSibling);
+    goalRpc("book_progress", { p_town: t.slug }).then(function (p) {
+      if (!p || !p.levels) return;
+      var n = goalNext(p), url = "/" + encodeURIComponent(t.slug) + "/book";
+      sec.innerHTML = '<div style="border:3px solid var(--ink);background:var(--card);box-shadow:5px 5px 0 var(--wheat);padding:16px 18px;margin-top:14px;display:flex;flex-direction:column;gap:10px">' +
+        '<b style="font:900 1.5rem/1.1 var(--display);text-transform:uppercase">' + esc(p.name) + "'s book: " + n.have + " of " + n.pages + " pages</b>" + goalMeter(n.have, n.pages) +
+        "<span>" + (p.mainStreet ? "✓ Old Main Street photo found" : "<b>Wanted: an old Main Street photo</b> for the cover") + " · " + p.photos + " of " + n.photos + " photos</span>" +
+        '<div class="btns">' + (p.votingOpen ? '<a class="btn" href="' + url + '#vote">Vote to print · ' + Math.min(p.yes, 5) + ' of 5</a>' : '<a class="btn" href="#upload">Add to the book</a>') +
+        '<a class="btn alt" href="' + url + '#goals">See what\'s needed</a></div></div>';
+      sec.hidden = false;
+    }).catch(function () {});
+  }
   function bookBlock(t) {
     var view = $("#view"); if (!view || $("#tt-book", view)) return;
     var anchor = $("#history", view); if (!anchor) return;
@@ -144,7 +170,8 @@
       put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Don\'t see ' + esc(tn) + '\'s book yet?</h2><p>Request it. When it\'s finished we\'ll email you a link to look through it, and you decide if you want a copy.</p>' +
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book#request">Request the ' + esc(tn) + ' book</a></div>');
     };
-    if (BOOK_TOWNS[t.slug]) return ready();
+    goalBar(t);
+    if (PULLED_BOOKS[t.slug]) return ask();
     fetch(SB + "/rest/v1/town_books?slug=eq." + encodeURIComponent(t.slug) + "&select=slug", { headers: H() })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) { rows && rows.length ? ready() : ask(); })
@@ -491,7 +518,7 @@
       '<form class="formbox" data-tt-clipform novalidate style="margin-top:14px">' +
       '<p>Take a clear photo of the clipping, flat and in good light. We\'ll type out the words so they can be searched. Everything is checked before it appears.</p>' +
       '<div class="field"><label for="cl-file">Photo or scan of the clipping</label><input type="file" id="cl-file" name="file" accept="image/*"><div class="cl-prev" id="cl-prev"></div></div>' +
-      '<div class="grid2"><div class="field"><label for="cl-paper">Newspaper <span class="hint">(if you know it)</span></label><input type="text" id="cl-paper" name="paper" placeholder="e.g. Wapella Post"></div>' +
+      '<div class="grid2"><div class="field"><label for="cl-paper">Newspaper <span class="hint">(if you know it)</span></label><input type="text" id="cl-paper" name="paper" placeholder="e.g. the ' + esc(tn) + ' paper"></div>' +
       '<div class="field"><label for="cl-date">Date <span class="hint">(if you know it)</span></label><input type="text" id="cl-date" name="date" placeholder="e.g. June 1952"></div></div>' +
       '<div class="field"><label for="cl-desc">Who\'s in it, what it shows <span class="hint">(optional)</span></label><textarea id="cl-desc" name="desc"></textarea></div>' +
       '<div class="grid2"><div class="field"><label for="cl-name">Your name <span class="hint">(optional)</span></label><input type="text" id="cl-name" name="name"><span class="hint">Shown as "Shared by".</span></div>' +
@@ -621,6 +648,105 @@
     });
   }
 
+  /* ---------- "Create this page" (Dec 6 2026): short biography, family connections, the free photo ---------- */
+  function wireMemPage(f) {
+    if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
+    var BIO_MIN = 80, BIO_MAX = 500;
+    var bio = f.elements.bio, n = $("#cp-bio-n", f), fi = f.elements.file, prev = $("#cp-prev", f);
+    function count() { var l = bio.value.trim().length; n.textContent = l + " / " + BIO_MAX + (l && l < BIO_MIN ? " (at least " + BIO_MIN + ")" : ""); }
+    bio.addEventListener("input", count); count();
+    if (fi) fi.addEventListener("change", function () { var x = fi.files[0]; prev.innerHTML = x && /^image\//.test(x.type) ? '<img alt="" src="' + URL.createObjectURL(x) + '">' : ""; });
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var v = function (k) { var el = f.elements[k]; return el ? String(el.value || "").trim() : ""; };
+      var err = $("#cp-err", f), btn = f.querySelector('button[type="submit"]'), mem = f.getAttribute("data-mem"), file = fi && fi.files[0];
+      err.textContent = "";
+      if (!v("bio") && !v("family") && !file && !v("video")) return (err.textContent = "Please add a short biography, family connections, a photo or a video link.");
+      if (v("bio") && v("bio").length < BIO_MIN) return (err.textContent = "Please write a little more in the biography (at least " + BIO_MIN + " characters).");
+      if (v("video") && !/^https?:\/\/[^\s\/?#@]+\.[a-z]{2,}([:\/?#]\S*)?$/i.test(v("video"))) return (err.textContent = "Please paste the full video link, starting with https://");
+      if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) return (err.textContent = "Please choose a JPG, PNG or WebP photo.");
+      if (!v("name")) return (err.textContent = "Please enter your name.");
+      if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
+      if (!f.elements.ok.checked) return (err.textContent = "Please tick the box to confirm you can share this.");
+      btn.disabled = true; btn.textContent = file ? "Uploading…" : "Sending…";
+      (file ? shrink(file).then(function (blob) {
+        if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("That photo is too large (15 MB maximum)."), { user: 1 });
+        var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+        var path = "photo/" + mem + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+        return fetch(SB + "/storage/v1/object/honour/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
+          .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/honour/" + path; });
+      }) : Promise.resolve("")).then(function (url) {
+        return rpc("submit_memorial_page", { p_memorial_id: mem, p_bio: v("bio"), p_family: v("family"), p_photo_url: url, p_photo_caption: v("caption"), p_photo_kind: v("kind"),
+          p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source"), p_video_url: v("video") || null });
+      }).then(function (r) {
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        f.hidden = true;
+        var code = esc(r.code || "");
+        $("#cp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We got it. A volunteer looks at everything before it goes up, usually within a few days.</p>' +
+          (code ? '<p>Your code is <b>' + code + '</b>. <a href="/#status-' + code + '">Check on it any time</a>.</p>' : "") + "</div>";
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send for review"; });
+    });
+  }
+
+  /* ---------- memorial videos: show our thumbnail; load the YouTube/Vimeo player only when pressed ---------- */
+  function wireVideos() {
+    $$(".rm-vplay img").forEach(function (img) { // a missing thumbnail: keep the dark box and play button only
+      var gone = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+      if (img.complete && !img.naturalWidth) gone(); else img.addEventListener("error", gone);
+    });
+    if (document.documentElement.getAttribute("data-tt-videos")) return;
+    document.documentElement.setAttribute("data-tt-videos", "1");
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest("[data-tt-video]");
+      if (!b) return;
+      var src = b.getAttribute("data-tt-video") || "";
+      if (!/^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(src)) return;
+      ev.preventDefault();
+      var f = document.createElement("iframe");
+      f.src = src; f.title = b.getAttribute("data-title") || "Video";
+      f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+      f.setAttribute("allowfullscreen", ""); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      f.className = "rm-vframe";
+      b.parentNode.replaceChild(f, b);
+    });
+  }
+
+  /* ---------- admin: biographies, family connections and video links waiting for review ---------- */
+  var PG_KIND = { bio: "Biography", family: "Family", video: "Video" };
+  function pgVideo(x) {
+    var p = x.preview || {}, link = '<a href="' + esc(x.body) + '" target="_blank" rel="noopener noreferrer">' + esc(x.body) + "</a>";
+    if (x.video_provider === "link") {
+      return '<p class="small"><b>Link to another site.</b> Open it and check it before approving: ' + link + "</p>" +
+        '<label class="small">Link text <input type="text" class="pg-title" maxlength="200" placeholder="Watch the tribute video"></label>';
+    }
+    var site = x.video_provider === "vimeo" ? "Vimeo" : "YouTube";
+    if (!p.ok) return '<div class="notice warn"><p>This ' + site + " video couldn't be checked" + (p.status ? " (" + esc(p.status) + ")" : "") + ". It may be private or removed, or its owner doesn't allow it to play on other sites. Approving will try again; otherwise decline it.</p></div><p class=\"small\">" + link + "</p>";
+    return '<div class="pg-vid">' + (p.thumb ? '<a href="' + esc(x.body) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(p.thumb) + '" alt="" referrerpolicy="no-referrer"></a>' : "") +
+      '<div class="stack" style="gap:4px"><p class="small">' + site + (p.author ? " · " + esc(p.author) : "") + " · " + link + "</p>" +
+      '<label class="small">Title shown on the page <input type="text" class="pg-title" maxlength="200" value="' + esc(p.title || "") + '"></label></div></div>';
+  }
+  function loadMemPage(out) {
+    out.innerHTML = '<p class="muted">Loading…</p>';
+    ph("page-queue").then(function (r) {
+      var rows = r.items || [];
+      if (!rows.length) { out.innerHTML = '<div class="empty">No biographies, family connections or videos waiting.</div>'; return; }
+      out.innerHTML = "<h3>Biographies, family and videos waiting (" + rows.length + ")</h3><p class=\"small muted\">Free additions to a person's page. Edit the text if needed, then approve. Approving a biography or family block replaces the page's earlier one and makes the page indexable in Google. Videos (up to 3 a page) don't make a page indexable on their own; watch them before approving.</p>" + rows.map(function (x) {
+        var m = x.memorial || {};
+        return '<div class="mp-q pg-q" data-id="' + esc(x.id) + '"><div class="stack" style="gap:6px">' +
+          '<p><a href="/' + esc(x.town) + '/remembrance/' + encodeURIComponent(x.memorial_id) + '" target="_blank" rel="noopener"><b>' + esc(m.name || x.memorial_id) + "</b></a> " + esc([m.birth_date_label, m.death_date_label].filter(Boolean).join(" – ")) +
+          ' · <span class="pill st">' + (PG_KIND[x.kind] || esc(x.kind)) + "</span>" + (x.batch_code ? ' <span class="small muted">code ' + esc(x.batch_code) + "</span>" : "") + "</p>" +
+          (x.kind === "video" ? pgVideo(x) : '<textarea class="pg-body" rows="4" maxlength="1500" aria-label="Text">' + esc(x.body) + "</textarea>") +
+          '<p class="small">From <b>' + esc(x.contributor_name) + "</b>" + (x.relationship ? " (" + esc(x.relationship) + ")" : "") + ' · <a href="mailto:' + esc(x.contributor_email) + '">' + esc(x.contributor_email) + "</a> · " + esc(String(x.created_at).slice(0, 10)) + (x.source ? " · Source: " + esc(x.source) : "") + "</p>" +
+          '<div class="btns"><button class="btn sm" data-tt="pg-ok" data-id="' + esc(x.id) + '">Approve</button><button class="btn sm alt" data-tt="pg-no" data-id="' + esc(x.id) + '">Decline</button></div></div></div>';
+      }).join("");
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
+  }
+  function memPageDecide(b, out, ok) {
+    var box = b.closest(".mp-q"), ta = box && $(".pg-body", box), ti = box && $(".pg-title", box);
+    b.disabled = true;
+    ph("page-decide", { id: b.getAttribute("data-id"), ok: ok, body: ok && ta ? ta.value : null, title: ok && ti ? ti.value : null }).then(function () { loadMemPage(out); }, function (e) { b.disabled = false; window.alert(e.message); });
+  }
+
   /* ---------- admin: free Remembrance photos waiting for review ---------- */
   function ph(action, payload) {
     var body = { action: action }; for (var k in payload) body[k] = payload[k];
@@ -661,7 +787,7 @@
     sec.innerHTML = '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
       '<div class="tt-qgroups">' +
       '<div class="tt-qg"><h3>Archive review</h3><p class="small muted">Newspaper clippings, photos, stories and documents. Clippings go here, never to Remembrance.</p><div class="btns"><button class="btn sm" data-tt="cl-load">Clippings waiting</button><button class="btn sm alt" data-tt="cl-all">All clippings (incl. approved)</button></div></div>' +
-      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button></div></div>' +
+      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button><button class="btn sm alt" data-tt="pg-load">Biographies, family and videos</button></div></div>' +
       '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Book waitlist</button></div></div>' +
       '</div><div id="tt-adm-out" class="stack"></div>';
     host.parentNode.insertBefore(sec, host.nextSibling);
@@ -677,6 +803,9 @@
       if (a === "mp-load") return loadMemPhotos(out);
       if (a === "mp-ok") return memPhotoDecide(b, out, true);
       if (a === "mp-no") return memPhotoDecide(b, out, false);
+      if (a === "pg-load") return loadMemPage(out);
+      if (a === "pg-ok") return memPageDecide(b, out, true);
+      if (a === "pg-no") return memPageDecide(b, out, false);
       if (a === "bk-ready") return bkReady(b, out);
       if (a === "bk-changes") return bkChanges(b);
       if (a === "bk-revise") return bkRevise(b, out);
@@ -1062,8 +1191,23 @@
     sec.id = "tt-homebooks"; sec.className = "wrap";
     sec.innerHTML = '<div class="grow" style="max-width:none"><p class="eyebrow">TownTales books</p><h2>Buy a town history book</h2>' +
       "<p>Each town's page becomes a printed or digital history book, with every source. <b>The more history is added to a town's page, the better its book will be.</b> Printed to order, free shipping in Canada.</p>" +
-      '<div class="btns"><a class="btn" href="/books">See the books</a><a class="btn alt" href="#upload">Add to your town\'s page</a></div></div>';
+      '<div class="btns"><a class="btn" href="/books">See the books</a><a class="btn alt" href="#upload">Add to your town\'s page</a></div></div>' +
+      '<div class="grow" style="max-width:none;margin-top:18px"><p class="eyebrow">Community books</p><h2>History books by local people</h2>' +
+      "<p>Have your own family, church, school or town history book? Sell it here. Listing is free.</p>" +
+      '<div class="btns"><a class="btn" href="/sell-your-book">Sell your history book</a><a class="btn alt" href="/community-books">See community books</a></div></div>';
     grow.parentNode.insertBefore(sec, grow);
+    goalRpc("books_closest", { p_limit: 6 }).then(function (list) {
+      list = (list || []).filter(function (p) { return p && p.levels; });
+      if (!list.length || !sec.isConnected) return;
+      var box = document.createElement("div"); box.className = "grow"; box.style.cssText = "max-width:none;margin-bottom:18px";
+      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Towns closest to a book</h2><p>64 pages makes a book, 76 allows hardcover and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:10px">' + list.map(function (p) {
+          var n = goalNext(p);
+          return '<a href="/' + encodeURIComponent(p.town) + '/book#goals" style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);background:var(--card);padding:12px;text-decoration:none;color:var(--ink)"><b style="font:900 1.35rem/1 var(--display);text-transform:uppercase">' + esc(p.name) + "</b>" + goalMeter(n.have, n.pages) +
+            '<span class="small">' + n.have + " of " + n.pages + " pages" + (p.votingOpen ? " · " + Math.min(p.yes, 5) + " of 5 votes" : "") + "</span></a>";
+        }).join("") + "</div>";
+      sec.insertBefore(box, sec.firstChild);
+    }).catch(function () {});
   }
   function recentBlock() {
     var view = $("#view"), grow = view && $("#grow", view);
@@ -1261,6 +1405,8 @@
     $$("[data-tt-memform]").forEach(function (f) { try { wireMemForm(f); } catch (e) {} });
     $$("[data-tt-contact]").forEach(function (f) { try { wireContact(f); } catch (e) {} });
     $$("[data-tt-memphoto]").forEach(function (f) { try { wireMemPhoto(f); } catch (e) {} });
+    $$("[data-tt-mempage]").forEach(function (f) { try { wireMemPage(f); } catch (e) {} });
+    if ($("[data-tt-video]")) { try { wireVideos(); } catch (e) {} }
     $$("[data-tt-bookform]").forEach(function (f) { try { wireBookForm(f); } catch (e) {} });
     try { watchUploadRm(); } catch (e) {}
     $$("[data-tt-rmhist]").forEach(function (f) { try { wireRmHist(f); } catch (e) {} });

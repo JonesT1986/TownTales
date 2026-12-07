@@ -185,8 +185,8 @@ module.exports = async (req, res) => {
 
       if (slug === '_home') {
         if (!/rel=["']canonical["']/i.test(html)) inject.push('<link rel="canonical" href="' + SITE + '/">');
-        inject.push(jsonLd({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'TownTales', url: SITE + '/', description: 'Community-built history of small prairie towns: old photos, stories, clippings and timelines.' }));
-        main = '<section class="wrap stack" id="ssr-home"><h1>Prairie Town History: Photos, Stories and Books</h1>' +
+        inject.push(jsonLd({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'TownTales', url: SITE + '/', description: 'Community-built history of small towns across Canada: old photos, stories, clippings and timelines.' }));
+        main = '<section class="wrap stack" id="ssr-home"><h1>Small-Town History: Photos, Stories and Books</h1>' +
           '<p>Old photos, stories, clippings and a timeline for ' + towns.length + ' small towns, built from what locals share.</p>' +
           '<p>New towns are added every week — and every town\'s history grows with your help. <a href="/#upload">Add a memory, a photo, or your family\'s story →</a></p>' +
           '<h2>This site grows one town, and one memory, at a time.</h2>' +
@@ -233,7 +233,15 @@ module.exports = async (req, res) => {
         }
       }
 
-      if (main) html = html.replace('<main id="view"></main>', '<main id="view">' + main + '</main>');
+      // Ask for the app's town list as soon as the page starts arriving.
+      inject.push('<script>if(location.hash.indexOf("#admin")!==0){window.ttBoot=fetch("/api/extra?kind=boot");window.ttBoot.catch(function(){})}</script>');
+      if (main) {
+        // Visitors with JavaScript see "Loading" instead of the plain text while the app starts. The text stays in the
+        // page for search engines, shows without JavaScript, and is revealed after 8 seconds if the app never draws.
+        inject.push('<style>.tt-load{display:none}.tt-wait .tt-load{display:block;text-align:center;padding:30vh 16px;font:700 1.2rem/1.4 var(--hand);color:var(--red)}.tt-wait .tt-text{display:none}.tt-wait #view{min-height:100vh}</style>' +
+          '<script>(function(c){c.add("tt-wait");setTimeout(function(){c.remove("tt-wait")},8000)})(document.documentElement.classList)</script>');
+        html = html.replace('<main id="view"></main>', () => '<main id="view"><p class="tt-load" role="status">Loading TownTales…</p><div class="tt-text">' + main + '</div></main>');
+      }
       if (towns.length) html = html.replace('</footer>', directory(towns, slug) + '</footer>');
       if (inject.length) html = html.replace('</head>', inject.join('') + '</head>');
     }
