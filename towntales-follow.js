@@ -80,9 +80,21 @@
     document.head.appendChild(st);
   }
 
+  /* ---------- is the feature switched on in the database yet? ---------- */
+  // One tiny anonymous call. If the follow functions aren't installed (404), no button is shown anywhere.
+  var ready = null;
+  function isReady() {
+    if (!ready) ready = fetch(SB_URL + "/rest/v1/rpc/follow_state", { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_kind: "town", p_ref: "x" }) })
+      .then(function (r) { return r.ok; }, function () { return false; });
+    return ready;
+  }
+
   /* ---------- the Follow button ---------- */
   var KIND_WORD = { town: "town", rm: "RM", memorial: "page" };
+  var on = null;
   function mountButton() {
+    if (on === null) { isReady().then(function (v) { on = v; if (v) soon(); }); return; }
+    if (!on) return;
     var t = target();
     var old = $(".tt-fw");
     if (!t) { if (old) old.remove(); return; }
@@ -166,6 +178,7 @@
     bell.setAttribute("aria-label", "Following" + (n ? ", " + n + " new" : ""));
   }
   function refreshBell() {
+    if (on === false) return Promise.resolve();
     if (!hasSession()) { if (bell) { bell.remove(); bell = null; } feed = null; return Promise.resolve(); }
     return rpc("follow_feed").then(function (f) { feed = f; mountBell(); setBadge(f && f.unseen ? Number(f.unseen) : 0); if ($(".tt-panel")) drawPanel(); }, function () {});
   }
