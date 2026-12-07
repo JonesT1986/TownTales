@@ -837,7 +837,7 @@ if(a==="reset"){local.reset();route();return;}
 document.getElementById("demo-bar").hidden=LIVE;
 /* draw only after the deferred add-on scripts have started, as when the data took longer to arrive */
 const domReady=new Promise(ok=>{if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ok);else ok();});
-Promise.all([DB.load(),domReady]).then(()=>route(),err=>{document.getElementById("view").innerHTML=`<section class="wrap stack"><h1>TownTales is taking a breather</h1><p class="muted">We couldn't reach the database. Please try again in a minute.</p></section>`;console.error(err);});
+(function boot(n){Promise.all([DB.load(),domReady]).then(()=>route(),err=>{console.error(err);if(n<2){setTimeout(()=>boot(n+1),1500*(n+1));return;}document.getElementById("view").innerHTML=`<section class="wrap stack"><h1>TownTales is taking a breather</h1><p class="muted">We couldn't load the towns just now. This is usually brief, and your photos and stories are safe.</p><div class="btns"><button class="btn" type="button" id="retry-load">Try again</button></div></section>`;const b=document.getElementById("retry-load");if(b)b.addEventListener("click",()=>{b.disabled=true;b.textContent="Trying…";boot(0);});});})(0);
 })();
 </script>
 </body>
