@@ -4,7 +4,7 @@
 const town = require('./town');
 const TAG = '<script src="/api/fam?v=2" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=1" defer></script>';
-const COMMUNITY_TAG = '<script src="/towntales-community.js?v=1" defer></script>';
+const COMMUNITY_TAG = '<script src="/towntales-community.js?v=2" defer></script>';
 const EXTRA_TAG = '<script src="/towntales-extra.js?v=31" defer></script>';
 const ADMIN_TAG = '<script src="/towntales-admin.js?v=10" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
