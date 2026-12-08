@@ -329,6 +329,24 @@ ${hasPhoto ? '' : `<div class="field"><label for="cp-file">A photo <span class="
 </form><div id="cp-done" role="status"></div></details>`;
 }
 
+// "Keep going" links under a memorial (Dec 8 2026): same last name, same cemetery. Never breaks the page.
+async function keepGoing(m, town, cem) {
+  const words = String(m.name || '').replace(/\([^)]*\)|"[^"]*"/g, ' ').replace(/,?\s+(jr|sr|ii|iii|iv)\.?$/i, '').trim().split(/\s+/);
+  const last = words.length > 1 ? words[words.length - 1].replace(/[^A-Za-zÀ-ÿ'-]/g, '') : '';
+  const base = `memorials?status=eq.published&id=neq.${encodeURIComponent(m.id)}&select=id,town,name,birth_date_label,death_date_label`;
+  const named = last.length > 1 ? `&name=ilike.${encodeURIComponent('* ' + last)}` : '';
+  const none = () => [];
+  const [here, near, away] = await Promise.all([
+    named ? q(`${base}&town=eq.${encodeURIComponent(town.slug)}${named}&order=name&limit=8`).catch(none) : [],
+    m.cemetery_id ? q(`${base}&cemetery_id=eq.${encodeURIComponent(m.cemetery_id)}&name=gt.${encodeURIComponent(m.name)}&order=name&limit=5`).catch(none) : [],
+    named ? q(`${base}&town=neq.${encodeURIComponent(town.slug)}${named}&order=has_content.desc&limit=6`, { timeout: 2500 }).catch(none) : [],
+  ]);
+  const townName = (s) => String(s).replace(/-[a-z]{2}$/, '').replace(/(^|-)([a-z])/g, (x, a, b) => (a ? ' ' : '') + b.toUpperCase());
+  const list = (title, rows, showTown) => rows.length ? `<h3>${esc(title)}</h3><ul>${rows.map((r) => `<li><a href="/${esc(r.town)}/remembrance/${encodeURIComponent(r.id)}">${esc(r.name)}</a>${showTown ? ` <span class="muted">${esc(townName(r.town))}</span>` : ''}</li>`).join('')}</ul>` : '';
+  const out = list(`Others named ${last} in ${town.name}`, here) + list(cem ? `Also at ${cem.name}` : 'Also in this cemetery', near) + list(`${last} in other towns`, away, true);
+  return out ? `<div class="rm-keep"><h2>Keep going</h2>${out}</div>` : '';
+}
+
 async function memorialPage(req, res, town, id, url) {
   let freePhotoRow = null, contribs = [];
   const [rows, hrows] = await Promise.all([
@@ -357,6 +375,7 @@ async function memorialPage(req, res, town, id, url) {
   contribs = contribs.filter((c) => c.kind === 'bio' || c.kind === 'family'); // only words count as content
   const hasContent = indexable(m, h, freePhotoRow, contribs);
   const bio = contribs.find((c) => c.kind === 'bio');
+  const more = await keepGoing(m, town, cem);
 
   const main = `<section class="wrap stack rm rm-person" style="padding-top:22px">
 ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembrance</a>`)}
@@ -374,6 +393,7 @@ ${m.note ? `<p class="rm-note">${esc(m.note)}</p>` : ''}
 ${srcHtml(m.source, m.source_url)}
 </div>
 <p class="small muted">Dates and places are shown exactly as the source records them.</p>
+${more}
 ${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg, videoCount: videos.length })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
 <div class="btns"><a class="btn${!h && cfg.link ? ' alt' : ''}" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
