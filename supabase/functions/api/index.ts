@@ -12,7 +12,7 @@ import { linksStatus, readLink } from "./links.ts";
 import { stripeWebhook, honourQueue, honourModerate } from "./honour.ts";
 import { bookQueue, bookModerate } from "./books.ts";
 import { buildEntries, type ArchiveItem, type ModelReply } from "./timeline.ts";
-import { reports, reportResolve, reportDelete, moderateBulk, settings, rebuildDue, contacts, waitlist, waitlistRemove } from "./admin.ts";
+import { reports, reportResolve, reportDelete, moderateBulk, itemEdit, settings, rebuildDue, contacts, waitlist, waitlistRemove } from "./admin.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -102,6 +102,7 @@ Deno.serve(async (req) => {
   if (action === "report-resolve") return reportResolve(ctx, body);
   if (action === "report-delete") return reportDelete(ctx, body);
   if (action === "moderate-bulk") return moderateBulk(ctx, body);
+  if (action === "item-edit") return itemEdit(ctx, body);
   if (action === "settings") return settings(ctx, body);
   if (action === "honour-queue") return honourQueue(ctx, body);
   if (action === "honour-moderate") return honourModerate(ctx, body);
