@@ -67,10 +67,10 @@ function build(r: { town_slug: string; town_name: string; stage: string; name: s
 <p style="margin:0 0 14px">Hi ${esc(first)},</p>${body}
 <p style="text-align:center;margin:22px 0"><a href="${link}" style="display:inline-block;background:#B4512C;color:#fff;padding:14px 24px;text-decoration:none;font-weight:bold;font-size:17px">${esc(c.cta)}</a></p>
 <p style="margin:0 0 14px">You’re getting this because you follow ${t} on TownTales. Thank you for helping keep its story.</p>
-<p style="margin:0 0 18px">TownTales</p></div>
+<p style="margin:0 0 18px">TownTales</p><p style="margin:0 0 18px"><a href="https://www.facebook.com/TownTalesCA/">Follow TownTales on Facebook</a></p></div>
 <div style="border-top:1px solid #d8cfbd;padding:12px 24px;font-size:13px;color:#5b6770">Don’t want book emails for ${t}? <a href="${manage}">Open your Following list</a> and untick “Email me about the book”, or unfollow.</div>
 </div></div>`;
-  const text = `${c.emoji} ${c.head}\n\nHi ${first},\n\n${c.lines.join("\n\n")}\n\n${c.cta}: ${link}\n\nYou're getting this because you follow ${r.town_name} on TownTales. Thank you for helping keep its story.\nTownTales\n\nDon't want book emails for ${r.town_name}? Open your Following list and untick "Email me about the book", or unfollow: ${manage}`;
+  const text = `${c.emoji} ${c.head}\n\nHi ${first},\n\n${c.lines.join("\n\n")}\n\n${c.cta}: ${link}\n\nYou're getting this because you follow ${r.town_name} on TownTales. Thank you for helping keep its story.\nTownTales\n\nDon't want book emails for ${r.town_name}? Open your Following list and untick "Email me about the book", or unfollow: ${manage}\n\nFollow TownTales on Facebook: https://www.facebook.com/TownTalesCA/`;
   return { html, text, subject: `${c.emoji} ${c.head}` };
 }
 

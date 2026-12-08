@@ -58,8 +58,8 @@ Deno.serve(async (req) => {
 <blockquote style="margin:14px 0;padding:10px 14px;border-left:4px solid #B4512C;background:#FBF4E4;white-space:pre-wrap">${esc(message)}</blockquote>
 <p>To answer, just reply to this email. It goes straight to ${esc(name)}, and they will see your address when you do. If you'd rather not reply, ignore this email and nothing is shared.</p>
 <p style="font-size:13px;color:#5b6770">You get this because you ticked "OK to contact me" when you shared this on TownTales. To stop messages, email towntalesinfo@gmail.com and we'll switch it off.</p>
-<p>TownTales</p></div>`;
-  const text = `Hi ${first},\n\n${name} saw "${it.title}" on TownTales (${link}) and sent you a message:\n\n${message}\n\nTo answer, just reply to this email. It goes straight to ${name}, and they will see your address when you do. If you'd rather not reply, ignore this email and nothing is shared.\n\nYou get this because you ticked "OK to contact me" when you shared this on TownTales. To stop messages, email towntalesinfo@gmail.com and we'll switch it off.\n\nTownTales`;
+<p>TownTales<br><a href="https://www.facebook.com/TownTalesCA/">Follow TownTales on Facebook</a></p></div>`;
+  const text = `Hi ${first},\n\n${name} saw "${it.title}" on TownTales (${link}) and sent you a message:\n\n${message}\n\nTo answer, just reply to this email. It goes straight to ${name}, and they will see your address when you do. If you'd rather not reply, ignore this email and nothing is shared.\n\nYou get this because you ticked "OK to contact me" when you shared this on TownTales. To stop messages, email towntalesinfo@gmail.com and we'll switch it off.\n\nTownTales\n\nFollow TownTales on Facebook: https://www.facebook.com/TownTalesCA/`;
   const sr = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({ from: Deno.env.get("BOOK_MAIL_FROM") || "TownTales <books@towntales.ca>", to: [it.contact_email], reply_to: name.replace(/[<>",]/g, "") + " <" + email + ">", subject: "Someone has a message about your item on TownTales", html, text }),
