@@ -112,8 +112,14 @@ var TT_SHOWN = Date.now();
       btn.disabled = true; btn.textContent = "Sending…";
       // Nov 27 2026: RM pages use the same form with data-rm; those go to rm_book_interest.
       var rmSlug = f.getAttribute("data-rm");
-      var row = { name: v("name").slice(0, 120), email: v("email").slice(0, 200).toLowerCase(), format: v("format"), copies: parseInt(v("copies"), 10) || 1, updates_ok: f.elements.updates.type === "hidden" ? true : !!f.elements.updates.checked };
+      var row = { name: v("name").slice(0, 120), email: v("email").slice(0, 200).toLowerCase(), format: "unsure", copies: 1, updates_ok: f.elements.updates.type === "hidden" ? true : !!f.elements.updates.checked };
       if (rmSlug) row.rm = rmSlug; else row.town = f.getAttribute("data-town");
+      // Dec 8 2026: one request, any number of each edition.
+      var kinds = [["qty_paperback", "softcover"], ["qty_hardcover", "hardcover"], ["qty_digital", "digital"]].filter(function (k) { return f.elements[k[0]] && +v(k[0]) > 0; });
+      if (kinds.length) {
+        row.format = kinds.length > 1 ? "both" : kinds[0][1];
+        row.copies = kinds.reduce(function (s, k) { row[k[0]] = +v(k[0]); return s + row[k[0]]; }, 0);
+      }
       fetch(SB + "/rest/v1/" + (rmSlug ? "rm_book_interest" : "book_interest"), { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }),
         body: JSON.stringify(row) })
         .then(function (r) {
@@ -1135,16 +1141,23 @@ var TT_SHOWN = Date.now();
       rows.forEach(function (w) { var t = w.town || "(no town)"; if (!by[t]) { by[t] = []; order.push(t); } by[t].push(w); people[String(w.email || w.id).toLowerCase()] = 1; });
       order.sort(function (x, y) { return by[y].length - by[x].length || x.localeCompare(y); });
       var n = Object.keys(people).length;
-      var fmt = { digital: "Digital", print: "Printed", both: "Printed and digital", unsure: "Not sure yet" };
+      var fmt = { digital: "Digital", print: "Printed", softcover: "Paperback", hardcover: "Hardcover", both: "Mixed", unsure: "Not sure yet" };
       out.innerHTML = order.length ? "<p><b>" + n + (n === 1 ? " person" : " people") + " · " + rows.length + (rows.length === 1 ? " request" : " requests") + " · " + order.length + (order.length === 1 ? " town" : " towns") + "</b></p>" +
         order.map(function (t) {
           var list = by[t], copies = list.reduce(function (s, w) { return s + (Number(w.copies) || 1); }, 0), emails = list.map(function (w) { return w.email; }).filter(Boolean).join(", ");
           return '<details class="qitem"><summary><b>' + esc(wlTown(t)) + "</b> · " + list.length + " waiting · " + copies + (copies === 1 ? " copy" : " copies") + '<span class="small muted" data-wlp="' + esc(t) + '"></span></summary>' +
             list.map(function (w) {
-              return '<div style="border-top:1px solid var(--ink);padding:10px 0;overflow-wrap:anywhere"><p><b>' + esc(w.name || "—") + '</b><br><a href="mailto:' + esc(w.email) + '">' + esc(w.email) + '</a><br><span class="small muted">' + esc(fmt[w.format] || w.format || "") + " · " + esc(w.copies || 1) + (Number(w.copies) > 1 ? " copies" : " copy") + " · asked " + esc(new Date(w.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })) + '</span></p><button class="btn sm alt" data-tt="wl-del" data-id="' + esc(w.id) + '">Remove</button></div>';
+              return '<div style="border-top:1px solid var(--ink);padding:10px 0;overflow-wrap:anywhere"><p><b>' + esc(w.name || "—") + '</b><br><a href="mailto:' + esc(w.email) + '">' + esc(w.email) + '</a><br><span class="small muted"><span data-wlq="' + esc(w.id) + '">' + esc(fmt[w.format] || w.format || "") + "</span> · " + esc(w.copies || 1) + (Number(w.copies) > 1 ? " copies" : " copy") + " · asked " + esc(new Date(w.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })) + '</span></p><button class="btn sm alt" data-tt="wl-del" data-id="' + esc(w.id) + '">Remove</button></div>';
             }).join("") +
             '<div class="btns"><button class="btn sm alt" data-tt="wl-copy" data-emails="' + esc(emails) + '">Copy all emails</button>' + (t.indexOf("rm/") === 0 ? "" : '<a class="btn sm alt" href="/' + esc(t) + '/book" target="_blank" rel="noopener">Book page</a>') + "</div></details>";
         }).join("") : '<div class="empty">Nobody is waiting on a book yet.</div>';
+      goalRpc("book_qty", { p_ids: rows.map(function (w) { return w.id; }) }).then(function (qs) {
+        (qs || []).forEach(function (q) {
+          var parts = [[q.qty_paperback, "paperback"], [q.qty_hardcover, "hardcover"], [q.qty_digital, "digital"]].filter(function (x) { return x[0] > 0; });
+          var el = parts.length && out.querySelector('[data-wlq="' + q.id + '"]');
+          if (el) el.textContent = parts.map(function (x) { return x[0] + " " + x[1]; }).join(", ");
+        });
+      }).catch(function () {});
       order.forEach(function (t) {
         if (t.indexOf("rm/") === 0) return;
         goalRpc("book_progress", { p_town: t }).then(function (p) {

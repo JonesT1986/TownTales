@@ -599,10 +599,7 @@ ${orderSection(town, eds)}
 <div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" name="name" required autocomplete="name"></div>
 <div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">Only used to tell you about your book. Never shown.</span></div>
 </div>
-<div class="grid2">
-<div class="field"><label for="bk-format">Which edition?</label><select id="bk-format" name="format"><option value="digital">Digital edition</option><option value="print">Printed book</option><option value="both">Both</option><option value="unsure">Not sure yet</option></select></div>
-<div class="field"><label for="bk-copies">How many copies?</label><select id="bk-copies" name="copies">${[1, 2, 3, 4, 5, 10].map((c) => `<option>${c}</option>`).join('')}</select></div>
-</div>
+${qtyFields()}
 <label class="bk-check"><input type="checkbox" name="updates" checked> Tell me when the ${esc(town.name)} book gets new pages</label>
 <label class="bk-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="bk-err" role="alert"></p>
@@ -636,6 +633,15 @@ module.exports.finishedBooks = finishedBooks;
 module.exports.booksSection = booksSection;
 module.exports.requestCounts = requestCounts;
 
+// One request can ask for any mix of editions (Dec 8 2026).
+function qtyFields() {
+  const opts = Array.from({ length: 11 }, (_, i) => `<option>${i}</option>`).join('') + '<option>15</option><option>20</option>';
+  const one = (key, label) => `<div class="field"><label for="bk-q-${key}">${label}</label><select id="bk-q-${key}" name="qty_${key}">${opts}</select></div>`;
+  return `<fieldset style="border:0;padding:0;margin:0 0 6px"><legend><b>How many of each would you like?</b></legend>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px">${one('paperback', 'Paperback')}${one('hardcover', 'Hardcover')}${one('digital', 'Digital')}</div>
+<p class="small muted" style="margin:4px 0 0">Mix them any way you like. Not sure yet? Leave them at 0.</p></fieldset>`;
+}
+
 // Towns without a book yet: "Don't see your book yet?" request page. Requests show which towns to build next, and
 // everyone on the list gets an email with a link to the finished book when it is ready.
 function waitlist(res, town, asked, prog) {
@@ -658,10 +664,7 @@ ${goals.progressSection(prog)}
 <div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" name="name" required autocomplete="name"></div>
 <div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">You'll get an email confirming you're on the list, then another when the book is ready to be printed. Never shown, never shared.</span></div>
 </div>
-<div class="grid2">
-<div class="field"><label for="bk-format">Which would you want?</label><select id="bk-format" name="format"><option value="digital">Digital edition</option><option value="print">Printed book</option><option value="both">Both</option><option value="unsure">Not sure yet</option></select></div>
-<div class="field"><label for="bk-copies">How many copies?</label><select id="bk-copies" name="copies">${[1, 2, 3, 4, 5, 10].map((c) => `<option>${c}</option>`).join('')}</select></div>
-</div>
+${qtyFields()}
 <input type="hidden" name="updates" value="on">
 <label class="bk-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="bk-err" role="alert"></p>
