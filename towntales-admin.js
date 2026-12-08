@@ -12,7 +12,7 @@
   var T = window.TTapp; if (!T || !T.P || !T.P.admin) return;
   var A = T.A, P = T.P, live = T.live, DB = T.DB, route = T.route, town = T.town, esc = T.esc, KINDS = T.KINDS, pending = T.pending, LIVE = T.LIVE, loadedTowns = T.loadedTowns;
 
-  var qf = { town: "", src: "", sel: new Set() };
+  var qf = { town: "", src: "", sel: new Set() }, editing = "";
   var rf = { show: "open", data: null, err: "" };
   var settings = null, settingsErr = false, focusMiss = "";
 
@@ -77,6 +77,20 @@
     return '<p>' + rmCov.rms.length + " RMs loaded." + (empty ? " " + empty + " have no places, maps or first owners yet." : "") + '</p><div style="overflow:auto"><table class="tbl"><thead><tr><th>RM</th><th>Towns</th><th>Places</th><th>Maps</th><th>First owners</th><th>History intro</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   };
 
+  /* ---------- edit a waiting item (Dec 8 2026) ---------- */
+  function editBox(i) {
+    var f = function (id, label, val, tag, hint) {
+      return '<div class="field"><label for="tta-e-' + id + '">' + label + "</label>" + (tag === "ta"
+        ? '<textarea id="tta-e-' + id + '" rows="7">' + esc(val || "") + "</textarea>" : '<input id="tta-e-' + id + '" value="' + esc(val || "") + '">') +
+        (hint ? '<p class="small muted">' + hint + "</p>" : "") + "</div>";
+    };
+    return '<div class="qitem" id="tta-item-' + esc(i.id) + '"><div class="top"><h3>Edit before publishing</h3></div>' + qimg(i) +
+      f("title", "Title", i.title) + f("date", "Date (when it happened)", i.date_label, "", 'For example "1922", "June 1937" or "1950s". The year places it on the timeline.') +
+      f("body", "Story / what it shows", i.body, "ta") + f("source", "Source", i.source) +
+      '<div class="btns"><button class="btn sm" data-tta="edit-save" data-id="' + esc(i.id) + '">Save</button>' +
+      '<button class="btn sm alt" data-tta="edit-cancel">Cancel</button></div><p class="tt-msg" id="tta-emsg" role="status"></p></div>';
+  }
+
   /* ---------- review queue ---------- */
   A.queue = function () {
     if (LIVE && !T.queueLoaded) {
@@ -127,12 +141,13 @@
 
     var list = shown.map(function (i) {
       var s = srcOf(i);
+      if (editing === i.id) return editBox(i);
       return '<div class="qitem" id="tta-item-' + esc(i.id) + '"><div class="top"><label class="tta-check tta-pick"><input type="checkbox" data-tta="pick" data-id="' + esc(i.id) + '"' + (qf.sel.has(i.id) ? " checked" : "") + '><span class="sr">Select</span></label><h3>' + esc(i.title) + "</h3><span>" +
         '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span>" + (i.batch_code ? ' <button type="button" class="pill" data-tta="pick-batch" data-code="' + esc(i.batch_code) + '" title="Tick everything sent together with this one">Batch ' + esc(i.batch_code) + " (tick all)</button>" : "") + "</span></div>" +
         qimg(i) + "<p>" + esc(i.body) + "</p>" +
         '<dl class="kv"><dt>When</dt><dd>' + esc(i.date_label || "—") + "</dd><dt>Source</dt><dd>" + esc(i.source || "—") +
         (i.source_url ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener">open page</a>' : "") + "</dd><dt>From</dt><dd>" + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "</dd></dl>" +
-        '<div class="btns"><button class="btn sm" data-act="approve" data-id="' + esc(i.id) + '">Publish</button><button class="btn sm alt" data-act="decline" data-id="' + esc(i.id) + '">Trash</button></div></div>';
+        '<div class="btns"><button class="btn sm" data-act="approve" data-id="' + esc(i.id) + '">Publish</button>' + (LIVE ? '<button class="btn sm alt" data-tta="edit" data-id="' + esc(i.id) + '">Edit</button>' : "") + '<button class="btn sm alt" data-act="decline" data-id="' + esc(i.id) + '">Trash</button></div></div>';
     }).join("");
 
     applyFocus("item-");
@@ -388,6 +403,21 @@
     if (a === "pub-town") {
       if (!confirm("Publish all " + plural(shown.length, "item") + " for " + townName(qf.town) + (qf.src ? " (" + SRC[qf.src] + " only)" : "") + "?")) return;
       return bulk(shown.map(function (i) { return i.id; }), "published", "Published {n} for " + townName(qf.town) + ".");
+    }
+    if (a === "edit") { editing = id; route(); var box = document.getElementById("tta-item-" + id); if (box) box.scrollIntoView({ block: "start" }); return; }
+    if (a === "edit-cancel") { editing = ""; route(); return; }
+    if (a === "edit-save") {
+      var v = function (k) { var e = document.getElementById("tta-e-" + k); return e ? e.value : ""; };
+      var em = function (t, ok) { var m = document.getElementById("tta-emsg"); if (m) { m.textContent = t; m.className = "tt-msg " + (ok ? "ok" : "err"); } };
+      if (!v("title").trim()) { em("Give it a title first."); return; }
+      b.disabled = true; em("Saving…", true);
+      fetch("https://zpqwrzsgpwwjrlbnfynn.supabase.co/functions/v1/admin-edit", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": sessionStorage.getItem("tt-admin") || "" },
+        body: JSON.stringify({ id: id, fields: { title: v("title"), date_label: v("date"), body: v("body"), source: v("source") } }) })
+        .then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error(((function () { try { return JSON.parse(t).error; } catch (e) { return ""; } })()) || t); return JSON.parse(t); }); }).then(function (r) {
+        T.S.items = T.S.items.map(function (x) { return x.id === id ? Object.assign({}, x, r.item) : x; });
+        editing = ""; route(); setTimeout(function () { msg("Saved. Press Publish when you're ready.", true); }, 50);
+      }, function (e) { b.disabled = false; em("That didn't work: " + e.message); });
+      return;
     }
     if (a === "rep-resolve" || a === "rep-reopen") {
       b.disabled = true;
