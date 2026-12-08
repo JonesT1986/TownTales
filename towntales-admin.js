@@ -190,11 +190,12 @@
     var open = rf.data.filter(function (r) { return !r.done; }).length;
     var head = '<div class="tta-bar"><label class="tta-check"><input type="checkbox" data-tta="rep-all"' + (rf.show === "all" ? " checked" : "") + "> Show resolved reports too</label>" +
       '<p class="small muted">' + (open ? plural(open, "open report") + ". Only open reports appear in the morning email." : "No open reports.") + '</p><p class="tt-msg" id="tta-msg" role="status"></p></div>';
-    var list = rf.data.length ? rf.data.map(function (r) {
+    var urgent = function (r) { return !r.done && String(r.what || "").indexOf("URGENT:") === 0; };
+    var list = rf.data.length ? rf.data.slice().sort(function (a, b) { return urgent(b) - urgent(a); }).map(function (r) {
       var when = new Date(r.created_at).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" });
       var res = r.resolved_at ? new Date(r.resolved_at).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) : "";
       return '<div class="qitem' + (r.done ? " tta-done" : "") + '" id="tta-report-' + esc(r.id) + '"><div class="top"><h3>' + esc(r.what || "(no subject)") + "</h3><span>" +
-        (r.done ? '<span class="pill doc">Resolved ' + esc(res) + "</span>" : '<span class="pill new">Open</span>') + "</span></div>" +
+        (r.done ? '<span class="pill doc">Resolved ' + esc(res) + "</span>" : (urgent(r) ? '<span class="pill new" style="background:#8A2D14;color:#fff">Urgent</span> ' : "") + '<span class="pill new">Open</span>') + "</span></div>" +
         '<p class="tta-text">' + esc(r.text) + "</p>" +
         '<dl class="kv">' + (r.town ? "<dt>Town</dt><dd>" + esc(r.town) + "</dd>" : "") + '<dt>From</dt><dd>' + esc(r.name || "(no name)") + (r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</dd><dt>Sent</dt><dd>" + esc(when) + "</dd></dl>" +
         '<div class="btns">' + (r.done ? '<button class="btn sm alt" data-tta="rep-reopen" data-id="' + esc(r.id) + '">Reopen</button>' : '<button class="btn sm" data-tta="rep-resolve" data-id="' + esc(r.id) + '">Resolve</button>') +

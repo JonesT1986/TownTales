@@ -9,7 +9,7 @@ const SB = 'https://zpqwrzsgpwwjrlbnfynn.supabase.co';
 const KEY = 'sb_publishable_j_Vw3H_ebMP7WL4uZwRowQ_u-DX37QU'; // public key, same as api/_towns.js; RLS limits what it can read
 const PROV = { SK: 'Saskatchewan', MB: 'Manitoba', AB: 'Alberta', BC: 'British Columbia', ON: 'Ontario', QC: 'Quebec', NB: 'New Brunswick', NS: 'Nova Scotia', PE: 'Prince Edward Island', NL: 'Newfoundland and Labrador', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
 const PROV_SLUG = Object.fromEntries(Object.entries(PROV).map(([c, n]) => [c, n.toLowerCase().replace(/ /g, '-')]));
-const ASSET_V = '37';
+const ASSET_V = '38';
 
 const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const jsonLd = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
@@ -67,6 +67,9 @@ function shellParts() {
 
 // Build a complete page. `main` is trusted HTML (callers escape their data).
 // `robots` (e.g. 'index,follow') writes that robots tag as given; otherwise `noindex` adds a plain noindex.
+// Shown under pay buttons (Dec 8 2026).
+const payNote = (extra) => `<p class="small muted tt-pay" style="max-width:640px">🔒 Secure checkout by Stripe. Your card details go straight to Stripe. TownTales never sees or stores your card number.${extra ? ' ' + extra : ''} Questions? <a href="mailto:towntalesinfo@gmail.com">towntalesinfo@gmail.com</a></p>`;
+
 function page({ title, desc, canonical, main, ld = [], noindex = false, robots = '', navKey = 'towns' }) {
   const p = shellParts();
   if (!p) return null;
@@ -80,11 +83,14 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, robots =
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
     canonical ? `<meta property="og:url" content="${esc(canonical)}">` : '',
+    // Share picture: the first part of the address is the town; anything else gets the general card.
+    `<meta property="og:image" content="${SITE}/og/${((String(canonical || '').replace(SITE, '').match(/^\/([a-z0-9-]+)/) || [])[1]) || 'home'}.png">`,
+    '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">',
     `<link rel="stylesheet" href="/towntales-extra.css?v=${ASSET_V}">`,
     ld.map(jsonLd).join(''),
   ].filter(Boolean).join('\n');
   return `${p.head}\n${metas}\n</head>\n<body>\n${header}\n<main id="view">${main}</main>\n${p.footer}\n` +
-    `<script src="/towntales-camera.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=4" defer></script>\n</body>\n</html>\n`;
+    `<script src="/towntales-camera.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=4" defer></script>\n<script src="/towntales-report.js?v=1" defer></script>\n</body>\n</html>\n`;
 }
 
 function send(res, status, html, cache = 'public, s-maxage=3600, stale-while-revalidate=86400') {
@@ -102,4 +108,4 @@ function notFound(res, msg) {
   send(res, 404, html || 'Not found');
 }
 
-module.exports = { SITE, SB, KEY, PROV, PROV_SLUG, ASSET_V, esc, jsonLd, q, page, send, notFound, fixLinks };
+module.exports = { SITE, SB, KEY, PROV, PROV_SLUG, ASSET_V, esc, jsonLd, q, page, send, notFound, fixLinks, payNote };

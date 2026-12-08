@@ -30,6 +30,10 @@
   },
   "rewrites": [
     {
+      "source": "/og/:slug([a-z0-9-]+).png",
+      "destination": "/api/town?og=:slug"
+    },
+    {
       "source": "/",
       "destination": "/api/seo?slug=_home"
     },

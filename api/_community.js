@@ -1,5 +1,5 @@
 // /community-books — local history books sold by their own authors. /sell-your-book — the listing form and terms.
-const { SITE, PROV, esc, q, page, send } = require('./_shell');
+const { SITE, PROV, esc, q, page, send, payNote } = require('./_shell');
 
 const EMAIL = 'towntalesinfo@gmail.com';
 const SCRIPT = '<script src="/towntales-community.js?v=2" defer></script>';
@@ -14,7 +14,7 @@ ${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="Cover of ${esc(b.title)}" l
 <h3>${esc(b.title)}</h3>
 <p class="small">By ${esc(b.author_name)}${b.published_year ? ' · ' + esc(b.published_year) : ''}${town ? ` · <a href="/${esc(town.slug)}">${esc(town.name)}, ${esc(PROV[town.prov] || town.prov)}</a>` : ''}</p>
 <p style="white-space:pre-line">${esc(b.description)}</p>
-<div class="btns">${order}</div></div>`;
+<div class="btns">${order}</div>${/^https:\/\/(buy|checkout)\.stripe\.com\//.test(b.buy_url || '') ? payNote('') : ''}</div>`;
 }
 
 async function shop(req, res) {

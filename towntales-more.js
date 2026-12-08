@@ -131,6 +131,10 @@
       var p = document.createElement("p"); p.className = "tt-addto";
       p.innerHTML = '<a class="btn sm" href="#upload" data-town="' + esc(here) + '">+ Add to this</a> <span class="hand">Know more, or have a photo?</span>';
       inner.appendChild(p);
+      var h = t.querySelector("h3"), w = t.querySelector(".stub span"), r = document.createElement("div"); r.className = "tt-r-row";
+      var about = "Timeline: " + (w ? w.textContent.trim() + ", " : "") + (h ? h.textContent.trim() : "");
+      r.innerHTML = '<button type="button" class="tt-r-link" data-tt-report="' + esc(about) + '" data-tt-town="' + esc(here) + '" data-tt-link="https://www.towntales.ca/' + esc(here) + '">Something wrong?</button>';
+      inner.appendChild(r);
     });
     // Group by year within each decade section.
     var groups = {};

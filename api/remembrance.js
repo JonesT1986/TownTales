@@ -5,7 +5,7 @@
 //   /<town>/remembrance/<memorial>?certificate=1 → printable certificate for an honoured person
 //   /honour/thanks                               → where Stripe sends people after paying
 //   /donate/thanks                               → where Stripe sends people after a donation (kept here to stay under the function limit)
-const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
+const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound, payNote } = require('./_shell');
 
 // Honour Pages switch on when HONOUR_PAYMENT_LINK (a Stripe Payment Link) is set in Vercel. Without it, no offer is shown anywhere.
 function honourCfg() {
@@ -119,6 +119,7 @@ function memForm(town, cems) {
 <div class="field"><label for="mf-rel">Your relationship to them</label><input type="text" id="mf-rel" name="rel" placeholder="e.g. Granddaughter"></div>
 </div>
 <div class="field"><label for="mf-email">Your email</label><input type="email" id="mf-email" name="email" required autocomplete="email"><span class="hint">Never shown. Only used if we have a question.</span></div>
+<label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="mf-err" role="alert"></p>
 <button class="btn" type="submit">Send for review</button>
 </form>
@@ -322,6 +323,7 @@ ${hasPhoto ? '' : `<div class="field"><label for="cp-file">A photo <span class="
 <div class="field"><label for="cp-rel">How are you related? <span class="hint">(optional)</span></label><input type="text" id="cp-rel" name="rel" maxlength="80" placeholder="e.g. granddaughter"></div></div>
 <div class="field"><label for="cp-email">Your email</label><input type="email" id="cp-email" name="email" required autocomplete="email"><span class="hint">Never shown. Only so we can reach you about this page.</span></div>
 <label class="hn-check"><input type="checkbox" name="ok" required> I'm family or knew ${fn}, and I have the right to share what I'm sending.</label>
+<label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="cp-err" role="alert"></p><button class="btn" type="submit">Send for review</button>
 <p class="small muted">We look at everything before it goes up, usually within a few days.${hasPhoto ? '' : ' Each person can have one free photo.'}</p>
 </form><div id="cp-done" role="status"></div></details>`;
@@ -375,7 +377,8 @@ ${srcHtml(m.source, m.source_url)}
 ${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg, videoCount: videos.length })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
 <div class="btns"><a class="btn${!h && cfg.link ? ' alt' : ''}" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
-<div class="rm-fix small"><p>Something wrong or missing? <a href="/#corrections">Tell us</a> and paste in this page's address:</p>
+<div class="rm-fix small"><div class="tt-r-row"><button type="button" class="btn sm alt" data-tt-report="${esc('Memorial: ' + m.name + ', ' + town.name)}" data-tt-town="${esc(town.slug)}" data-tt-link="${esc(pageUrl)}">Something wrong?</button></div>
+<noscript><p>Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></noscript>
 <div class="rm-copyrow"><code class="rm-url">${esc(pageUrl)}</code><button type="button" class="btn sm alt" data-copy-url="${esc(pageUrl)}">Copy address</button></div>
 <p class="rm-copied" role="status" aria-live="polite"></p></div>
 </section>`;
@@ -477,9 +480,11 @@ async function honourFormPage(req, res, town, id) {
 </div>
 <div class="field"><label for="hn-email">Your email</label><input type="email" id="hn-email" name="email" required autocomplete="email"><span class="hint">Never shown. For your receipt, and we'll email you when the page is live.</span></div>
 <label class="hn-check"><input type="checkbox" name="ok" required> I'm family (or have the family's blessing), and I have the right to share these photos and words.</label>
+<label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="small">Next you'll pay <b>${esc(cfg.price)}</b> securely with Stripe. A volunteer looks over every Honour Page before it goes live, usually within 2 days. If we can't publish it, you get a full refund.</p>
 <p class="err" id="hn-err" role="alert"></p>
 <button class="btn" type="submit">Continue to payment</button>
+${payNote('')}
 </form>`;
   }
   const main = `<section class="wrap stack rm rm-person" style="padding-top:22px">
