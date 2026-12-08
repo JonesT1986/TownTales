@@ -124,6 +124,14 @@
         var first = inner.querySelector("p"); if (first) first.insertAdjacentElement("afterend", p);
       }
     });
+    // "Add to this" on every entry (Dec 7 2026).
+    var end = list.querySelector("[data-act=settown][data-town]"), here = (end && end.getAttribute("data-town")) || slug;
+    ticks.forEach(function (t) {
+      var inner = t.querySelector(".inner"); if (!here || !inner || inner.querySelector(".tt-addto")) return;
+      var p = document.createElement("p"); p.className = "tt-addto";
+      p.innerHTML = '<a class="btn sm" href="#upload" data-town="' + esc(here) + '">+ Add to this</a> <span class="hand">Know more, or have a photo?</span>';
+      inner.appendChild(p);
+    });
     // Group by year within each decade section.
     var groups = {};
     ticks.forEach(function (t) {
@@ -153,6 +161,37 @@
     var view = document.getElementById("view"); if (view) timeline(view);
     if (!OPEN[k]) { var y = k.split("|")[1], first = document.querySelector('#tl-list article.tick[data-year="' + y + '"]'); if (first && first.scrollIntoView) first.scrollIntoView({ block: "nearest" }); }
   });
+
+  /* ---------- "Add to this": open the share form with the town and event filled in ---------- */
+  var ADD = null;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".tt-addto a"); if (!a) return;
+    var tick = a.closest("article.tick"), h = tick.querySelector("h3"), when = tick.querySelector(".stub span");
+    var label = when ? when.textContent.trim() : "";
+    if (!/\b(1[6-9]\d\d|20\d\d)\b/.test(label)) label = tick.getAttribute("data-year") || label;
+    ADD = { title: h ? h.textContent.trim() : "", when: label, at: Date.now() };
+    try { prefill = { town: a.getAttribute("data-town"), kind: "story" }; } catch (err) {} // app.html's form prefill
+  }, true);
+  // Leaving the share page or pressing send ends it.
+  window.addEventListener("hashchange", function () { if (location.hash !== "#upload") ADD = null; });
+  document.addEventListener("submit", function () { ADD = null; }, true);
+  // The share page can draw itself twice, so keep filling for a few seconds, never over something already typed.
+  function addToFill(view) {
+    if (!ADD) return;
+    if (Date.now() - ADD.at > 8000) { ADD = null; return; }
+    var f = view.querySelector('[data-form="upload"]'); if (!f || f.querySelector(".tt-adding")) return;
+    var title = f.querySelector('[name="title1"]'), when = f.querySelector('[name="when1"]'), step = f.querySelector("#u-tpick");
+    if (!title || !step) return;
+    var a = ADD;
+    if (!title.value) title.value = "More about: " + a.title;
+    if (when && !when.value) when.value = a.when;
+    var n = document.createElement("div"); n.className = "notice info tt-adding";
+    n.innerHTML = "<b>You're adding to: " + esc(a.when + ", " + a.title) + "</b><p>Type what you know in the story box. Photos are welcome too. The town and date are already filled in.</p>";
+    step.parentNode.insertBefore(n, step);
+    var story = f.querySelector('input[name="kind1"][value="story"]');
+    if (story) { story.checked = true; story.dispatchEvent(new Event("change", { bubbles: true })); }
+    n.scrollIntoView({ block: "start" });
+  }
 
   /* ---------- archive cards, item pages, clipping cards ---------- */
   function archive(view) {
@@ -209,6 +248,7 @@
     try { timeline(view); } catch (e) {}
     try { archive(view); } catch (e) {}
     try { itemPage(view); } catch (e) {}
+    try { addToFill(view); } catch (e) {}
   }
   var queued = false;
   function soon() { if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function () { queued = false; try { decorate(); } catch (e) {} }); }
@@ -229,7 +269,9 @@
     ".tt-yr-more{align-self:flex-start;margin:2px 0 6px}" +
     ".tick .readfull a{display:inline-block;border:2px solid var(--denim,#2B5C80);border-radius:2px;padding:6px 12px;text-decoration:none;background:#fff}" +
     ".tick .readfull a:hover{background:var(--denim,#2B5C80);color:#fff}" +
-    ".tick .readfull{margin:4px 0 2px}";
+    ".tick .readfull{margin:4px 0 2px}" +
+    ".tt-addto{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 2px}" +
+    ".tick .inner .tt-addto a{color:#fff;text-decoration:none}";
 
   // Clicking a link inside an open card must never fold the card or hit another click handler; the browser still follows the link.
   document.addEventListener("click", function (e) { var a = e.target && e.target.closest && e.target.closest(".tick .inner a"); if (a) e.stopPropagation(); }, true);
