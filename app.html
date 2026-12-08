@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Small-Town Canadian History and Town Books | TownTales</title>
 <meta name="description" content="TownTales keeps the history of small towns. Share old photos, stories and clippings, and watch your town's timeline grow.">
+<meta property="og:image" content="https://www.towntales.ca/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -644,8 +648,9 @@ ${has?`<form class="formbox" data-form="upload" novalidate>
 <div id="u-entries">${entryHtml(1,prefill.kind)}</div>
 <div class="btns" style="margin-bottom:18px"><button type="button" class="btn alt" data-act="add-entry">Add another item</button></div>
 <p class="hint" style="margin-top:-8px">Add as many items as you like. Everything goes to us together when you press the big button at the bottom.</p>
-<span class="up-step">Step 4</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email"><span class="hint">Only if we have a question. Never shown.</span></div></div>
+<span class="up-step">Step 4</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email" required autocomplete="email"><span class="hint">So we can send your receipt. Never shown.</span></div></div>
 <label class="check" id="u-contactok-row"><input type="checkbox" name="contact_ok"> <span><b>Optional:</b> relatives and others who recognize this can send me a message. TownTales passes it on by email. My address stays private unless I reply. (Needs your email above.)</span></label>
+<label class="check"><input type="checkbox" name="mkt"> <span>Email me about my town&#39;s book and new TownTales products.</span></label>
 <label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it's OK to share this (it's mine, or it's already public), and TownTales can show it on the town's page with credit.</span></label>
 <input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="u-err" role="alert"></p>
@@ -700,7 +705,8 @@ P.corrections=()=>`
 </form><div id="cr-done"></div></section>`;
 P.privacy=()=>`
 <section class="wrap article"><p class="eyebrow">Privacy</p><h1>Privacy, in plain language</h1>
-<p>We collect only what we need: your name if you want credit, and your email if you choose to give it so we can ask a question about what you shared.</p>
+<p>We collect only what we need: your name if you want credit, and your email so we can send your receipt or ask a question about what you shared. No account is needed and we don't ask for phone numbers.</p>
+<p>We only email you news about your town's book or new TownTales products if you tick the box asking for it. You can ask us to stop any time.</p>
 <p>Your email is never shown publicly and never sold.</p>
 <p>Photos are resized before upload, which removes location data. You can ask us to correct or delete anything through the <a href="#corrections">corrections page</a>.</p>
 <p>TownTales operates in Canada and follows Canadian privacy law.</p>
@@ -828,13 +834,13 @@ for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;
  const when=g("when");const many=ps.length;
  (many?ps:[null]).forEach((pic,i)=>{if(pic&&pic.sent)return;const hasFile=!!pic;
  items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title")+(many>1?" ("+(i+1)+" of "+many+")":""),body:i?"":g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?pic.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),contact_ok:!!(f.elements.contact_ok&&f.elements.contact_ok.checked&&okEmail(val(f,"email"))),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:!i&&(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?pic.blob:null,pic,en});});}
-if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
+if(!okEmail(val(f,"email")))return fail(e,"Please add your email so we can send your receipt. It's never shown.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
 const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";document.getElementById(e).textContent="";
 const total=items.length;let sentN=0;const prog=document.getElementById("u-prog");const say=m=>{btn.textContent=m;if(prog)prog.innerHTML='<span class="spin" aria-hidden="true"></span> '+esc(m)+" Please keep this page open.";};
 say(total>1?"Sending "+total+" items…":"Sending…");
 try{const withPics=items.filter(x=>x.blob);let upN=0;if(withPics.length){say("Uploading "+(withPics.length>1?withPics.length+" photos":"your photo")+"…");await Promise.all(withPics.map(async x=>{x.it.image_url=await DB.upload(x.blob);x.blob=null;upN++;if(withPics.length>1)say("Uploaded "+upN+" of "+withPics.length+" photos…");}));}
-while(items.length){const x=items[0];say(total>1?"Saving item "+(sentN+1)+" of "+total+"…":"Saving…");await DB.addItem(x.it,null);if(x.pic)x.pic.sent=true;items.shift();if(!items.some(y=>y.en===x.en))x.en.dataset.sent="1";sentN++;}if(prog)prog.innerHTML="";}catch(err){console.error(err);if(prog)prog.innerHTML="";btn.disabled=false;btn.textContent="Send everything to TownTales";const why=String(err&&err.message||"").replace(/\s+/g," ").slice(0,110);return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest."+(why?" ("+why+")":""));}
+while(items.length){const x=items[0];say(total>1?"Saving item "+(sentN+1)+" of "+total+"…":"Saving…");await DB.addItem(x.it,null);if(x.pic)x.pic.sent=true;items.shift();if(!items.some(y=>y.en===x.en))x.en.dataset.sent="1";sentN++;}if(LIVE&&window.ttConsent)window.ttConsent(f,"upload",townSlug);if(prog)prog.innerHTML="";}catch(err){console.error(err);if(prog)prog.innerHTML="";btn.disabled=false;btn.textContent="Send everything to TownTales";const why=String(err&&err.message||"").replace(/\s+/g," ").slice(0,110);return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest."+(why?" ("+why+")":""));}
 const count=ens.length;f._photos={};const t=town(townSlug)||{name:"",slug:townSlug};const who=val(f,"name");
 done("u-done",`<div class="notice ok"><h3>Got it. Thank you${who?", "+esc(who):""}.</h3><p>${count>1?"We received "+count+" items. ":""}We take a quick look at new uploads, then they go into ${esc(t.name)}'s archive. Anything you chose for the timeline is added when the timeline rebuilds.</p>${LIVE?`<p>Your code is <strong>${code}</strong>. Use it any time to <a href="#status-${code}">see where your items stand</a>.</p>`:""}<div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
 F.correction=f=>{const e="cr-err";if(val(f,"text").length<10)return fail(e,"Tell us what's wrong.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email so we can reply.");

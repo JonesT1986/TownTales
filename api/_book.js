@@ -1,7 +1,7 @@
 // "Get the Wapella Book" page — /<town>/book, Wapella only for now.
 // Free sample + request form (saves to the existing book_interest table). No payments.
 // Everything shown comes from the live collection; nothing is hand-written about the town.
-const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
+const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound, payNote } = require('./_shell');
 const bp = require('./_bookprice');
 const goals = require('./_goals');
 
@@ -82,7 +82,7 @@ function orderSection(town, eds) {
 <div class="bk-eds">${eds.map((e) => `<div class="rm-cem"><h3>${esc(e.name)}${e.price ? ` <span class="muted">${esc(e.price)}</span>` : ''}</h3><p>${esc(e.blurb)}</p>
 <p style="margin-top:10px"><a class="btn" href="${esc(orderUrl(e.link, town.slug, e.key))}" rel="noopener">Buy the ${esc(e.name.toLowerCase())}${e.price ? ' · ' + esc(e.price) : ''}</a></p></div>`).join('')}</div>
 ${hasPrint(eds) ? `<p><b>Allow 4 to 6 weeks for your printed copy to arrive.</b> Each copy is printed after you order, with ${esc(town.name)}'s history as it stands that day, and shipping anywhere in Canada is included in the price.</p>${lulu}` : ''}
-<p class="small muted">Questions? Email <a href="mailto:towntalesinfo@gmail.com">towntalesinfo@gmail.com</a>.</p>
+${payNote(hasPrint(eds) ? 'Printed books arrive in 4 to 6 weeks. Damaged or misprinted? We replace it free.' : 'The PDF is emailed to you, usually within a day.')}
 </section>`;
 }
 function lookPage(res, town, book, eds) {
@@ -94,7 +94,7 @@ function lookPage(res, town, book, eds) {
 <div class="bk-hero"><figure class="bk-fig"><img class="lk-cover" src="${base}cover.jpg" alt="Front cover of ${esc(L.title)}" width="936" height="1212"></figure>
 <div class="stack"><p class="eyebrow">Look inside</p><h1>${esc(L.title)}</h1>
 <p class="lede">Turn through real pages from the printed book: ${esc(L.format)}. Every fact is sourced, and the Roll of Remembrance names ${esc(town.name)}’s people one by one.</p>
-${buy}<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p></div></div></section>
+${buy}<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>${eds.length ? payNote('Damaged or misprinted? We replace it free.') : ''}</div></div></section>
 <section class="wrap stack"><h2>Sample pages</h2><p class="small muted">Tap a page to see it full size.</p>
 <div class="lk-grid">${L.pages.map(([f, cap], i) => `<figure class="lk-pg"><a href="${base}${f}.jpg" target="_blank" rel="noopener"><img src="${base}${f}.jpg" alt="Page: ${esc(cap)}" loading="${i < 3 ? 'eager' : 'lazy'}" width="935" height="1210"></a><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div></section>
 <section class="wrap stack" id="order"><h2>Get your copy</h2>${buy}<p><a href="/${esc(town.slug)}/book">More about the book</a></p></section>
@@ -604,6 +604,7 @@ ${orderSection(town, eds)}
 <div class="field"><label for="bk-copies">How many copies?</label><select id="bk-copies" name="copies">${[1, 2, 3, 4, 5, 10].map((c) => `<option>${c}</option>`).join('')}</select></div>
 </div>
 <label class="bk-check"><input type="checkbox" name="updates" checked> Tell me when the ${esc(town.name)} book gets new pages</label>
+<label class="bk-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="bk-err" role="alert"></p>
 <button class="btn" type="submit">Request my copy</button>
 </form>
@@ -662,6 +663,7 @@ ${goals.progressSection(prog)}
 <div class="field"><label for="bk-copies">How many copies?</label><select id="bk-copies" name="copies">${[1, 2, 3, 4, 5, 10].map((c) => `<option>${c}</option>`).join('')}</select></div>
 </div>
 <input type="hidden" name="updates" value="on">
+<label class="bk-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="bk-err" role="alert"></p>
 <button class="btn" type="submit">Request the book</button>
 </form>

@@ -72,6 +72,7 @@ var TT_SHOWN = Date.now();
         p_note: v("note"), p_submitter_name: v("sname"), p_submitter_email: v("email"), p_relationship: v("rel"), p_attestation: v("src"),
       }).then(function (r) {
         if (!r || !r.ok) { err.textContent = (r && r.error) || "Couldn't send that. Please try again."; btn.disabled = false; btn.textContent = "Send for review"; return; }
+        if (window.ttConsent) window.ttConsent({ elements: { mkt: f.elements.mkt, email: f.elements.email } }, "memorial", f.getAttribute("data-town"));
         f.hidden = true;
         var hn = f.getAttribute("data-honour") && r.id ? '<div class="hn-offer hn-after"><p class="eyebrow">Want to do more?</p><h3>Give ' + esc(v("name")) + ' an Honour Page</h3><p>Add family photos and their life story to their page, with "Placed by" your family and a certificate to print. One time, no subscription.</p><div class="btns"><a class="btn" href="/' + encodeURIComponent(f.getAttribute("data-town")) + '/remembrance/' + encodeURIComponent(r.id) + '/honour">Add photos and their story</a></div></div>' : "";
         $("#mf-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We\'ve received ' + esc(v("name")) + '. A volunteer will look it over, usually within a few days, and then it will appear here as Community Memory with you named as the source.</p><p><a href="" data-act="mf-again">Add another person</a></p></div>' + hn;
@@ -117,6 +118,7 @@ var TT_SHOWN = Date.now();
         body: JSON.stringify(row) })
         .then(function (r) {
           if (!r.ok) throw new Error("save");
+          if (window.ttConsent) window.ttConsent(f, "book request", row.town || row.rm);
           f.hidden = true;
           var share = f.getAttribute("data-share");
           $("#bk-done").innerHTML = f.getAttribute("data-waitlist")
@@ -640,6 +642,7 @@ var TT_SHOWN = Date.now();
         return rpc("submit_honour", { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        if (window.ttConsent) window.ttConsent(f, "honour page");
         btn.textContent = "Opening secure payment…";
         location.href = f.getAttribute("data-link") + "?client_reference_id=" + encodeURIComponent(r.id) + "&prefilled_email=" + encodeURIComponent(v("email"));
       }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Continue to payment"; });
@@ -710,6 +713,7 @@ var TT_SHOWN = Date.now();
           p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source"), p_video_url: v("video") || null });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        if (window.ttConsent) window.ttConsent(f, "memorial page");
         f.hidden = true;
         var code = esc(r.code || "");
         $("#cp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We got it. A volunteer looks at everything before it goes up, usually within a few days.</p>' +
