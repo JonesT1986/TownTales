@@ -120,7 +120,7 @@ var TT_SHOWN = Date.now();
           f.hidden = true;
           var share = f.getAttribute("data-share");
           $("#bk-done").innerHTML = f.getAttribute("data-waitlist")
-            ? '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you at <b>' + esc(v("email")) + '</b> when ' + (rmSlug ? "the RM\'s" : "this town\'s") + ' book is ready, with a link to look through it first.</p>' +
+            ? '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. ' + (rmSlug ? 'We\'ll email you at <b>' + esc(v("email")) + '</b> when the RM\'s book is ready to be printed.' : 'A confirmation is on its way to <b>' + esc(v("email")) + '</b>. We\'ll email you again when this town\'s book is ready to be printed.') + '</p>' +
               (share ? '<p>Know someone from here? The more people ask, the sooner the book gets built.</p><div class="btns"><a class="btn sm" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(location.href.split("#")[0]) + '" rel="noopener" target="_blank">Share on Facebook</a><a class="btn sm alt" href="mailto:?subject=' + encodeURIComponent("A history book about " + (document.title.split(",")[0] || "our town")) + "&body=" + share + '">Email a friend</a></div>' : "") + "</div>"
             : '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you the price and let you know when your copy is ready to order.</p></div>';
         })
@@ -168,7 +168,7 @@ var TT_SHOWN = Date.now();
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book">See the book</a><a class="btn alt" href="/' + esc(t.slug) + '/book#order">Buy a copy</a></div>');
     };
     var ask = function () {
-      put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Don\'t see ' + esc(tn) + '\'s book yet?</h2><p>Request it. When it\'s finished we\'ll email you a link to look through it, and you decide if you want a copy.</p>' +
+      put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Don\'t see ' + esc(tn) + '\'s book yet?</h2><p>Request it. You\'ll get an email confirming you\'re on the list, then another when it\'s ready to be printed.</p>' +
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book#request">Request the ' + esc(tn) + ' book</a></div>');
     };
     goalBar(t);
@@ -814,14 +814,16 @@ var TT_SHOWN = Date.now();
     var host = $("section", view); if (!host) return;
     var sec = document.createElement("section");
     sec.className = "wrap stack"; sec.id = "tt-adm";
-    sec.innerHTML = '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
+    sec.innerHTML = '<div class="stack" id="tt-wait"><h2>Waiting on books</h2><p class="muted">Everyone who asked for a book, by town. Private: never shown on the site.</p><div class="btns"><button class="btn sm alt" data-tt="wl-show">Refresh list</button></div><div id="bk-wl" class="stack"></div></div>' +
+      '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
       '<div class="tt-qgroups">' +
       '<div class="tt-qg"><h3>Archive review</h3><p class="small muted">Newspaper clippings, photos, stories and documents. Clippings go here, never to Remembrance.</p><div class="btns"><button class="btn sm" data-tt="cl-load">Clippings waiting</button><button class="btn sm alt" data-tt="cl-all">All clippings (incl. approved)</button></div></div>' +
       '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button><button class="btn sm alt" data-tt="pg-load">Biographies, family and videos</button></div></div>' +
-      '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Book waitlist</button></div></div>' +
+      '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Finished books</button></div></div>' +
       '</div><div id="tt-adm-out" class="stack"></div>';
     host.parentNode.insertBefore(sec, host.nextSibling);
     linksBlock(sec);
+    if (adminKey()) loadWaitlistRows($("#bk-wl", sec));
     sec.addEventListener("click", function (e) {
       var b = e.target.closest("[data-tt]"); if (!b) return;
       var a = b.getAttribute("data-tt"), out = $("#tt-adm-out", sec);
@@ -830,6 +832,7 @@ var TT_SHOWN = Date.now();
       if (a === "cl-all") return loadCl(out, true);
       if (a === "ct-load") return loadContacts(out);
       if (a === "wl-load") return loadWaitlist(out);
+      if (a === "wl-show") return loadWaitlistRows($("#bk-wl", sec));
       if (a === "mp-load") return loadMemPhotos(out);
       if (a === "mp-ok") return memPhotoDecide(b, out, true);
       if (a === "mp-no") return memPhotoDecide(b, out, false);
@@ -1113,27 +1116,39 @@ var TT_SHOWN = Date.now();
     bn("unready", { slug: b.getAttribute("data-slug") }).then(function () { loadWaitlist(out); }, function (e) { window.alert(e.message); });
   }
   function loadWaitlist(out) {
-    out.innerHTML = '<div id="bk-ctl"></div><div id="bk-wl"></div>';
+    out.innerHTML = '<div id="bk-ctl"></div>';
     bkPanel($("#bk-ctl", out), out);
-    loadWaitlistRows($("#bk-wl", out));
+    var w = $("#bk-wl"); if (w) loadWaitlistRows(w);
+  }
+  function wlTown(t) {
+    var rm = t.indexOf("rm/") === 0, p = (rm ? t.slice(3) : t).split("-"), pv = p.length > 1 && p[p.length - 1].length === 2 ? p.pop().toUpperCase() : "";
+    return (rm ? "RM of " : "") + p.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(" ") + (pv ? ", " + pv : "");
   }
   function loadWaitlistRows(out) {
     out.innerHTML = '<p class="muted">Loading…</p>';
     api("waitlist").then(function (r) {
-      var rows = r.waitlist || [], by = {}, order = [];
-      rows.forEach(function (w) { var t = w.town || "(no town)"; if (!by[t]) { by[t] = []; order.push(t); } by[t].push(w); });
+      var rows = r.waitlist || [], by = {}, order = [], people = {};
+      rows.forEach(function (w) { var t = w.town || "(no town)"; if (!by[t]) { by[t] = []; order.push(t); } by[t].push(w); people[String(w.email || w.id).toLowerCase()] = 1; });
       order.sort(function (x, y) { return by[y].length - by[x].length || x.localeCompare(y); });
-      out.innerHTML = order.length ? "<h3>Book waitlist: " + rows.length + " " + (rows.length === 1 ? "person" : "people") + " in " + order.length + (order.length === 1 ? " town" : " towns") + "</h3>" +
-        '<p class="small muted">People who asked for their town\'s book. You get an email alert when a town reaches 10. Private: never shown on the site.</p>' +
+      var n = Object.keys(people).length;
+      var fmt = { digital: "Digital", print: "Printed", both: "Printed and digital", unsure: "Not sure yet" };
+      out.innerHTML = order.length ? "<p><b>" + n + (n === 1 ? " person" : " people") + " · " + rows.length + (rows.length === 1 ? " request" : " requests") + " · " + order.length + (order.length === 1 ? " town" : " towns") + "</b></p>" +
         order.map(function (t) {
           var list = by[t], copies = list.reduce(function (s, w) { return s + (Number(w.copies) || 1); }, 0), emails = list.map(function (w) { return w.email; }).filter(Boolean).join(", ");
-          return '<details class="qitem"' + (order.length === 1 ? " open" : "") + "><summary><b>" + esc(t) + "</b> · " + list.length + (list.length === 1 ? " person" : " people") + " · " + copies + (copies === 1 ? " copy" : " copies") + (list.length >= 10 ? ' <span class="pill ok">10+</span>' : " · " + (10 - list.length) + " to go") + "</summary>" +
-            '<div class="btns"><button class="btn sm alt" data-tt="wl-copy" data-emails="' + esc(emails) + '">Copy all emails</button></div>' +
-            '<div class="tt-ct"><table><thead><tr><th>Name</th><th>Email</th><th>Format</th><th>Copies</th><th>Date</th><th></th></tr></thead><tbody>' +
-            list.map(function (w) { return "<tr><td>" + esc(w.name || "—") + '</td><td><a href="mailto:' + esc(w.email) + '">' + esc(w.email) + "</a></td><td>" + esc(w.format || "") + "</td><td>" + esc(w.copies || 1) + "</td><td>" + esc(String(w.created_at || "").slice(0, 10)) + '</td><td><button class="btn sm alt" data-tt="wl-del" data-id="' + esc(w.id) + '">Remove</button></td></tr>'; }).join("") +
-            "</tbody></table></div></details>";
-        }).join("") : '<div class="empty">Nobody on the book waitlist yet.</div>';
-    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
+          return '<details class="qitem"><summary><b>' + esc(wlTown(t)) + "</b> · " + list.length + " waiting · " + copies + (copies === 1 ? " copy" : " copies") + '<span class="small muted" data-wlp="' + esc(t) + '"></span></summary>' +
+            list.map(function (w) {
+              return '<div style="border-top:1px solid var(--ink);padding:10px 0;overflow-wrap:anywhere"><p><b>' + esc(w.name || "—") + '</b><br><a href="mailto:' + esc(w.email) + '">' + esc(w.email) + '</a><br><span class="small muted">' + esc(fmt[w.format] || w.format || "") + " · " + esc(w.copies || 1) + (Number(w.copies) > 1 ? " copies" : " copy") + " · asked " + esc(new Date(w.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })) + '</span></p><button class="btn sm alt" data-tt="wl-del" data-id="' + esc(w.id) + '">Remove</button></div>';
+            }).join("") +
+            '<div class="btns"><button class="btn sm alt" data-tt="wl-copy" data-emails="' + esc(emails) + '">Copy all emails</button>' + (t.indexOf("rm/") === 0 ? "" : '<a class="btn sm alt" href="/' + esc(t) + '/book" target="_blank" rel="noopener">Book page</a>') + "</div></details>";
+        }).join("") : '<div class="empty">Nobody is waiting on a book yet.</div>';
+      order.forEach(function (t) {
+        if (t.indexOf("rm/") === 0) return;
+        goalRpc("book_progress", { p_town: t }).then(function (p) {
+          var el = $('[data-wlp="' + t + '"]', out), l = p && p.levels && p.levels[0];
+          if (el && l) el.textContent = " · " + Math.min(l.have, l.pages) + " of " + l.pages + " pages";
+        }).catch(function () {});
+      });
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above, then tap Refresh list.</p></div>"; });
   }
   function wlCopy(b) {
     var t = b.getAttribute("data-emails") || "";

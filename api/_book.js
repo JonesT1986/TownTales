@@ -646,7 +646,7 @@ function waitlist(res, town, asked, prog) {
 <div class="bk-hero">${cover(town, prov, prog && !prog.demo && prog.mainStreet ? { image: prog.mainStreet, credit: prog.mainStreetCredit || '' } : undefined)}<div class="stack">
 <p class="eyebrow">The ${esc(town.name)} Book</p>
 <h1>Don't see ${esc(town.name)}'s book yet?</h1>
-<p class="lede">Request it. We build each town's history book from everything on its TownTales page, once the town has gathered enough for a book worth paying for. When ${esc(town.name)}'s book is finished we'll email you a link straight to it. You can look through it first, then decide if you want a copy. No pressure.</p>
+<p class="lede">Request it. We build each town's history book from everything on its TownTales page, once the town has gathered enough for a book worth paying for. You'll get an email confirming you're on the list. When ${esc(town.name)}'s book is ready to be printed we'll email you again. You can look through it first, then decide if you want a copy. No pressure.</p>
 ${asked >= 5 ? `<p class="small"><b>${asked} people</b> have asked for the ${esc(town.name)} book.</p>` : ''}
 <div class="btns"><a class="btn" href="#request">Request the ${esc(town.name)} book</a><a class="btn alt" href="/${esc(town.slug)}/book/sample">See a sample</a></div>
 </div></div></section>
@@ -655,7 +655,7 @@ ${goals.progressSection(prog)}
 <form class="formbox" data-tt-bookform data-town="${esc(town.slug)}" data-waitlist="1" data-share="${esc(share)}" novalidate style="max-width:820px">
 <div class="grid2">
 <div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" name="name" required autocomplete="name"></div>
-<div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">We'll email you once, when the book is ready. Never shown, never shared.</span></div>
+<div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">You'll get an email confirming you're on the list, then another when the book is ready to be printed. Never shown, never shared.</span></div>
 </div>
 <div class="grid2">
 <div class="field"><label for="bk-format">Which would you want?</label><select id="bk-format" name="format"><option value="digital">Digital edition</option><option value="print">Printed book</option><option value="both">Both</option><option value="unsure">Not sure yet</option></select></div>
