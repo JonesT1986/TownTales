@@ -1,0 +1,171 @@
+// admin-hub (Dec 8 2026): Today list, People list, private book review links. Deploy with JWT checks off.
+// Public routes (need only a review link token): review-info, review-pdf, review-answer.
+// Everything else needs header x-admin-key (same key as the api function). Sends no email.
+// deno-lint-ignore-file no-explicit-any
+import { PDFDocument, StandardFonts, degrees, rgb } from "npm:pdf-lib@1.17.1";
+
+const SB = Deno.env.get("SUPABASE_URL")!;
+const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type, x-admin-key, authorization, apikey",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const str = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
+const auth = { apikey: SK, Authorization: "Bearer " + SK };
+
+async function db(path: string, init: RequestInit = {}): Promise<any> {
+  const r = await fetch(SB + "/rest/v1/" + path, { ...init, headers: { ...auth, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers || {}) } });
+  const t = await r.text();
+  if (!r.ok) throw new Error(t.slice(0, 300));
+  return t ? JSON.parse(t) : null;
+}
+async function count(path: string): Promise<number | null> {
+  const r = await fetch(SB + "/rest/v1/" + path, { method: "HEAD", headers: { ...auth, Prefer: "count=exact", Range: "0-0" } });
+  const n = Number((r.headers.get("content-range") || "").split("/")[1]);
+  return r.ok && Number.isFinite(n) ? n : null;
+}
+
+async function today() {
+  const wk = new Date(Date.now() - 7 * 864e5).toISOString();
+  const q: [string, string, string, string][] = [
+    // key, label, query, where to go
+    ["uploads", "Uploads waiting for you", "items?status=eq.pending", "queue"],
+    ["urgent", "Urgent reports (private info)", "reports?done=is.false&what=like.URGENT*", "reports"],
+    ["reports", "Open problem reports", "reports?done=is.false", "reports"],
+    ["memorials", "Memorials waiting", "memorials?status=eq.pending", ""],
+    ["pages", "Memorial page additions waiting", "memorial_contributions?status=eq.pending", ""],
+    ["memphotos", "Memorial photos waiting", "memorial_photos?status=eq.pending", ""],
+    ["honour", "Honour Pages waiting", "honour_pages?status=eq.pending&paid_at=not.is.null", ""],
+    ["books", "History books sent in", "book_uploads?status=eq.pending", ""],
+    ["community", "Books to sell, waiting", "community_books?status=eq.pending", ""],
+    ["notes", "Mistakes found in review copies", "review_notes?done=is.false", "review"],
+    ["requests", "Book requests this week", "book_interest?created_at=gte." + wk, "people"],
+    ["optin", "Said yes to emails this week", "marketing_consent?created_at=gte." + wk, "people"],
+  ];
+  const rows = await Promise.all(q.map(async ([key, label, path, tab]) => ({ key, label, tab, n: await count(path + (path.includes("?") ? "&" : "?") + "select=*") })));
+  return { rows };
+}
+
+async function peopleList() {
+  await db("rpc/people_sync", { method: "POST", body: "{}" });
+  const all: any[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const page = await db("people?hidden=is.false&select=*&order=created_at.desc,id&limit=1000&offset=" + from);
+    all.push(...page); if (page.length < 1000) break;
+  }
+  return { people: all };
+}
+async function peopleSave(b: any) {
+  const patch: Record<string, unknown> = {};
+  if (b.kind === "resident" || b.kind === "org") patch.kind = b.kind;
+  if (typeof b.name === "string") patch.name = str(b.name, 120);
+  if (typeof b.note === "string") patch.note = str(b.note, 1000);
+  if (Array.isArray(b.towns)) patch.towns = b.towns.map((t: unknown) => str(t, 120).toLowerCase()).filter(Boolean).slice(0, 30);
+  if (typeof b.replied === "boolean") patch.replied = b.replied;
+  if (typeof b.do_not_contact === "boolean") patch.do_not_contact = b.do_not_contact;
+  if (typeof b.hidden === "boolean") patch.hidden = b.hidden;
+  if (b.contacted_at === null || /^\d{4}-\d\d-\d\d$/.test(b.contacted_at ?? "")) patch.contacted_at = b.contacted_at;
+  if (b.id) {
+    if (!UUID.test(b.id)) return json({ error: "Bad id" }, 400);
+    const r = await db("people?id=eq." + b.id, { method: "PATCH", body: JSON.stringify(patch) });
+    return json({ person: r[0] });
+  }
+  const email = str(b.email, 200).toLowerCase();
+  if (!EMAIL.test(email)) return json({ error: "Add a working email address." }, 400);
+  const have = await db("people?email=eq." + encodeURIComponent(email));
+  if (have.length) return json({ error: "That email is already on the list." }, 409);
+  const r = await db("people", { method: "POST", body: JSON.stringify({ ...patch, email, sources: ["added by hand"] }) });
+  return json({ person: r[0] });
+}
+
+async function reviewList() {
+  const books = await db("review_books?select=*,review_links(id,token,name,expires_at,off,opened_at,approved_at,review_notes(id,page,note,done,created_at))&order=created_at.desc");
+  return { books };
+}
+async function uploadUrl() {
+  const path = crypto.randomUUID() + ".pdf";
+  const r = await fetch(SB + "/storage/v1/object/upload/sign/review/" + path, { method: "POST", headers: auth });
+  if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+  return { path, url: SB + "/storage/v1" + (await r.json()).url };
+}
+
+// A review link that still works, or null.
+async function linkFor(token: unknown) {
+  const t = str(token, 80);
+  if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) return null;
+  const r = await db("review_links?token=eq." + t + "&select=*,review_books(title,town,path)");
+  const l = r[0];
+  return l && !l.off && new Date(l.expires_at) > new Date() ? l : null;
+}
+const safe = (s: string) => s.replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
+async function watermarked(l: any): Promise<Response> {
+  const f = await fetch(SB + "/storage/v1/object/review/" + l.review_books.path, { headers: auth });
+  if (!f.ok) return json({ error: "The file is missing. Please tell us." }, 404);
+  const pdf = await PDFDocument.load(await f.arrayBuffer());
+  const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const mark = safe("REVIEW COPY - " + l.name);
+  for (const page of pdf.getPages()) {
+    const { width, height } = page.getSize();
+    const diag = Math.hypot(width, height);
+    const size = Math.min(48, (diag * 0.75) / font.widthOfTextAtSize(mark, 1));
+    const w = font.widthOfTextAtSize(mark, size), a = Math.atan2(height, width);
+    page.drawText(mark, { x: width / 2 - Math.cos(a) * w / 2, y: height / 2 - Math.sin(a) * w / 2, size, font, color: rgb(0.55, 0.1, 0.1), opacity: 0.22, rotate: degrees(a * 180 / Math.PI) });
+    page.drawText(safe("Private review copy for " + l.name + ". Please don't share."), { x: 18, y: 10, size: 8, font, color: rgb(0.4, 0.4, 0.4) });
+  }
+  return new Response(await pdf.save(), { headers: { ...CORS, "Content-Type": "application/pdf", "Cache-Control": "no-store" } });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  let b: any = {}; try { b = await req.json(); } catch { return json({ error: "Body must be JSON" }, 400); }
+  const a = str(b.action, 30);
+  try {
+    if (a.startsWith("review-") && ["review-info", "review-pdf", "review-answer"].includes(a)) {
+      const l = await linkFor(b.token);
+      if (!l) return json({ error: "This review link has ended. Email towntalesinfo@gmail.com if you still need it." }, 410);
+      if (a === "review-info") return json({ name: l.name, title: l.review_books.title, expires_at: l.expires_at, approved: !!l.approved_at });
+      if (a === "review-pdf") {
+        if (!l.opened_at) await db("review_links?id=eq." + l.id, { method: "PATCH", body: JSON.stringify({ opened_at: new Date().toISOString() }) });
+        return await watermarked(l);
+      }
+      if (b.ok === true) { await db("review_links?id=eq." + l.id, { method: "PATCH", body: JSON.stringify({ approved_at: new Date().toISOString() }) }); return json({ ok: true }); }
+      const note = str(b.note, 2000);
+      if (!note) return json({ error: "Tell us what's wrong." }, 400);
+      if ((await count("review_notes?link_id=eq." + l.id + "&select=*") ?? 0) >= 100) return json({ error: "That's a lot of notes. Please email us the rest." }, 429);
+      await db("review_notes", { method: "POST", body: JSON.stringify({ link_id: l.id, page: str(b.page, 20), note }) });
+      return json({ ok: true });
+    }
+
+    const ak = Deno.env.get("TOWNTALES_ADMIN_KEY");
+    if (!ak || req.headers.get("x-admin-key") !== ak) return json({ error: "Bad admin key" }, 401);
+    if (a === "today") return json(await today());
+    if (a === "people") return json(await peopleList());
+    if (a === "person-save") return await peopleSave(b);
+    if (a === "books") return json(await reviewList());
+    if (a === "upload-url") return json(await uploadUrl());
+    if (a === "book-add") {
+      const title = str(b.title, 200), path = str(b.path, 80);
+      if (!title || !/^[0-9a-f-]{36}\.pdf$/.test(path)) return json({ error: "Give the book a name and choose the PDF." }, 400);
+      await db("review_books", { method: "POST", body: JSON.stringify({ title, path, town: str(b.town, 120) }) });
+      return json({ ok: true });
+    }
+    if (a === "link-add") {
+      const name = str(b.name, 80);
+      if (!UUID.test(b.book_id ?? "") || !name) return json({ error: "Who is the link for?" }, 400);
+      const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+      await db("review_links", { method: "POST", body: JSON.stringify({ book_id: b.book_id, name, token }) });
+      return json({ token });
+    }
+    if (a === "link-off" && UUID.test(b.id ?? "")) { await db("review_links?id=eq." + b.id, { method: "PATCH", body: JSON.stringify({ off: true }) }); return json({ ok: true }); }
+    if (a === "note-done" && UUID.test(b.id ?? "")) { await db("review_notes?id=eq." + b.id, { method: "PATCH", body: JSON.stringify({ done: true }) }); return json({ ok: true }); }
+    return json({ error: "Unknown action" }, 404);
+  } catch (e) {
+    console.error(a, String((e as Error).message).slice(0, 300));
+    return json({ error: "Something went wrong. Try again in a minute." }, 500);
+  }
+});
