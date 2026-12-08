@@ -49,7 +49,7 @@ const BIG = [
   { key: 'hardcover', name: 'Hardcover', blurb: BLURB_TEXT('hardcover'), price: '$79.99', link: 'https://buy.stripe.com/7sY4gs5vwdAF0vh2Pt2oE0g' },
   { key: 'digital', name: 'Digital edition', blurb: 'The full book as a PDF. Emailed to you after you pay, usually within a day.', price: '$24.99', link: 'https://buy.stripe.com/3cI6oA4rscwBfqbblZ2oE0h', digital: true },
 ];
-const HARDCOVER_PAGES = 76, BIG_PAGES = 120;
+const HARDCOVER_PAGES = 64, BIG_PAGES = 120;
 async function editionsFor(slug, book) {
   const pages = (book && book.pages) || 0;
   if (pages >= BIG_PAGES) return BIG;

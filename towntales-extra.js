@@ -1245,7 +1245,7 @@ var TT_SHOWN = Date.now();
       list = (list || []).filter(function (p) { return p && p.levels; });
       if (!list.length || !sec.isConnected) return;
       var box = document.createElement("div"); box.className = "grow"; box.style.cssText = "max-width:none;margin-bottom:18px";
-      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Towns closest to a book</h2><p>64 pages makes a book, 76 allows hardcover and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
+      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Towns closest to a book</h2><p>64 pages makes a book (paperback or hardcover) and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:10px">' + list.map(function (p) {
           var n = goalNext(p);
           return '<a href="/' + encodeURIComponent(p.town) + '/book#goals" style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);background:var(--card);padding:12px;text-decoration:none;color:var(--ink)"><b style="font:900 1.35rem/1 var(--display);text-transform:uppercase">' + esc(p.name) + "</b>" + goalMeter(n.have, n.pages) +

@@ -1,5 +1,5 @@
 'use strict';
-// Book goals, three levels and the ready-to-print vote (Dec 4 2026). The numbers come from the database function
+// Book goals, two levels (Dec 8 2026: hardcover is offered from 64 pages) and the ready-to-print vote (Dec 4 2026). The numbers come from the database function
 // book_progress() (db/2026-12-04-book-goals.sql); this file only draws them.
 const { SB, KEY, PROV, esc, page, send } = require('./_shell');
 
@@ -46,8 +46,8 @@ m.textContent=c==="yes"?"Thank you. Your vote is counted.":"Thank you. Please sh
 
 function voteBlock(p) {
   if (!p.votingOpen) return '';
-  const hard = p.levels[1], done = p.lastCallEnds && daysLeft(p.lastCallEnds) === 0;
-  const nudge = p.level === 'book' ? `<p class="notice warn"><b>Print now as a paperback, or keep going:</b> ${Math.max(0, hard.pages - hard.have) ? `${hard.pages - hard.have} more pages` : 'a few more photos or chapters'} unlock hardcover.</p>` : '';
+  const big = p.levels[p.levels.length - 1], done = p.lastCallEnds && daysLeft(p.lastCallEnds) === 0;
+  const nudge = p.level === 'book' ? `<p class="notice warn"><b>Print now, or keep going:</b> ${Math.max(0, big.pages - big.have) ? `${big.pages - big.have} more pages` : 'a few more photos or chapters'} unlock the Big Book.</p>` : '';
   const head = p.lastCallEnds
     ? (done ? '<h3>The vote has passed</h3><p>The book is waiting for final approval. Voters hear first when pre-orders open.</p>'
       : `<h3>Last call: ${daysLeft(p.lastCallEnds)} days left</h3><p>Five people voted to print. Send anything still missing before the countdown ends. Later additions go into the next revision.</p>`)
@@ -76,7 +76,7 @@ ${need(n.have >= n.pages, `${n.pages} pages (${Math.max(0, n.pages - n.have)} to
 ${need(p.photos >= n.photos, `${n.photos} photos from people (${p.photos} so far)`)}
 ${need(p.chaptersDone >= n.chapters, `${n.chapters} of 8 chapters with real history (${p.chaptersDone} so far)${p.chaptersDone < n.chapters && missing.length ? '. Still thin: ' + esc(missing.join(', ')) : ''}`)}
 </ul>
-<div class="gl-lv">${p.levels.map((l) => `<div class="${l.met ? 'ok' : ''}"><b>${esc(l.label)}</b><span class="small">${l.pages} pages · ${l.chapters} chapters · ${l.photos} photos<br>${{ book: 'Paperback', hardcover: 'Paperback or hardcover', big: 'Family pages, a “Built by” page, Main Street then and now' }[l.key]}</span></div>`).join('')}</div>
+<div class="gl-lv">${p.levels.map((l) => `<div class="${l.met ? 'ok' : ''}"><b>${esc(l.label)}</b><span class="small">${l.pages} pages · ${l.chapters} chapters · ${l.photos} photos<br>${{ book: 'Paperback or hardcover', big: 'Family pages, a “Built by” page, Main Street then and now' }[l.key]}</span></div>`).join('')}</div>
 <p class="small muted">Everything shared counts: photos, stories, documents and names. History gathered automatically can fill up to 40% of a book; the rest comes from people.</p>
 <div class="btns"><a class="btn" href="/#upload">Add to ${name}'s book</a></div>
 ${voteBlock(p)}</div>${CSS}</section>`;
@@ -89,7 +89,7 @@ async function closestSection(limit = 6) {
   if (!list.length) return '';
   return `<section class="wrap stack" id="closest"><h2>Towns closest to a book</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px">${list.map((p) => { const n = nextLevel(p); return `<a class="gl" style="text-decoration:none;color:inherit;padding:16px;gap:8px" href="/${esc(p.town)}/book#goals"><b class="gl-big" style="font-size:1.5rem">${esc(p.name)}</b><span class="gl-bar"><i style="width:${pct(n.have, n.pages)}%"></i></span><span class="small">${n.have} of ${n.pages} pages · ${p.mainStreet ? 'Main Street photo found' : 'Main Street photo wanted'}${p.votingOpen ? ` · <b>${Math.min(p.yes, 5)} of 5 votes</b>` : ''}</span></a>`; }).join('')}</div>
-<p class="small muted">A town needs 64 pages for a book, 76 for hardcover and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
+<p class="small muted">A town needs 64 pages for a book (paperback or hardcover) and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
 }
 
 function wantedPage(res, town) {
