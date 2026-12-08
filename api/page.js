@@ -7,10 +7,10 @@ const DONORS_TAG = '<script src="/towntales-donors.js?v=1" defer></script>';
 const COMMUNITY_TAG = '<script src="/towntales-community.js?v=2" defer></script>';
 const EXTRA_TAG = '<script src="/towntales-extra.js?v=35" defer></script>';
 const CAMERA_TAG = '<script src="/towntales-camera.js?v=1" defer></script>';
-const ADMIN_TAG = '<script src="/towntales-admin.js?v=12" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
+const ADMIN_TAG = '<script src="/towntales-admin.js?v=13" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
 const FOLLOW_TAG = '<script src="/towntales-follow.js?v=4" defer></script>';
-const MORE_TAG = '<script src="/towntales-more.js?v=4" defer></script>';
+const MORE_TAG = '<script src="/towntales-more.js?v=5" defer></script>';
 
 // Donate buttons switch on when DONATE_LINK_ONCE and/or DONATE_LINK_MONTHLY (Stripe Payment Links) are set in Vercel.
 // With neither set, the Donate page keeps its "tell us how you'd like to help" form exactly as before.

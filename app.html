@@ -422,7 +422,7 @@ async upload(file){const path=`${Date.now()}-${Math.random().toString(36).slice(
 const r=await fetch(`${CFG.url}/storage/v1/object/uploads/${path}`,{method:"POST",headers:{apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,"Content-Type":"image/jpeg"},body:file});
 if(!r.ok)throw new Error("Photo upload failed");return `${CFG.url}/storage/v1/object/public/uploads/${path}`;},
 async addItem(it,blob){if(blob)it.image_url=await this.upload(blob);
-const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline,batch_code:it.batch_code||null};if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
+const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline,batch_code:it.batch_code||null};if(it.contact_ok)row.contact_ok=true;if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
 await this.post("items",row);return it;},
 async api(action,payload){const key=sessionStorage.getItem("tt-admin")||"";const r=await fetch(CFG.url+"/functions/v1/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify(payload)});if(!r.ok)throw new Error(await r.text());return r.json();},
 setItem(id,patch){return this.api("moderate",{item:id,patch});},
@@ -645,6 +645,7 @@ ${has?`<form class="formbox" data-form="upload" novalidate>
 <div class="btns" style="margin-bottom:18px"><button type="button" class="btn alt" data-act="add-entry">Add another item</button></div>
 <p class="hint" style="margin-top:-8px">Add as many items as you like. Everything goes to us together when you press the big button at the bottom.</p>
 <span class="up-step">Step 4</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email"><span class="hint">Only if we have a question. Never shown.</span></div></div>
+<label class="check" id="u-contactok-row"><input type="checkbox" name="contact_ok"> <span><b>Optional:</b> relatives and others who recognize this can send me a message. TownTales passes it on by email. My address stays private unless I reply. (Needs your email above.)</span></label>
 <label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it's OK to share this (it's mine, or it's already public), and TownTales can show it on the town's page with credit.</span></label>
 <input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="u-err" role="alert"></p>
@@ -826,7 +827,7 @@ for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;
  if(kind==="link"&&!url)return fail(e,lab+"Paste the website address in the link box.");
  const when=g("when");const many=ps.length;
  (many?ps:[null]).forEach((pic,i)=>{if(pic&&pic.sent)return;const hasFile=!!pic;
- items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title")+(many>1?" ("+(i+1)+" of "+many+")":""),body:i?"":g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?pic.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:!i&&(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?pic.blob:null,pic,en});});}
+ items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title")+(many>1?" ("+(i+1)+" of "+many+")":""),body:i?"":g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?pic.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),contact_ok:!!(f.elements.contact_ok&&f.elements.contact_ok.checked&&okEmail(val(f,"email"))),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:!i&&(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?pic.blob:null,pic,en});});}
 if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
 const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";document.getElementById(e).textContent="";
