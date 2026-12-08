@@ -1,5 +1,5 @@
--- Book requests: how many of each edition (Dec 8 2026). NOT APPLIED YET. Apply before the site change goes live,
--- then deploy book-request-email so the confirmation lists each edition.
+-- Book requests: how many of each edition (Dec 8 2026). Applied Dec 8 2026 (migration book_request_quantities).
+-- book-request-email v6 lists each edition in the confirmation.
 alter table public.book_interest
   add column if not exists qty_paperback smallint not null default 0 check (qty_paperback between 0 and 20),
   add column if not exists qty_hardcover smallint not null default 0 check (qty_hardcover between 0 and 20),
