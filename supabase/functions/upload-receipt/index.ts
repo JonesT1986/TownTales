@@ -25,10 +25,10 @@ function build(r: Row) {
 <p style="margin:0 0 14px">TownTales received ${esc(what)}. We take a quick look at new uploads, then they go into ${esc(town)}’s archive.</p>
 ${r.code ? `<p style="margin:0 0 14px">Your code is <strong>${esc(r.code)}</strong>. Use the button below any time to see where your items stand.</p>` : ""}
 <p style="text-align:center;margin:22px 0"><a href="${status}" style="display:inline-block;background:#B4512C;color:#fff;padding:14px 24px;text-decoration:none;font-weight:bold;font-size:17px">${r.code ? "See where it stands" : "Visit " + esc(town)}</a></p>
-<p style="margin:0 0 18px">TownTales</p></div>
+<p style="margin:0 0 18px">TownTales</p><p style="margin:0 0 18px"><a href="https://www.facebook.com/TownTalesCA/">Follow TownTales on Facebook</a></p></div>
 <div style="border-top:1px solid #d8cfbd;padding:12px 24px;font-size:13px;color:#5b6770">You’re getting this once because you left your email when you shared something on TownTales. We won’t add you to any list.</div>
 </div></div>`;
-  const text = `We got it. Thank you!\n\nHi ${first},\n\nTownTales received ${what}. We take a quick look at new uploads, then they go into ${town}'s archive.\n\n${r.code ? `Your code is ${r.code}. See where your items stand: ${status}\n\n` : ""}TownTales\n\nYou're getting this once because you left your email when you shared something on TownTales. We won't add you to any list.`;
+  const text = `We got it. Thank you!\n\nHi ${first},\n\nTownTales received ${what}. We take a quick look at new uploads, then they go into ${town}'s archive.\n\n${r.code ? `Your code is ${r.code}. See where your items stand: ${status}\n\n` : ""}TownTales\n\nYou're getting this once because you left your email when you shared something on TownTales. We won't add you to any list.\n\nFollow TownTales on Facebook: https://www.facebook.com/TownTalesCA/`;
   return { html, text, subject: `We got your upload for ${town}` };
 }
 

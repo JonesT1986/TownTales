@@ -42,9 +42,9 @@ function email(town: string, slug: string, name: string, token: string) {
 <p><a href="${link}" style="display:inline-block;background:#B4512C;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">Take a look at the ${t} book</a></p>
 <p>You can see the cover, the contents and real pages from inside before you decide. There's no pressure to buy.</p>
 <p>If you do, printed copies are made to order by Lulu and shipping anywhere in Canada is included. Please allow 4 to 6 weeks for a printed copy to arrive. The digital edition is a PDF we email to you.</p>
-<p>Thank you for asking for it.<br>TownTales</p>
+<p>Thank you for asking for it.<br>TownTales<br><a href="https://www.facebook.com/TownTalesCA/">Follow TownTales on Facebook</a></p>
 <p style="font-size:13px;color:#5b6770">You're getting this once because you asked for the ${t} book at towntales.ca. <a href="${unsub}">Unsubscribe</a></p></div>`;
-  const text = `Hi ${String(name || "").trim().split(/\s+/)[0] || "there"},\n\nYou asked us to let you know when the ${town} book was ready. It is.\n\nTake a look: ${link}\n\nYou can see the cover, the contents and real pages from inside before you decide. No pressure to buy.\n\nPrinted copies are made to order by Lulu, and shipping anywhere in Canada is included. Please allow 4 to 6 weeks for a printed copy. The digital edition is a PDF we email to you.\n\nThank you for asking for it.\nTownTales\n\nYou're getting this once because you asked for the ${town} book at towntales.ca. Unsubscribe: ${unsub}`;
+  const text = `Hi ${String(name || "").trim().split(/\s+/)[0] || "there"},\n\nYou asked us to let you know when the ${town} book was ready. It is.\n\nTake a look: ${link}\n\nYou can see the cover, the contents and real pages from inside before you decide. No pressure to buy.\n\nPrinted copies are made to order by Lulu, and shipping anywhere in Canada is included. Please allow 4 to 6 weeks for a printed copy. The digital edition is a PDF we email to you.\n\nThank you for asking for it.\nTownTales\nFollow us on Facebook: https://www.facebook.com/TownTalesCA/\n\nYou're getting this once because you asked for the ${town} book at towntales.ca. Unsubscribe: ${unsub}`;
   return { html, text, unsub };
 }
 

@@ -136,7 +136,7 @@
     var reload = function () { delete data.books; route(); };
     var fail = function (x) { b.disabled = false; alert(x.message); };
     if (a === "retry") { var n = b.getAttribute("data-n"); delete data[n]; errs[n] = ""; return route(); }
-    if (a === "copy") return copy(REPLIES[+b.getAttribute("data-i")][1], b);
+    if (a === "copy") return copy(REPLIES[+b.getAttribute("data-i")][1] + "\n\nFollow TownTales on Facebook: https://www.facebook.com/TownTalesCA/", b);
     if (a === "l-copy") return copy(link(b.getAttribute("data-t")), b);
     if (a === "p-kind") { pf.kind = b.getAttribute("data-k"); return route(); }
     if (a === "p-open") { pf.open = id; return route(); }
