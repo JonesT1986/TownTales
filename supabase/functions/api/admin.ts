@@ -2,7 +2,6 @@
 //   reports          → problem reports (open, or all with resolved dates)
 //   report-resolve   → mark a report resolved (or reopen it)
 //   report-delete    → delete a report (test entries, spam)
-//   item-edit        → (Dec 8) fix the title, date, story or source of a waiting item before it is published
 //   moderate-bulk    → publish or decline many review-queue items at once
 //   settings         → read or change admin settings (auto-approve link-reader facts)
 //   contacts         → (Nov 26) everyone who left an email with something they sent, grouped by town
@@ -51,23 +50,6 @@ export async function moderateBulk({ db, json, queueRebuild }: Ctx, body: any) {
   const towns = [...new Set((data ?? []).map((r: any) => r.town).filter(Boolean))] as string[];
   if (status === "published") towns.forEach((t) => queueRebuild(t));
   return json({ ok: true, changed: (data ?? []).length, towns });
-}
-
-// Dec 8 2026: edit an item that is still waiting. Only pending items, only these fields.
-export async function itemEdit({ db, json }: Ctx, body: any) {
-  const id = String(body.id ?? "");
-  if (!UUID.test(id)) return json({ error: "id required" }, 400);
-  const f = body.fields && typeof body.fields === "object" ? body.fields : {};
-  const patch: Record<string, unknown> = {};
-  const txt = (k: string, max: number) => { if (typeof f[k] === "string") patch[k] = f[k].trim().slice(0, max); };
-  txt("title", 300); txt("body", 20000); txt("date_label", 60); txt("source", 500);
-  if (patch.title === "") return json({ error: "The title can't be empty." }, 400);
-  if ("date_label" in patch) { const m = String(patch.date_label).match(/\b(1[6-9]\d\d|20\d\d)\b/); patch.year = m ? +m[1] : null; }
-  if (!Object.keys(patch).length) return json({ error: "Nothing to change." }, 400);
-  const { data, error } = await db.from("items").update(patch).eq("id", id).eq("status", "pending")
-    .select("id,title,body,date_label,source,year").maybeSingle();
-  if (error) return json({ error: error.message }, 500);
-  return data ? json({ ok: true, item: data }) : json({ error: "That item isn't waiting for review any more." }, 404);
 }
 
 export async function settings({ db, json }: Ctx, body: any) {

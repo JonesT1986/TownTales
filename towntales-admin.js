@@ -411,7 +411,9 @@
       var em = function (t, ok) { var m = document.getElementById("tta-emsg"); if (m) { m.textContent = t; m.className = "tt-msg " + (ok ? "ok" : "err"); } };
       if (!v("title").trim()) { em("Give it a title first."); return; }
       b.disabled = true; em("Saving…", true);
-      live.api("item-edit", { id: id, fields: { title: v("title"), date_label: v("date"), body: v("body"), source: v("source") } }).then(function (r) {
+      fetch("https://zpqwrzsgpwwjrlbnfynn.supabase.co/functions/v1/admin-edit", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": sessionStorage.getItem("tt-admin") || "" },
+        body: JSON.stringify({ id: id, fields: { title: v("title"), date_label: v("date"), body: v("body"), source: v("source") } }) })
+        .then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error(((function () { try { return JSON.parse(t).error; } catch (e) { return ""; } })()) || t); return JSON.parse(t); }); }).then(function (r) {
         T.S.items = T.S.items.map(function (x) { return x.id === id ? Object.assign({}, x, r.item) : x; });
         editing = ""; route(); setTimeout(function () { msg("Saved. Press Publish when you're ready.", true); }, 50);
       }, function (e) { b.disabled = false; em("That didn't work: " + e.message); });
