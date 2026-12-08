@@ -157,7 +157,7 @@ var TT_SHOWN = Date.now();
     var view = $("#view"); if (!view || $("#tt-book", view)) return;
     var anchor = $("#history", view); if (!anchor) return;
     var put = function (html) {
-      if ($("#tt-book", view)) return;
+      if ($("#tt-book", view) || !anchor.parentNode) return; // page already changed
       var sec = document.createElement("section"); sec.className = "wrap"; sec.id = "tt-book";
       sec.innerHTML = '<div class="grow" style="max-width:none">' + html + "</div>";
       anchor.parentNode.insertBefore(sec, anchor);
