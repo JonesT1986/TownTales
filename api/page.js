@@ -2,6 +2,7 @@
 // Also swaps the Donate page's "Send us a note" (which went to Corrections) for a real donation form.
 // town.js is left untouched; if anything here fails the page is served as before.
 const town = require('./town');
+const { secureBox } = require('./_shell');
 const TAG = '<script src="/api/fam?v=3" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=1" defer></script>';
 const COMMUNITY_TAG = '<script src="/towntales-community.js?v=2" defer></script>';
@@ -45,7 +46,7 @@ function donateNotice() {
   return '<div class="notice info" style="max-width:780px"><b>Every gift helps keep this going.</b>' +
     '<p>You pay securely through Stripe, and Stripe emails you a receipt. TownTales is not a registered charity, so donations are not tax-deductible.</p></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:24px;max-width:780px;margin:16px 0">' + onceBlock + monthlyBlock + '</div>' +
-    '<p style="max-width:780px;font-size:.92em">🔒 Secure checkout by Stripe. Your card details go straight to Stripe. TownTales never sees or stores your card number.</p>' +
+    secureBox() +
     '<p style="max-width:780px"><b>Prefer another way, or want to sponsor a town?</b> Tell us below and we\'ll email you the details.</p>';
 }
 
