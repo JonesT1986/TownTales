@@ -20,6 +20,9 @@
 //     draft-list | draft-now {slug} | draft-approve {id, draft?, note?} | draft-reject {id, note?}
 //
 // Secrets: OPENROUTER_API_KEY (new). Optional: AI_READ_MODEL, AI_TEXT_MODEL, AI_MONTHLY_CAP_USD (default 15).
+// Dec 10 2026: AI models tab. Travis picks the OpenRouter model for each job in #admin (table ai_settings,
+// keys "model:<job>" and "shortlist"); the secrets above are only the fallback. Admin actions:
+//   models-get | models-set {job, model} ("" = back to default) | shortlist-set {models[]} | models-catalog | models-test {job, model, image_url?}
 // Deploy with JWT verification off (the cron calls it without a token): supabase functions deploy ai-reader --no-verify-jwt
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -28,6 +31,26 @@ const OR_KEY = Deno.env.get("OPENROUTER_API_KEY") ?? "";
 const READ_MODEL = Deno.env.get("AI_READ_MODEL") ?? "anthropic/claude-haiku-5.5";
 const TEXT_MODEL = Deno.env.get("AI_TEXT_MODEL") ?? "anthropic/claude-haiku-5.5";
 const CAP = Number(Deno.env.get("AI_MONTHLY_CAP_USD") ?? "15");
+// The jobs Travis can pick a model for (#admin → AI reader → AI models).
+const JOBS: Record<string, { label: string; text?: boolean }> = {
+  photo: { label: "Reading shared photos" },
+  clipping: { label: "Reading newspaper clippings (and translating)" },
+  memorial_photo: { label: "Reading gravestones" },
+  book_page: { label: "Reading pages of old town books" },
+  drafts: { label: "Writing book update drafts", text: true },
+};
+const MODEL_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i;
+let PICKED: Record<string, string> = {};
+// Read Travis's choices once per call. If the table isn't there yet, the defaults are used.
+async function loadModels() {
+  try {
+    const rows = await rest("ai_settings?select=key,value&key=like.model:*") as any[];
+    PICKED = {};
+    for (const r of rows || []) if (typeof r.value === "string" && MODEL_RE.test(r.value)) PICKED[r.key.slice(6)] = r.value;
+  } catch { PICKED = {}; }
+}
+const defaultFor = (job: string) => (JOBS[job]?.text ? TEXT_MODEL : READ_MODEL);
+const modelFor = (job: string) => PICKED[job] || defaultFor(job);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, x-admin-key, authorization, apikey", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const H = { apikey: SK, Authorization: "Bearer " + SK, "Content-Type": "application/json" };
@@ -67,11 +90,12 @@ function parseJson(t: string): any {
 async function spentThisMonth(): Promise<number> {
   const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
   const s = enc(start.toISOString());
-  const [a, b] = await Promise.all([
+  const [a, b, c] = await Promise.all([
     rest(`ai_reads?select=cost_usd&done_at=gte.${s}&cost_usd=gt.0&limit=100000`),
     rest(`book_drafts?select=cost_usd&created_at=gte.${s}&limit=10000`),
+    rest(`ai_tests?select=cost_usd&created_at=gte.${s}&limit=10000`).catch(() => []),
   ]);
-  return [...(a ?? []), ...(b ?? [])].reduce((n: number, x: any) => n + Number(x.cost_usd || 0), 0);
+  return [...(a ?? []), ...(b ?? []), ...(c ?? [])].reduce((n: number, x: any) => n + Number(x.cost_usd || 0), 0);
 }
 
 // ---------------------------------------------------------------- reading pictures
@@ -132,10 +156,10 @@ function sniff(b: Uint8Array): string {
 }
 
 const clean = (v: unknown, n: number) => str(v, n).trim();
-async function readOne(job: any) {
+async function readOne(job: any, model?: string) {
   const dataUrl = await imageDataUrl(job);
   const maxTokens = job.kind === "book_page" ? 9000 : 3000;
-  const a = await ask(READ_MODEL, [
+  const a = await ask(model || modelFor(job.kind), [
     { role: "system", content: PROMPTS[job.kind] },
     { role: "user", content: [{ type: "image_url", image_url: { url: dataUrl } }, { type: "text", text: "Read this picture." }] },
   ], maxTokens);
@@ -310,7 +334,7 @@ async function draftFor(book: any, town: any) {
     text: str(String(i.body || "").replace(/\[Read by AI[\s\S]*$/, "").trim(), 1500),
     photo_read_by_ai: readBy[i.id] ? { shows: readBy[i.id].description_en, writing: readBy[i.id].text_en || readBy[i.id].text_original } : undefined,
   }));
-  const a = await ask(TEXT_MODEL, [
+  const a = await ask(modelFor("drafts"), [
     { role: "system", content: DRAFT_SYSTEM },
     { role: "user", content: JSON.stringify({ town: `${town.name}, ${town.prov}`, book: book.title || `${town.name} history`, current_revision: book.revision || 1, new_roll_names: newPeople, new_entries: entries }) },
   ], 8000);
@@ -347,7 +371,7 @@ async function admin(action: string, b: any) {
     const counts: Record<string, Record<string, number>> = {};
     for (const r of rows) { counts[r.kind] ??= {}; counts[r.kind][r.status] = (counts[r.kind][r.status] || 0) + 1; }
     const pendingDrafts = (await rest("book_drafts?status=eq.pending&select=id") as any[]).length;
-    return { counts, spent: await spentThisMonth(), cap: CAP, key: !!OR_KEY, read_model: READ_MODEL, text_model: TEXT_MODEL, pending_drafts: pendingDrafts };
+    return { counts, spent: await spentThisMonth(), cap: CAP, key: !!OR_KEY, read_model: modelFor("photo"), text_model: modelFor("drafts"), pending_drafts: pendingDrafts };
   }
   if (action === "list") {
     let q = "ai_reads?select=id,kind,ref_id,town,status,error,lang,text_original,text_en,text_fr,description_en,description_fr,fields,applied,cost_usd,created_at,done_at&order=created_at.desc&limit=60";
@@ -394,6 +418,107 @@ async function admin(action: string, b: any) {
     await rest(`town_books?slug=eq.${enc(d.town)}`, { method: "PATCH", body: JSON.stringify({ revision: rev, revised_at: nowIso(), snapshot: await snapshotOf(d.town), revision_note: str(d.summary || "Updated with new history", 300) }) });
     return { ok: true, status: "approved", revision: rev };
   }
+  if (action.startsWith("models-") || action === "shortlist-set") return await models(action, b);
+  return { error: "Unknown action" };
+}
+
+// ---------------------------------------------------------------- AI models tab (Dec 10 2026)
+type CatModel = { id: string; name: string; in: number; out: number; image: boolean; context: number };
+async function catalog(): Promise<CatModel[]> {
+  const r = await fetch("https://openrouter.ai/api/v1/models");
+  if (!r.ok) throw new Error("Couldn't reach OpenRouter's model list (" + r.status + ")");
+  const j = await r.json();
+  return (j.data || []).map((m: any) => ({
+    id: String(m.id), name: str(m.name, 120),
+    in: Math.round(Number(m.pricing?.prompt || 0) * 1e6 * 100) / 100, out: Math.round(Number(m.pricing?.completion || 0) * 1e6 * 100) / 100,
+    image: (m.architecture?.input_modalities || []).includes("image") || /image/.test(String(m.architecture?.modality || "").split("->")[0]),
+    context: Number(m.context_length || 0),
+  })).filter((m: CatModel) => MODEL_RE.test(m.id));
+}
+async function setSetting(key: string, value: unknown) {
+  await rest("ai_settings?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ key, value, updated_at: nowIso() }) });
+}
+async function models(action: string, b: any) {
+  if (action === "models-get") {
+    const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
+    const s = enc(start.toISOString());
+    const [sl, reads, drafts, tests] = await Promise.all([
+      rest("ai_settings?key=eq.shortlist&select=value").catch(() => null),
+      rest(`ai_reads?select=model,cost_usd&done_at=gte.${s}&cost_usd=gt.0&limit=100000`).catch(() => []),
+      rest(`book_drafts?select=model,cost_usd&created_at=gte.${s}&limit=10000`).catch(() => []),
+      rest(`ai_tests?select=model,cost_usd&created_at=gte.${s}&limit=10000`).catch(() => null),
+    ]);
+    const by: Record<string, number> = {};
+    for (const x of [...(reads || []), ...(drafts || []), ...(tests || [])]) { const m = String(x.model || "?"); by[m] = (by[m] || 0) + Number(x.cost_usd || 0); }
+    const base = ["anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-5.5", READ_MODEL, TEXT_MODEL];
+    const shortlist = [...new Set([...(Array.isArray(sl?.[0]?.value) ? sl[0].value : base), ...Object.values(PICKED)])].filter((x) => MODEL_RE.test(String(x)));
+    return {
+      ready: tests !== null, key: !!OR_KEY, cap: CAP, spent: await spentThisMonth(), spent_by_model: by, shortlist,
+      jobs: Object.entries(JOBS).map(([k, v]) => ({ job: k, label: v.label, model: modelFor(k), default: defaultFor(k), picked: !!PICKED[k], needs_image: !v.text })),
+    };
+  }
+  if (action === "models-catalog") return { models: await catalog() };
+  if (action === "shortlist-set") {
+    const list = (Array.isArray(b.models) ? b.models : []).map((x: unknown) => str(x, 120).trim()).filter((x: string) => MODEL_RE.test(x));
+    await setSetting("shortlist", [...new Set(list)].slice(0, 40));
+    return { ok: true };
+  }
+  if (action === "models-set") {
+    const job = str(b.job, 40), model = str(b.model, 120).trim();
+    if (!JOBS[job]) return { error: "Unknown job" };
+    if (!model) { await rest("ai_settings?key=eq." + enc("model:" + job), { method: "DELETE" }); return { ok: true, model: defaultFor(job) }; }
+    if (!MODEL_RE.test(model)) return { error: "That doesn't look like an OpenRouter model name (it should look like google/gemini-3.8-flash)" };
+    let warn = "";
+    try {
+      const m = (await catalog()).find((x) => x.id === model);
+      if (!m) return { error: "OpenRouter has no model called " + model };
+      if (!JOBS[job].text && !m.image) return { error: model + " can't look at pictures, so it can't do this job" };
+    } catch (e) { warn = "Saved, but couldn't double-check the name with OpenRouter: " + str((e as Error).message, 120); }
+    await setSetting("model:" + job, model);
+    return { ok: true, model, warn };
+  }
+  if (action === "models-test") {
+    const job = str(b.job, 40), model = str(b.model, 120).trim() || modelFor(job);
+    if (!JOBS[job]) return { error: "Unknown job" };
+    if (!MODEL_RE.test(model)) return { error: "Bad model name" };
+    if (!OR_KEY) return { error: "Add the OPENROUTER_API_KEY secret in Supabase first" };
+    const spent = await spentThisMonth();
+    if (spent >= CAP) return { error: `Monthly limit reached ($${spent.toFixed(2)} of $${CAP})` };
+    let output: unknown, cost = 0, used = model, sample = "";
+    try {
+      if (JOBS[job].text) {
+        const [book] = await rest("town_books?select=slug,title,revision&order=ready_at.desc&limit=1") as any[];
+        const slug = book?.slug || "wapella-sk";
+        const [t] = await rest(`towns?slug=eq.${enc(slug)}&select=name,prov`);
+        const items = await rest(`items?town=eq.${enc(slug)}&status=eq.published&select=kind,title,body,date_label,year,source,contributor&order=created_at.desc&limit=8`) as any[];
+        sample = `${t?.name || slug}: last ${items.length} entries`;
+        const a = await ask(model, [
+          { role: "system", content: DRAFT_SYSTEM },
+          { role: "user", content: JSON.stringify({ town: `${t?.name}, ${t?.prov}`, book: book?.title || `${t?.name} history`, current_revision: book?.revision || 1, new_roll_names: 0,
+            new_entries: items.map((i) => ({ title: i.title, kind: i.kind, date: i.date_label || i.year || "", source: i.source || i.contributor || "", text: str(String(i.body || "").replace(/\[Read by AI[\s\S]*$/, "").trim(), 1500) })) }) },
+        ], 8000);
+        output = parseJson(a.text); cost = a.cost; used = a.model;
+      } else {
+        let pic: any = null;
+        const url = str(b.image_url, 1000).trim();
+        if (url) { if (!/^https:\/\//.test(url)) return { error: "The picture link must start with https://" }; pic = { kind: job, image_url: url }; }
+        else {
+          const [row] = await rest(`ai_reads?kind=eq.${enc(job)}&or=(image_url.not.is.null,storage_path.not.is.null)&select=kind,image_url,storage_path,town&order=created_at.desc&limit=1`) as any[];
+          if (!row) return { error: "No picture of this kind on the site yet. Paste a picture link to test with." };
+          pic = row; sample = "latest " + job.replace("_", " ") + (row.town ? " from " + row.town : "");
+        }
+        const r = await readOne(pic, model);
+        cost = r.cost_usd; used = r.model;
+        output = { shows: r.description_en, writing: r.text_original, language: r.lang, english: r.lang !== "en" ? r.text_en : undefined, ...r.fields };
+      }
+    } catch (e) {
+      const m = str((e as Error).message, 300);
+      await rest("ai_tests", { method: "POST", body: JSON.stringify({ job, model, error: m }) }).catch(() => null);
+      return { error: m };
+    }
+    await rest("ai_tests", { method: "POST", body: JSON.stringify({ job, model: used, cost_usd: cost, output }) }).catch(() => null);
+    return { ok: true, model: used, cost, sample, output };
+  }
   return { error: "Unknown action" };
 }
 
@@ -404,6 +529,7 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { /* empty */ }
   const action = String(b.action || "");
   try {
+    await loadModels();
     if (action === "run") return json(await run());
     if (action === "drafts") return json(await drafts());
     const ak = Deno.env.get("TOWNTALES_ADMIN_KEY");

@@ -1,7 +1,8 @@
 /* AI reader panel on #admin (Nov 27 2026). Talks to the ai-reader edge function with the admin key.
    - What the AI has read (photos, clippings, gravestones, book pages), spend this month, retry failed.
    - Whole-book uploads: download all the pages' text in one file.
-   - Book update drafts: read, edit, Approve (revision +1) or Reject. */
+   - Book update drafts: read, edit, Approve (revision +1) or Reject.
+   - (Dec 10 2026) AI models: pick the OpenRouter model for each job, keep a short list, find models with prices, test one. */
 (function () {
   "use strict";
   function key() { try { return sessionStorage.getItem("tt-admin") || localStorage.getItem("tt-admin-saved") || ""; } catch (e) { return ""; } }
@@ -25,7 +26,7 @@
     if (!grp || document.getElementById("tt-ai-grp")) return;
     var d = document.createElement("div"); d.className = "tt-qg"; d.id = "tt-ai-grp";
     d.innerHTML = '<h3>AI reader</h3><p class="small muted">Reads photos, clippings, gravestones and book pages, translates other languages into English, and drafts book updates for you to approve.</p>' +
-      '<div class="btns"><button class="btn sm" data-ai="drafts">Book update drafts</button><button class="btn sm alt" data-ai="status">What the AI read</button></div>';
+      '<div class="btns"><button class="btn sm" data-ai="drafts">Book update drafts</button><button class="btn sm alt" data-ai="status">What the AI read</button><button class="btn sm alt" data-ai="models">AI models</button></div>';
     grp.appendChild(d);
     var out = document.createElement("div"); out.id = "tt-ai-out"; out.className = "stack";
     grp.parentNode.insertBefore(out, grp.nextSibling);
@@ -53,6 +54,13 @@
         card.querySelectorAll("button[data-ai=approve],button[data-ai=reject]").forEach(function (x) { x.remove(); });
       });
     }
+    if (a === "models") return models(out);
+    if (a === "m-save") return mSave(b);
+    if (a === "m-reset") { var r0 = b.closest("[data-job]"); r0.querySelector("select").value = ""; return mSave(b, true); }
+    if (a === "m-test") return mTest(b);
+    if (a === "m-find") return mFind(b);
+    if (a === "m-add") return mList(b, b.getAttribute("data-id"), true);
+    if (a === "m-del") return mList(b, b.getAttribute("data-id"), false);
     if (a === "copy") { var t = b.closest("[data-draft]").querySelector("textarea"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (er) { document.execCommand("copy"); } b.textContent = "Copied"; }
   }
   function act(b, p, ok) { b.disabled = true; return p.then(ok, function (e) { b.disabled = false; window.alert(e.message); }); }
@@ -114,6 +122,82 @@
             '<p class="tt-msg"></p></div>';
         }).join("") : '<div class="empty">No drafts yet. They appear the morning after new history is added to a town that has a finished book.</div>');
     }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + "</p></div>"; });
+  }
+
+  // ---------------------------------------------------------------- AI models (Dec 10 2026)
+  var M = { shortlist: [], cat: null };
+  function money(n) { n = Number(n || 0); return "$" + (n < 0.1 && n > 0 ? n.toFixed(3) : n.toFixed(2)); }
+  function opts(cur, def) {
+    var list = M.shortlist.slice(); if (cur && list.indexOf(cur) < 0) list.unshift(cur);
+    return '<option value="">Default (' + esc(def) + ")</option>" + list.map(function (m) {
+      var c = M.cat && M.cat[m]; return '<option value="' + esc(m) + '"' + (m === cur ? " selected" : "") + ">" + esc(m) + (c ? " · " + money(c.in) + " / " + money(c.out) : "") + "</option>";
+    }).join("");
+  }
+  function models(out) {
+    out.innerHTML = '<p class="muted">Loading…</p>';
+    call("models-get").then(function (r) {
+      M.shortlist = r.shortlist || []; M.jobs = r.jobs;
+      var by = r.spent_by_model || {}, used = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
+      out.innerHTML = "<h3>AI models</h3>" +
+        (r.ready ? "" : '<div class="notice warn"><p><b>Not set up yet:</b> run <code>db/2026-12-10-ai-models.sql</code> in Supabase so your choices can be saved.</p></div>') +
+        (r.key ? "" : '<div class="notice warn"><p><b>Not switched on yet:</b> add the OPENROUTER_API_KEY secret in Supabase. You can still pick models now.</p></div>') +
+        '<p class="small muted">Pick the OpenRouter model for each job. Prices are US dollars per million tokens in / out. A change is used from the next picture or draft, no redeploy. Spent this month: <b>' + money(r.spent) + "</b> of the $" + r.cap + " limit (tests count too).</p>" +
+        r.jobs.map(function (j) {
+          return '<div class="qitem" data-job="' + esc(j.job) + '"><p><b>' + esc(j.label) + "</b>" + (j.needs_image ? ' <span class="small muted">(needs a model that can see pictures)</span>' : "") + "</p>" +
+            '<div class="field"><select style="max-width:100%">' + opts(j.picked ? j.model : "", j.default) + "</select></div>" +
+            '<div class="field"><input type="text" style="width:100%" placeholder="Or type any OpenRouter model name, e.g. google/gemini-3.8-flash" data-other></div>' +
+            (j.needs_image ? '<div class="field"><input type="url" style="width:100%" placeholder="Picture link to test with (optional; leave empty to use the latest one on the site)" data-img></div>' : "") +
+            '<div class="btns"><button class="btn sm" data-ai="m-save">Save</button><button class="btn sm alt" data-ai="m-test">Test</button>' + (j.picked ? '<button class="btn sm alt" data-ai="m-reset">Back to default</button>' : "") + "</div>" +
+            '<p class="tt-msg"></p><div data-result></div></div>';
+        }).join("") +
+        "<h3>My model list</h3><p class=\"small muted\">These show in the dropdowns above.</p><div class=\"btns\" id=\"tt-ai-sl\">" +
+        M.shortlist.map(function (m) { return '<button class="btn sm alt" data-ai="m-del" data-id="' + esc(m) + '" title="Remove from my list">' + esc(m) + " ✕</button>"; }).join("") + "</div>" +
+        '<div class="field"><input type="search" style="width:100%" placeholder="Search OpenRouter models (gemini, claude, gpt, llama…)" id="tt-ai-q"></div><div class="btns"><button class="btn sm" data-ai="m-find">Find models</button></div><div id="tt-ai-cat" class="stack"></div>' +
+        (used.length ? "<h3>Spent this month by model</h3><table><tbody>" + used.map(function (m) { return "<tr><td>" + esc(m) + "</td><td>" + money(by[m]) + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
+        '<p class="small muted">Writing timelines and the town history book still use Claude Sonnet 5.5 through your Anthropic key. They can be moved to this list later.</p>';
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + "</p></div>"; });
+  }
+  function mPicked(row) { var o = row.querySelector("[data-other]").value.trim(); return o || row.querySelector("select").value; }
+  function mSave(b, reset) {
+    var row = b.closest("[data-job]"), msg = row.querySelector(".tt-msg"), model = reset ? "" : mPicked(row);
+    act(b, call("models-set", { job: row.getAttribute("data-job"), model: model }), function (r) {
+      b.disabled = false; msg.className = "tt-msg ok"; msg.textContent = (reset || !model ? "Back to the default: " : "Saved. Now using ") + r.model + (r.warn ? ". " + r.warn : "");
+      if (model && M.shortlist.indexOf(model) < 0) { M.shortlist.push(model); call("shortlist-set", { models: M.shortlist }); }
+    });
+  }
+  function mTest(b) {
+    var row = b.closest("[data-job]"), box = row.querySelector("[data-result]"), img = row.querySelector("[data-img]");
+    box.innerHTML = '<p class="muted">Testing… this can take up to a minute.</p>';
+    b.disabled = true;
+    call("models-test", { job: row.getAttribute("data-job"), model: mPicked(row), image_url: img ? img.value.trim() : "" }).then(function (r) {
+      b.disabled = false;
+      box.innerHTML = '<p class="small"><b>' + esc(r.model) + "</b> · cost " + money(r.cost) + (r.sample ? " · tested on " + esc(r.sample) : "") + '</p><pre class="tt-ai-pre">' + esc(typeof r.output === "string" ? r.output : JSON.stringify(r.output, null, 2)) + "</pre>";
+    }, function (e) { b.disabled = false; box.innerHTML = '<p class="tt-msg err">' + esc(e.message) + "</p>"; });
+  }
+  function mFind(b) {
+    var q = (document.getElementById("tt-ai-q").value || "").toLowerCase().trim(), box = document.getElementById("tt-ai-cat");
+    function show() {
+      var all = Object.keys(M.cat).map(function (k) { return M.cat[k]; }).filter(function (m) { return !q || (m.id + " " + m.name).toLowerCase().indexOf(q) >= 0; }).slice(0, 40);
+      box.innerHTML = all.length ? "<table><thead><tr><th>Model</th><th>In / out</th><th>Pictures</th><th></th></tr></thead><tbody>" + all.map(function (m) {
+        var have = M.shortlist.indexOf(m.id) >= 0;
+        return "<tr><td><b>" + esc(m.name) + '</b><br><span class="small muted">' + esc(m.id) + "</span></td><td>" + money(m.in) + " / " + money(m.out) + "</td><td>" + (m.image ? "yes" : "no") + "</td><td>" +
+          (have ? "on my list" : '<button class="btn sm alt" data-ai="m-add" data-id="' + esc(m.id) + '">Add</button>') + "</td></tr>";
+      }).join("") + "</tbody></table>" : '<div class="empty">No models match.</div>';
+    }
+    if (M.cat) return show();
+    box.innerHTML = '<p class="muted">Loading OpenRouter\'s list…</p>';
+    act(b, call("models-catalog"), function (r) { b.disabled = false; M.cat = {}; (r.models || []).forEach(function (m) { M.cat[m.id] = m; }); show(); });
+  }
+  function mList(b, id, add) {
+    var next = M.shortlist.filter(function (x) { return x !== id; }); if (add) next.push(id);
+    act(b, call("shortlist-set", { models: next }), function () {
+      M.shortlist = next;
+      if (!add) return models(document.getElementById("tt-ai-out"));
+      b.replaceWith(document.createTextNode("on my list"));
+      var c = M.cat && M.cat[id], label = id + (c ? " · " + money(c.in) + " / " + money(c.out) : "");
+      document.querySelectorAll("#tt-ai-out [data-job] select").forEach(function (sel) { var o = document.createElement("option"); o.value = id; o.textContent = label; sel.appendChild(o); });
+      var sl = document.getElementById("tt-ai-sl"); if (sl) sl.insertAdjacentHTML("beforeend", '<button class="btn sm alt" data-ai="m-del" data-id="' + esc(id) + '" title="Remove from my list">' + esc(id) + " ✕</button>");
+    });
   }
 
   function start() {
