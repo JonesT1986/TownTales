@@ -7,6 +7,11 @@
 //   {action:"revise", slug, note?}        -> book was rebuilt: revision +1, new snapshot of the town's data
 //   {action:"changes", slug}               -> what has been added to the town's page since the book's current revision
 //   {action:"send", slug}                   -> email everyone on that town's list who said yes and hasn't been emailed (max 80 per call)
+//   {action:"msg-send", subject, body, ids? | slug?, test_to?}
+//                                          -> (Dec 10 2026) Travis's own email to one person (ids) or everyone waiting on a town (slug).
+//                                             {first} {name} {town} {book_link} fill in per person. Skips people who unsubscribed
+//                                             or are marked do-not-contact. test_to sends one sample and logs nothing. Max 80 per call.
+//   {action:"msg-history", slug?}           -> recent messages + when each waiting person was last emailed
 // Needs secrets: RESEND_API_KEY, TOWNTALES_ADMIN_KEY (already set). Optional: BOOK_MAIL_FROM.
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -64,6 +69,105 @@ async function sendMail(to: string, town: string, slug: string, name: string, to
   if (!r.ok) throw new Error("Resend " + r.status + " " + (await r.text()).slice(0, 200));
 }
 
+
+// ---------- Dec 10 2026: Travis's own messages to people waiting on a book ----------
+const linkify = (h: string) => h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1">$1</a>');
+function fill(tpl: string, p: { first: string; name: string; town: string; link: string }) {
+  return tpl.replace(/\{first\}/gi, p.first).replace(/\{name\}/gi, p.name).replace(/\{town\}/gi, p.town).replace(/\{book_link\}/gi, p.link);
+}
+async function sendOwn(to: string, subject: string, body: string, who: { name: string; town: string; slug: string; token: string | null }) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) throw new Error("RESEND_API_KEY is not set yet");
+  const name = String(who.name || "").trim(), first = name.split(/\s+/)[0] || "there";
+  const link = who.slug ? `${SITE}/${encodeURIComponent(who.slug)}/book` : SITE;
+  const p = { first, name: name || "there", town: who.town || "your town", link };
+  const subj = fill(subject, p).slice(0, 200), text0 = fill(body, p);
+  const unsub = who.token ? `${SITE}/books/unsubscribe?t=${who.token}` : "";
+  const paras = text0.trim().split(/\n{2,}/).map((x) => "<p>" + linkify(esc(x)).replace(/\n/g, "<br>") + "</p>").join("\n");
+  const html = `<div style="font:16px/1.55 Georgia,serif;color:#1E2930;max-width:560px">\n${paras}\n<p>TownTales<br><a href="https://www.facebook.com/TownTalesCA/">Follow TownTales on Facebook</a></p>\n<p style="font-size:13px;color:#5b6770">You're getting this because you asked for ${esc(p.town === "your town" ? "a town" : "the " + p.town)} book at towntales.ca. Just hit Reply to write back.${unsub ? ` <a href="${unsub}">Unsubscribe</a>` : ""}</p></div>`;
+  const text = `${text0.trim()}\n\nTownTales\nFollow us on Facebook: https://www.facebook.com/TownTalesCA/\n\nYou're getting this because you asked for a book at towntales.ca. Just hit Reply to write back.${unsub ? "\nUnsubscribe: " + unsub : ""}`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: Deno.env.get("BOOK_MAIL_FROM") || "TownTales <books@towntales.ca>", to: [to], reply_to: "towntalesinfo@gmail.com",
+      subject: subj, html, text, ...(unsub ? { headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+    }),
+  });
+  if (!r.ok) throw new Error("Resend " + r.status + " " + (await r.text()).slice(0, 200));
+}
+const UUIDRE = /^[0-9a-f-]{36}$/i;
+async function msgSend(b: any) {
+  const subject = String(b.subject || "").trim().slice(0, 200), body = String(b.body || "").trim().slice(0, 8000);
+  if (subject.length < 2) return json({ error: "Write a subject" }, 400);
+  if (body.length < 5) return json({ error: "Write a message" }, 400);
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x: string) => UUIDRE.test(x)).slice(0, 500);
+  const slug = String(b.slug || "").toLowerCase();
+  let q = "book_interest?select=id,town,name,email,updates_ok,unsub_token,created_at&order=created_at.asc&limit=1000";
+  if (ids.length) q += "&id=in.(" + ids.join(",") + ")";
+  else if (/^[a-z0-9-]{2,80}$/.test(slug)) q += "&town=eq." + encodeURIComponent(slug);
+  else return json({ error: "Pick a person or a town" }, 400);
+  const rows: any[] = await rest(q).then((r) => r.json());
+  if (!Array.isArray(rows) || !rows.length) return json({ error: "Nobody found to email" }, 404);
+  const slugs = [...new Set(rows.map((r) => r.town))];
+  const towns: any[] = await rest("towns?slug=in.(" + slugs.map((x) => '"' + x + '"').join(",") + ")&select=slug,name").then((r) => r.json());
+  const tn: Record<string, string> = {}; for (const t of towns || []) tn[t.slug] = t.name;
+  const test = String(b.test_to || "").trim();
+  if (test) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(test)) return json({ error: "Enter a valid email for the test" }, 400);
+    const r = rows[0];
+    await sendOwn(test, "[TEST] " + subject, body, { name: r.name, town: tn[r.town] || "", slug: r.town, token: null });
+    return json({ ok: true, test: true, sent: 1 });
+  }
+  const emails = [...new Set(rows.map((r) => String(r.email || "").toLowerCase()).filter(Boolean))];
+  const blocked: any[] = emails.length ? await rest("people?do_not_contact=is.true&email=in.(" + emails.map((e) => '"' + e.replace(/"/g, "") + '"').join(",") + ")&select=email").then((r) => r.json()) : [];
+  const dnc = new Set((Array.isArray(blocked) ? blocked : []).map((x) => x.email));
+  const seen = new Set<string>(); const todo: any[] = []; const skipped: string[] = [];
+  for (const r of rows) {
+    const e = String(r.email || "").toLowerCase();
+    if (!e || seen.has(e)) continue; seen.add(e);
+    if (!r.updates_ok) { skipped.push(e + " (unsubscribed)"); continue; }
+    if (dnc.has(e)) { skipped.push(e + " (do not contact)"); continue; }
+    todo.push(r);
+  }
+  // A town send skips anyone already sent this exact subject, so clicking again continues the batch instead of repeating.
+  let already = new Set<string>();
+  if (!ids.length && todo.length) {
+    const prev: any[] = await rest("book_message_sends?select=email,book_messages!inner(subject,town)&sent_at=not.is.null&book_messages.town=eq." + encodeURIComponent(slug) + "&book_messages.subject=eq." + encodeURIComponent(subject)).then((r) => r.json());
+    already = new Set((Array.isArray(prev) ? prev : []).map((x) => String(x.email).toLowerCase()));
+  }
+  const left = todo.filter((r) => !already.has(String(r.email).toLowerCase()));
+  if (!left.length) return json({ ok: true, sent: 0, failed: [], skipped, remaining: 0, note: todo.length ? "Everyone here already got this message." : "" });
+  const batch = left.slice(0, 80);
+  const [msg] = await rest("book_messages", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ town: ids.length ? (slugs.length === 1 ? slugs[0] : "") : slug, subject, body, recipients: batch.length }) }).then((r) => r.json());
+  let sent = 0; const failed: string[] = [];
+  for (const r of batch) {
+    let err: string | null = null;
+    try { await sendOwn(r.email, subject, body, { name: r.name, town: tn[r.town] || "", slug: r.town, token: r.unsub_token }); sent++; }
+    catch (e) { err = String((e as Error).message).slice(0, 200); failed.push(r.email + ": " + err); }
+    if (msg?.id) await rest("book_message_sends", { method: "POST", body: JSON.stringify({ message_id: msg.id, interest_id: r.id, email: String(r.email).toLowerCase(), sent_at: err ? null : new Date().toISOString(), error: err }) });
+    if (err && /RESEND_API_KEY/.test(err)) break;
+    if (batch.length > 1) await sleep(600);
+  }
+  if (msg?.id) await rest("book_messages?id=eq." + msg.id, { method: "PATCH", body: JSON.stringify({ sent }) });
+  return json({ ok: failed.length === 0, sent, failed, skipped, remaining: left.length - batch.length });
+}
+async function msgHistory(b: any) {
+  const slug = String(b.slug || "").toLowerCase();
+  const mq = "book_messages?select=id,town,subject,body,recipients,sent,created_at&order=created_at.desc&limit=" + (slug ? "30&town=eq." + encodeURIComponent(slug) : "30");
+  const [messages, sends] = await Promise.all([
+    rest(mq).then((r) => r.json()),
+    rest("book_message_sends?select=interest_id,sent_at,book_messages(subject)&sent_at=not.is.null&order=sent_at.desc&limit=5000").then((r) => r.json()),
+  ]);
+  const last: Record<string, { at: string; subject: string; n: number }> = {};
+  for (const s of Array.isArray(sends) ? sends : []) {
+    if (!s.interest_id) continue;
+    const o = last[s.interest_id];
+    if (o) o.n++; else last[s.interest_id] = { at: s.sent_at, subject: s.book_messages?.subject || "", n: 1 };
+  }
+  return json({ messages: Array.isArray(messages) ? messages : [], last });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -86,6 +190,8 @@ Deno.serve(async (req) => {
       }
       return json({ books, waiting: w, mail_ready: !!Deno.env.get("RESEND_API_KEY") });
     }
+    if (action === "msg-send") return await msgSend(b);
+    if (action === "msg-history") return await msgHistory(b);
     if (!/^[a-z0-9-]{2,80}$/.test(slug)) return json({ error: "Bad town" }, 400);
     if (action === "ready") {
       const pages = Math.round(Number(b.pages));
