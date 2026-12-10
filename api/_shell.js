@@ -68,7 +68,9 @@ function shellParts() {
 // Build a complete page. `main` is trusted HTML (callers escape their data).
 // `robots` (e.g. 'index,follow') writes that robots tag as given; otherwise `noindex` adds a plain noindex.
 // Shown under pay buttons (Dec 8 2026).
-const payNote = (extra) => `<p class="small muted tt-pay" style="max-width:640px">🔒 Secure checkout by Stripe. Your card details go straight to Stripe. TownTales never sees or stores your card number.${extra ? ' ' + extra : ''} Questions? <a href="mailto:towntalesinfo@gmail.com">towntalesinfo@gmail.com</a></p>`;
+// Dec 10 2026: made a bold green box so it stands out (Travis).
+const secureBox = (extra = '') => `<div class="tt-pay" role="note" style="max-width:640px;margin:16px 0;padding:14px 16px;border:2px solid #1a7f37;border-radius:12px;background:#e8f6ec;color:#0f3d1f;display:flex;gap:12px;align-items:flex-start;box-shadow:0 2px 6px rgba(26,127,55,.15)"><span aria-hidden="true" style="font-size:1.9em;line-height:1">🔒</span><div><div style="font-weight:800;font-size:1.12em;color:#1a7f37">Secure checkout by Stripe</div><div style="margin-top:4px;font-weight:600">Your card details go straight to Stripe. TownTales never sees or stores your card number.</div>${extra}</div></div>`;
+const payNote = (extra) => secureBox(`<div style="margin-top:6px;font-size:.9em">${extra ? extra + ' ' : ''}Questions? <a href="mailto:towntalesinfo@gmail.com">towntalesinfo@gmail.com</a></div>`);
 
 function page({ title, desc, canonical, main, ld = [], noindex = false, robots = '', navKey = 'towns' }) {
   const p = shellParts();
@@ -108,4 +110,4 @@ function notFound(res, msg) {
   send(res, 404, html || 'Not found');
 }
 
-module.exports = { SITE, SB, KEY, PROV, PROV_SLUG, ASSET_V, esc, jsonLd, q, page, send, notFound, fixLinks, payNote };
+module.exports = { SITE, SB, KEY, PROV, PROV_SLUG, ASSET_V, esc, jsonLd, q, page, send, notFound, fixLinks, payNote, secureBox };
