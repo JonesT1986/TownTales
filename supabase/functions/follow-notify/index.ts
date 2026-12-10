@@ -7,6 +7,8 @@
 //   {action:"test", to, town?, stage?, requester?} -> send ONE sample to `to` (marks nobody). Default town: first town, stage: book.
 // Dec 10 2026: progress steps p50/p75/p90 (share of the Book level's pages) join book/big/ready. People who asked for the
 // book (book_interest) also get p50/p75/p90/book, with their own unsubscribe link (book_interest_stage_pending).
+// Dec 10 2026: "send" also emails Travis one short notice listing new book sign-ups (book_signup_notice_pending),
+// to ADMIN_NOTICE_TO (default towntalesinfo@gmail.com).
 // Needs secrets: RESEND_API_KEY (already set), FOLLOW_NOTIFY_KEY. Optional: BOOK_MAIL_FROM.
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -96,6 +98,21 @@ ${foot ? `<div style="border-top:1px solid #d8cfbd;padding:12px 24px;font-size:1
   return { html, text, subject: `${c.emoji} ${c.head}`, unsub };
 }
 
+function signupNotice(rows: any[]) {
+  const what = (r: any) => {
+    const q = [[r.qty_paperback, "paperback"], [r.qty_hardcover, "hardcover"], [r.qty_digital, "digital"]].filter((x) => Number(x[0]) > 0).map((x) => x[0] + " " + x[1]);
+    return q.length ? q.join(", ") : `${r.copies || 1} × ${r.format || "not sure"}`;
+  };
+  const where = (r: any) => (r.kind === "rm" ? "RM of " : "") + r.place_name;
+  const n = rows.length;
+  const html = `<div style="font:16px/1.55 Georgia,serif;color:#1E2930;max-width:560px"><p><b>${n} new book sign-up${n === 1 ? "" : "s"}</b> on TownTales:</p><ul>` +
+    rows.map((r) => `<li><b>${esc(r.name || "(no name)")}</b> &lt;${esc(r.email)}&gt; · ${esc(where(r))} · ${esc(what(r))}</li>`).join("") +
+    `</ul><p><a href="${SITE}/#admin">Open the admin page</a> to email them.</p></div>`;
+  const text = `${n} new book sign-up${n === 1 ? "" : "s"} on TownTales:\n\n` + rows.map((r) => `- ${r.name || "(no name)"} <${r.email}> · ${where(r)} · ${what(r)}`).join("\n") + `\n\nAdmin page: ${SITE}/#admin`;
+  const towns = [...new Set(rows.map(where))];
+  return { html, text, subject: `New book sign-up${n === 1 ? "" : "s"}: ${towns.slice(0, 3).join(", ")}${towns.length > 3 ? " +" + (towns.length - 3) : ""}` };
+}
+
 async function sendMail(to: string, m: { html: string; text: string; subject: string; unsub?: string }) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) throw new Error("RESEND_API_KEY is not set");
@@ -145,6 +162,16 @@ Deno.serve(async (req) => {
       } catch (e) { failed.push(String((e as Error).message).slice(0, 120)); if (/RESEND_API_KEY/.test(String((e as Error).message))) break; }
       await sleep(600);
     }
-    return json({ ok: failed.length === 0, sent, failed, more: rows.length === 40 || (Array.isArray(req2) && req2.length === 40) });
+    // Dec 10 2026: one notice to Travis listing new book sign-ups.
+    let notice = 0;
+    try {
+      const fresh: any[] = await rpc("book_signup_notice_pending", {}).then((r) => r.json());
+      if (Array.isArray(fresh) && fresh.length) {
+        await sendMail(Deno.env.get("ADMIN_NOTICE_TO") || "towntalesinfo@gmail.com", signupNotice(fresh));
+        await rpc("book_signup_notice_mark", { p_ids: fresh.map((x) => x.id) });
+        notice = fresh.length;
+      }
+    } catch (e) { failed.push("signup notice: " + String((e as Error).message).slice(0, 120)); }
+    return json({ ok: failed.length === 0, sent, failed, notice, more: rows.length === 40 || (Array.isArray(req2) && req2.length === 40) });
   } catch (e) { return json({ error: String((e as Error).message || e).slice(0, 300) }, 500); }
 });
