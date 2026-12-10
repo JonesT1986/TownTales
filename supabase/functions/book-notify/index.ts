@@ -12,6 +12,9 @@
 //                                             {first} {name} {town} {book_link} fill in per person. Skips people who unsubscribed
 //                                             or are marked do-not-contact. test_to sends one sample and logs nothing. Max 80 per call.
 //   {action:"msg-history", slug?}           -> recent messages + when each waiting person was last emailed
+//   {action:"wl-extra"}                      -> (Dec 10) note + Ordered/Paid for every request (town and RM)
+//   {action:"wl-set", id, note?, status?}    -> save a note and/or Ordered/Paid ('' | 'ordered' | 'paid') on one request
+//   msg-send also takes RM requests: their ids, or slug "rm/<rm slug>" for everyone waiting on an RM book.
 // Needs secrets: RESEND_API_KEY, TOWNTALES_ADMIN_KEY (already set). Optional: BOOK_MAIL_FROM.
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -79,7 +82,7 @@ async function sendOwn(to: string, subject: string, body: string, who: { name: s
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) throw new Error("RESEND_API_KEY is not set yet");
   const name = String(who.name || "").trim(), first = name.split(/\s+/)[0] || "there";
-  const link = who.slug ? `${SITE}/${encodeURIComponent(who.slug)}/book` : SITE;
+  const link = !who.slug ? SITE : who.slug.startsWith("rm/") ? `${SITE}/rm/${encodeURIComponent(who.slug.slice(3))}` : `${SITE}/${encodeURIComponent(who.slug)}/book`;
   const p = { first, name: name || "there", town: who.town || "your town", link };
   const subj = fill(subject, p).slice(0, 200), text0 = fill(body, p);
   const unsub = who.token ? `${SITE}/books/unsubscribe?t=${who.token}` : "";
@@ -103,15 +106,22 @@ async function msgSend(b: any) {
   if (body.length < 5) return json({ error: "Write a message" }, 400);
   const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x: string) => UUIDRE.test(x)).slice(0, 500);
   const slug = String(b.slug || "").toLowerCase();
-  let q = "book_interest?select=id,town,name,email,updates_ok,unsub_token,created_at&order=created_at.asc&limit=1000";
-  if (ids.length) q += "&id=in.(" + ids.join(",") + ")";
-  else if (/^[a-z0-9-]{2,80}$/.test(slug)) q += "&town=eq." + encodeURIComponent(slug);
-  else return json({ error: "Pick a person or a town" }, 400);
-  const rows: any[] = await rest(q).then((r) => r.json());
-  if (!Array.isArray(rows) || !rows.length) return json({ error: "Nobody found to email" }, 404);
-  const slugs = [...new Set(rows.map((r) => r.town))];
-  const towns: any[] = await rest("towns?slug=in.(" + slugs.map((x) => '"' + x + '"').join(",") + ")&select=slug,name").then((r) => r.json());
-  const tn: Record<string, string> = {}; for (const t of towns || []) tn[t.slug] = t.name;
+  const rmOnly = slug.startsWith("rm/"), place = rmOnly ? slug.slice(3) : slug;
+  if (!ids.length && !/^[a-z0-9-]{2,80}$/.test(place)) return json({ error: "Pick a person or a town" }, 400);
+  const sel = "&order=created_at.asc&limit=1000" + (ids.length ? "&id=in.(" + ids.join(",") + ")" : "");
+  const [tRows, rRows]: any[] = await Promise.all([
+    rmOnly ? [] : rest("book_interest?select=id,town,name,email,updates_ok,unsub_token,created_at" + sel + (ids.length ? "" : "&town=eq." + encodeURIComponent(place))).then((r) => r.json()),
+    (ids.length || rmOnly) ? rest("rm_book_interest?select=id,rm,name,email,updates_ok,unsub_token,created_at" + sel + (ids.length ? "" : "&rm=eq." + encodeURIComponent(place))).then((r) => r.json()) : [],
+  ]);
+  const rows: any[] = [...(Array.isArray(tRows) ? tRows : []), ...(Array.isArray(rRows) ? rRows.map((r: any) => ({ ...r, town: "rm/" + r.rm, rm: r.rm })) : [])];
+  if (!rows.length) return json({ error: "Nobody found to email" }, 404);
+  const slugs = [...new Set(rows.filter((r) => !r.rm).map((r) => r.town))], rmSlugs = [...new Set(rows.filter((r) => r.rm).map((r) => r.rm))];
+  const q = (xs: string[]) => xs.map((x) => '"' + x + '"').join(",");
+  const [towns, rms]: any[] = await Promise.all([
+    slugs.length ? rest("towns?slug=in.(" + q(slugs) + ")&select=slug,name").then((r) => r.json()) : [],
+    rmSlugs.length ? rest("rms?slug=in.(" + q(rmSlugs) + ")&select=slug,name").then((r) => r.json()) : [],
+  ]);
+  const tn: Record<string, string> = {}; for (const t of towns || []) tn[t.slug] = t.name; for (const m of rms || []) tn["rm/" + m.slug] = "RM of " + m.name;
   const test = String(b.test_to || "").trim();
   if (test) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(test)) return json({ error: "Enter a valid email for the test" }, 400);
@@ -151,6 +161,29 @@ async function msgSend(b: any) {
   }
   if (msg?.id) await rest("book_messages?id=eq." + msg.id, { method: "PATCH", body: JSON.stringify({ sent }) });
   return json({ ok: failed.length === 0, sent, failed, skipped, remaining: left.length - batch.length });
+}
+async function wlExtra() {
+  const [a, r] = await Promise.all([
+    rest("book_interest?select=id,admin_note,order_status&or=(admin_note.neq.,order_status.neq.)&limit=10000").then((x) => x.json()),
+    rest("rm_book_interest?select=id,admin_note,order_status&or=(admin_note.neq.,order_status.neq.)&limit=10000").then((x) => x.json()),
+  ]);
+  const out: Record<string, { note: string; status: string }> = {};
+  for (const x of [...(Array.isArray(a) ? a : []), ...(Array.isArray(r) ? r : [])]) out[x.id] = { note: x.admin_note || "", status: x.order_status || "" };
+  return json({ extra: out });
+}
+async function wlSet(b: any) {
+  const id = String(b.id || "");
+  if (!UUIDRE.test(id)) return json({ error: "Bad id" }, 400);
+  const patch: Record<string, string> = {};
+  if (typeof b.note === "string") patch.admin_note = b.note.slice(0, 2000);
+  if (typeof b.status === "string") { if (!["", "ordered", "paid"].includes(b.status)) return json({ error: "Bad status" }, 400); patch.order_status = b.status; }
+  if (!Object.keys(patch).length) return json({ error: "Nothing to save" }, 400);
+  for (const t of ["book_interest", "rm_book_interest"]) {
+    const r = await rest(t + "?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+    if (!r.ok) return json({ error: "Couldn't save: " + (await r.text()).slice(0, 200) }, 500);
+    const got = await r.json(); if (Array.isArray(got) && got.length) return json({ ok: true });
+  }
+  return json({ error: "Not found" }, 404);
 }
 async function msgHistory(b: any) {
   const slug = String(b.slug || "").toLowerCase();
@@ -192,6 +225,8 @@ Deno.serve(async (req) => {
     }
     if (action === "msg-send") return await msgSend(b);
     if (action === "msg-history") return await msgHistory(b);
+    if (action === "wl-extra") return await wlExtra();
+    if (action === "wl-set") return await wlSet(b);
     if (!/^[a-z0-9-]{2,80}$/.test(slug)) return json({ error: "Bad town" }, 400);
     if (action === "ready") {
       const pages = Math.round(Number(b.pages));

@@ -642,6 +642,15 @@ function qtyFields() {
 <p class="small muted" style="margin:4px 0 0">Mix them any way you like. Not sure yet? Leave them at 0.</p></fieldset>`;
 }
 
+// Dec 10 2026: editions offered under "Accept the timeline" (book not built yet). Fixed prices; paperback from 32 pages,
+// hardcover from 64, digital always. Stripe reference book_<slug>_early_<edition> marks the order as "printed as accepted".
+function earlyEditions(slug, prog) {
+  if (!prog || !prog.levels || !prog.levels[0]) return [];
+  const have = prog.levels[0].have || 0;
+  const eds = printCfg().filter((e) => (e.key === 'paperback' && have >= 32) || (e.key === 'hardcover' && have >= HARDCOVER_PAGES)).concat(digitalCfg(slug, {}));
+  return eds.map((e) => ({ ...e, url: `${e.link}?client_reference_id=${encodeURIComponent(('book_' + slug + '_early_' + e.key).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200))}` }));
+}
+
 // Towns without a book yet: "Don't see your book yet?" request page. Requests show which towns to build next, and
 // everyone on the list gets an email with a link to the finished book when it is ready.
 function waitlist(res, town, asked, prog) {
@@ -657,7 +666,7 @@ function waitlist(res, town, asked, prog) {
 ${asked >= 5 ? `<p class="small"><b>${asked} people</b> have asked for the ${esc(town.name)} book.</p>` : ''}
 <div class="btns"><a class="btn" href="#request">Request the ${esc(town.name)} book</a><a class="btn alt" href="/${esc(town.slug)}/book/sample">See a sample</a></div>
 </div></div></section>
-${goals.progressSection(prog)}
+${goals.progressSection(prog, earlyEditions(town.slug, prog))}
 <section class="wrap stack" id="request"><h2>Request the ${esc(town.name)} book</h2>
 <form class="formbox" data-tt-bookform data-town="${esc(town.slug)}" data-waitlist="1" data-share="${esc(share)}" novalidate style="max-width:820px">
 <div class="grid2">
