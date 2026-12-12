@@ -127,15 +127,29 @@
   // ---------------------------------------------------------------- AI models (Dec 10 2026)
   var M = { shortlist: [], cat: null };
   function money(n) { n = Number(n || 0); return "$" + (n < 0.1 && n > 0 ? n.toFixed(3) : n.toFixed(2)); }
-  function opts(cur, def) {
+  function optLabel(m) { var c = M.cat && M.cat[m]; return esc(m) + (c ? " \u00b7 " + money(c.in) + " / " + money(c.out) : ""); }
+  function opts(cur, def, needsImage) {
     var list = M.shortlist.slice(); if (cur && list.indexOf(cur) < 0) list.unshift(cur);
-    return '<option value="">Default (' + esc(def) + ")</option>" + list.map(function (m) {
-      var c = M.cat && M.cat[m]; return '<option value="' + esc(m) + '"' + (m === cur ? " selected" : "") + ">" + esc(m) + (c ? " · " + money(c.in) + " / " + money(c.out) : "") + "</option>";
-    }).join("");
+    var html = '<option value="">Default (' + esc(def) + ")</option>";
+    html += (M.cat ? '<optgroup label="My list">' : "") + list.map(function (m) {
+      return '<option value="' + esc(m) + '"' + (m === cur ? " selected" : "") + ">" + optLabel(m) + "</option>";
+    }).join("") + (M.cat ? "</optgroup>" : "");
+    if (M.cat) {
+      var rest = Object.keys(M.cat).filter(function (k) { return list.indexOf(k) < 0 && (!needsImage || M.cat[k].image); }).sort();
+      html += '<optgroup label="All OpenRouter models' + (needsImage ? " that can see pictures" : "") + " (" + rest.length + ')">' + rest.map(function (m) {
+        return '<option value="' + esc(m) + '">' + optLabel(m) + "</option>";
+      }).join("") + "</optgroup>";
+    }
+    return html;
+  }
+  function loadCat() {
+    if (M.cat) return Promise.resolve();
+    return call("models-catalog").then(function (r) { M.cat = {}; (r.models || []).forEach(function (m) { M.cat[m.id] = m; }); }, function () { /* dropdown falls back to My list */ });
   }
   function models(out) {
     out.innerHTML = '<p class="muted">Loading…</p>';
-    call("models-get").then(function (r) {
+    Promise.all([call("models-get"), loadCat()]).then(function (rr) {
+      var r = rr[0];
       M.shortlist = r.shortlist || []; M.jobs = r.jobs;
       var by = r.spent_by_model || {}, used = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
       out.innerHTML = "<h3>AI models</h3>" +
@@ -144,13 +158,13 @@
         '<p class="small muted">Pick the OpenRouter model for each job. Prices are US dollars per million tokens in / out. A change is used from the next picture or draft, no redeploy. Spent this month: <b>' + money(r.spent) + "</b> of the $" + r.cap + " limit (tests count too).</p>" +
         r.jobs.map(function (j) {
           return '<div class="qitem" data-job="' + esc(j.job) + '"><p><b>' + esc(j.label) + "</b>" + (j.needs_image ? ' <span class="small muted">(needs a model that can see pictures)</span>' : "") + "</p>" +
-            '<div class="field"><select style="max-width:100%">' + opts(j.picked ? j.model : "", j.default) + "</select></div>" +
+            '<div class="field"><select style="max-width:100%">' + opts(j.picked ? j.model : "", j.default, j.needs_image) + "</select></div>" +
             '<div class="field"><input type="text" style="width:100%" placeholder="Or type any OpenRouter model name, e.g. google/gemini-3.8-flash" data-other></div>' +
             (j.needs_image ? '<div class="field"><input type="url" style="width:100%" placeholder="Picture link to test with (optional; leave empty to use the latest one on the site)" data-img></div>' : "") +
             '<div class="btns"><button class="btn sm" data-ai="m-save">Save</button><button class="btn sm alt" data-ai="m-test">Test</button>' + (j.picked ? '<button class="btn sm alt" data-ai="m-reset">Back to default</button>' : "") + "</div>" +
             '<p class="tt-msg"></p><div data-result></div></div>';
         }).join("") +
-        "<h3>My model list</h3><p class=\"small muted\">These show in the dropdowns above.</p><div class=\"btns\" id=\"tt-ai-sl\">" +
+        "<h3>My model list</h3><p class=\"small muted\">These show first in the dropdowns above. Every other OpenRouter model is listed below them in each dropdown.</p><div class=\"btns\" id=\"tt-ai-sl\">" +
         M.shortlist.map(function (m) { return '<button class="btn sm alt" data-ai="m-del" data-id="' + esc(m) + '" title="Remove from my list">' + esc(m) + " ✕</button>"; }).join("") + "</div>" +
         '<div class="field"><input type="search" style="width:100%" placeholder="Search OpenRouter models (gemini, claude, gpt, llama…)" id="tt-ai-q"></div><div class="btns"><button class="btn sm" data-ai="m-find">Find models</button></div><div id="tt-ai-cat" class="stack"></div>' +
         (used.length ? "<h3>Spent this month by model</h3><table><tbody>" + used.map(function (m) { return "<tr><td>" + esc(m) + "</td><td>" + money(by[m]) + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
@@ -194,9 +208,7 @@
       M.shortlist = next;
       if (!add) return models(document.getElementById("tt-ai-out"));
       b.replaceWith(document.createTextNode("on my list"));
-      var c = M.cat && M.cat[id], label = id + (c ? " · " + money(c.in) + " / " + money(c.out) : "");
-      document.querySelectorAll("#tt-ai-out [data-job] select").forEach(function (sel) { var o = document.createElement("option"); o.value = id; o.textContent = label; sel.appendChild(o); });
-      var sl = document.getElementById("tt-ai-sl"); if (sl) sl.insertAdjacentHTML("beforeend", '<button class="btn sm alt" data-ai="m-del" data-id="' + esc(id) + '" title="Remove from my list">' + esc(id) + " ✕</button>");
+            var sl = document.getElementById("tt-ai-sl"); if (sl) sl.insertAdjacentHTML("beforeend", '<button class="btn sm alt" data-ai="m-del" data-id="' + esc(id) + '" title="Remove from my list">' + esc(id) + " ✕</button>");
     });
   }
 
