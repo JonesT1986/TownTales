@@ -208,6 +208,70 @@ def roll_html(memorials, name):
             f"Dates are as the cemetery records give them.</p>{''.join(parts)}</section>")
 
 
+def tree_svg(people, gen, spouses, nm_plain, life):
+    """Family tree chart: one row per generation, couples side by side, lines from each couple to their children."""
+    by = {p["id"]: p for p in people}
+    rows = {}
+    placed = set()
+    W, BH, GAP = 690, 58, 120
+    order = {}
+    for n in sorted(set(gen.values())):
+        cand = [p for p in people if gen[p["id"]] == n]
+        # children sorted under their parents; people who married in sit beside their spouse
+        def key(p):
+            ps = [order.get(x, 0) for x in (p.get("parent1"), p.get("parent2")) if x in order]
+            return (sum(ps) / len(ps) if ps else 0, p.get("born_year") or 9999)
+        row = []
+        for p in sorted([p for p in cand if any(x in by for x in (p.get("parent1"), p.get("parent2"))) or not spouses.get(p["id"])], key=key):
+            if p["id"] in placed:
+                continue
+            row.append(p); placed.add(p["id"])
+            for sid, _ in spouses.get(p["id"], []):
+                sp = by.get(sid)
+                if sp and sid not in placed and gen.get(sid) == n:
+                    row.append(sp); placed.add(sid)
+        for p in cand:  # anyone left (couples with no parents listed)
+            if p["id"] not in placed:
+                row.append(p); placed.add(p["id"])
+        rows[n] = row
+        k = len(row)
+        for i, p in enumerate(row):
+            order[p["id"]] = (i + 0.5) * W / k
+    maxk = max(len(r) for r in rows.values())
+    bw = min(150, W / maxk - 12)
+    y = {n: 10 + (n - 1) * (BH + GAP) for n in rows}
+    H = 20 + len(rows) * (BH + GAP) - GAP
+    out = [f"<svg class='tree' viewBox='0 0 {W} {H}' xmlns='http://www.w3.org/2000/svg'>"]
+    drawn = set()
+    for n, row in rows.items():
+        for p in row:
+            par = tuple(x for x in (p.get("parent1"), p.get("parent2")) if x in order)
+            if not par:
+                continue
+            px = sum(order[x] for x in par) / len(par)
+            py = y[gen[par[0]]] + BH
+            cx, cy = order[p["id"]], y[n]
+            mid = py + GAP / 2
+            if par not in drawn:
+                out.append(f"<line x1='{px}' y1='{py}' x2='{px}' y2='{mid}' stroke='#555' stroke-width='1.2'/>")
+                drawn.add(par)
+            out.append(f"<polyline points='{px},{mid} {cx},{mid} {cx},{cy}' fill='none' stroke='#555' stroke-width='1.2'/>")
+    for n, row in rows.items():
+        for i, p in enumerate(row):
+            x = order[p["id"]] - bw / 2
+            for sid, _ in spouses.get(p["id"], []):
+                if i + 1 < len(row) and row[i + 1]["id"] == sid:
+                    out.append(f"<line x1='{x + bw}' y1='{y[n] + BH / 2}' x2='{order[sid] - bw / 2}' y2='{y[n] + BH / 2}' stroke='#6b2a1a' stroke-width='2'/>")
+            fill = "#f1ece2" if not p.get("living") else "#e8e8e8"
+            out.append(f"<rect x='{x}' y='{y[n]}' width='{bw}' height='{BH}' rx='5' fill='{fill}' stroke='#333' stroke-width='1'/>")
+            name = nm_plain(p)
+            fs = 12 if len(name) < 20 else 10
+            out.append(f"<text x='{order[p['id']]}' y='{y[n] + 24}' text-anchor='middle' font-family='Crimson Text' font-weight='bold' font-size='{fs}'>{esc(name)}</text>")
+            out.append(f"<text x='{order[p['id']]}' y='{y[n] + 42}' text-anchor='middle' font-family='Crimson Text' font-size='10.5' fill='#444'>{esc(life(p))}</text>")
+    out.append("</svg>")
+    return "".join(out)
+
+
 def family_html(fam, allow_living=False):
     if not fam:
         return ""
@@ -246,8 +310,26 @@ def family_html(fam, allow_living=False):
            f"{esc(tree.get('title') or (tree.get('surname') or '') + ' Family')}</h2>"]
     if tree.get("intro"):
         out.append(f"<p class='lead'>{esc(tree['intro'])}</p>")
+
+    def nm_plain(p):
+        if masked(p):
+            return (p.get("given") or "Living") + " (living)"
+        return f"{p.get('given') or ''} {p.get('surname') or ''}".strip() + (f" (née {p['maiden']})" if p.get("maiden") else "")
+
+    def life(p):
+        if masked(p):
+            return ""
+        return " – ".join(x for x in (p.get("born_label") or "", p.get("died_label") or "") if x)
+    out.append(f"<div class='tree-page'><h3>Family Tree</h3>{tree_svg(people, gen, spouses, nm_plain, life)}"
+               "<p class='small'>Grey boxes are living family members, shown by first name only.</p></div>")
+    for h in fam.get("histories") or []:
+        out.append(f"<div class='fam-story'><h3>{esc(h.get('title'))}</h3>"
+                   + (f"<figure class='fig half'><div class='ph'><span>Family photograph<br>{esc(h['photo'])}</span></div><figcaption>{esc(h.get('caption') or '')}</figcaption></figure>" if h.get("photo") else "")
+                   + "".join(f"<p>{esc(x.strip())}</p>" for x in re.split(r"\n\s*\n", h.get("body") or "") if x.strip())
+                   + (f"<p class='en-src'>Shared by {esc(h['by'])}</p>" if h.get("by") else "") + "</div>")
+    out.append("<h3 class='reg-h'>Family Register</h3>")
     for n in sorted(set(gen.values())):
-        out.append(f"<h3>Generation {n}</h3>")
+        out.append(f"<h4 class='gen-h'>Generation {n}</h4>")
         for p in sorted([p for p in people if gen[p["id"]] == n], key=lambda p: (p.get("born_year") or 9999, p.get("given") or "")):
             bits = []
             if not masked(p):
