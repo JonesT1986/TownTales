@@ -30,6 +30,10 @@
   },
   "rewrites": [
     {
+      "source": "/sample-book",
+      "destination": "/api/extra?kind=sample"
+    },
+    {
       "source": "/help",
       "destination": "/api/extra?kind=help"
     },
