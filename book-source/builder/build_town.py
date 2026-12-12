@@ -278,11 +278,20 @@ def manuscript(d, kind, family_allow_living=False):
     items = {i["id"]: i for i in d.get("items") or []}
     used = set()
     chs = chapters(d.get("timeline") or [])
+    written = d.get("written")  # approved written chapters (AI draft approved in #admin), used instead of timeline entries
     today = datetime.date.today().strftime("%B %-d, %Y")
     toc_rows = []
     body = []
+    if written:
+        chs = [(c["title"], c.get("span") or "", c["paras"]) for c in written]
     for n, (title, span, es) in enumerate(chs, 1):
         cid = f"ch{n}"
+        if written:
+            paras = "".join(f"<p>{esc(p['text'])}</p>" + (f"<p class='en-src'>Source: {esc(p['src'])}</p>" if p.get("src") else "") for p in es)
+            toc_rows.append(f"<li><a href='#{cid}'></a></li>")
+            body.append(f"<section class='chapter written' id='{cid}'><p class='ch-no'>Chapter {n}</p><h2 class='ch-title' data-toc='{esc(title)}'>{esc(title)}</h2>"
+                        + (f"<p class='ch-span'>{esc(span)}</p>" if span else "") + paras + "</section>")
+            continue
         toc_rows.append(f"<li><a href='#{cid}'></a></li>")
         body.append(f"<section class='chapter' id='{cid}'><p class='ch-no'>Chapter {n}</p><h2 class='ch-title' data-toc='{esc(title)}'>{esc(title)}</h2>"
                     + (f"<p class='ch-span'>{esc(span)}</p>" if span else "") + "".join(entry_html(e, items, used) for e in es) + "</section>")

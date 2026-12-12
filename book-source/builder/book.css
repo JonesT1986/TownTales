@@ -104,3 +104,6 @@ h1, h3, h4 { bookmark-level: none; }
 ul.ch { margin: 0 0 6pt 1em; padding: 0; font-size: 11.5pt; }
 .fam-p { break-inside: avoid; margin-bottom: 8pt; border-left: 2pt solid #bbb; padding-left: 8pt; }
 .fam-p p { margin-bottom: 2pt; text-align: left; }
+.written p { text-indent: 1.2em; margin-bottom: 0.15em; }
+.written p.en-src { text-indent: 0; margin: 0.1em 0 0.7em; }
+.written > p.ch-span + p { text-indent: 0; font-size: 14.5pt; line-height: 1.4; }
