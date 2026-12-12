@@ -28,6 +28,7 @@
     d.innerHTML = '<h3>AI reader</h3><p class="small muted">Reads photos, clippings, gravestones and book pages, translates other languages into English, and drafts book updates for you to approve.</p>' +
       '<div class="btns"><button class="btn sm" data-ai="drafts">Book update drafts</button><button class="btn sm alt" data-ai="status">What the AI read</button><button class="btn sm alt" data-ai="models">AI models</button></div>';
     grp.appendChild(d);
+    inlinePick(d);
     var out = document.createElement("div"); out.id = "tt-ai-out"; out.className = "stack";
     grp.parentNode.insertBefore(out, grp.nextSibling);
     document.getElementById("tt-adm").addEventListener("click", onClick);
@@ -170,6 +171,32 @@
         (used.length ? "<h3>Spent this month by model</h3><table><tbody>" + used.map(function (m) { return "<tr><td>" + esc(m) + "</td><td>" + money(by[m]) + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
         '<p class="small muted">Writing timelines and the town history book still use Claude Sonnet 5.5 through your Anthropic key. They can be moved to this list later.</p>';
     }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + "</p></div>"; });
+  }
+
+  // Which AI, right in the AI reader box (Dec 11 2026): one dropdown for reading pictures, one for writing drafts. Saves when changed.
+  var PIC = ["photo", "clipping", "memorial_photo", "book_page"];
+  function inlinePick(d) {
+    var box = document.createElement("div"); box.className = "stack"; box.innerHTML = '<p class="muted small">Loading AI choices…</p>'; d.appendChild(box);
+    Promise.all([call("models-get"), loadCat()]).then(function (rr) {
+      var r = rr[0]; M.shortlist = r.shortlist || [];
+      var by = {}; r.jobs.forEach(function (j) { by[j.job] = j; });
+      function sel(id, label, job, needsImage) {
+        var j = by[job]; if (!j) return "";
+        return '<div class="field"><label for="' + id + '"><b>' + label + '</b></label><select id="' + id + '" style="max-width:100%">' + opts(j.picked ? j.model : "", j.default, needsImage) + "</select></div>";
+      }
+      box.innerHTML = sel("tt-ai-pick-pic", "AI that reads pictures (photos, clippings, gravestones, book pages)", "photo", true) +
+        sel("tt-ai-pick-txt", "AI that writes book update drafts", "drafts", false) +
+        '<p class="tt-msg small" id="tt-ai-pick-msg"></p><p class="small muted">Prices are US dollars per million tokens in / out. Saves as soon as you pick. For different AIs per job, or to test one first, use AI models.</p>';
+      function save(selEl, jobs) {
+        var msg = document.getElementById("tt-ai-pick-msg"), model = selEl.value; selEl.disabled = true; msg.className = "tt-msg small"; msg.textContent = "Saving…";
+        jobs.reduce(function (p, job) { return p.then(function () { return call("models-set", { job: job, model: model }); }); }, Promise.resolve())
+          .then(function () { selEl.disabled = false; msg.className = "tt-msg ok small"; msg.textContent = model ? "Saved. Now using " + model + "." : "Back to the default."; },
+            function (e) { selEl.disabled = false; msg.className = "tt-msg err small"; msg.textContent = e.message; });
+      }
+      var pic = document.getElementById("tt-ai-pick-pic"), txt = document.getElementById("tt-ai-pick-txt");
+      if (pic) pic.addEventListener("change", function () { save(pic, PIC); });
+      if (txt) txt.addEventListener("change", function () { save(txt, ["drafts"]); });
+    }, function (e) { box.innerHTML = '<p class="small muted">' + esc(e.message) + "</p>"; });
   }
   function mPicked(row) { var o = row.querySelector("[data-other]").value.trim(); return o || row.querySelector("select").value; }
   function mSave(b, reset) {
