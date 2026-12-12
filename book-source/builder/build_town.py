@@ -320,8 +320,11 @@ def family_html(fam, allow_living=False):
         if masked(p):
             return ""
         return " – ".join(x for x in (p.get("born_label") or "", p.get("died_label") or "") if x)
-    out.append(f"<div class='tree-page'><h3>Family Tree</h3>{tree_svg(people, gen, spouses, nm_plain, life)}"
-               "<p class='small'>Grey boxes are living family members, shown by first name only.</p></div>")
+    from heritage_tree import heritage_tree_svg
+    fancy = heritage_tree_svg(people, fam.get("unions") or [], (tree.get("title") or "Family Tree").replace(" (Sample)", ""),
+                              fam.get("subtitle") or "", allow_living)
+    out.append(f"<div class='tree-page'>{fancy or tree_svg(people, gen, spouses, nm_plain, life)}"
+               "<p class='small'>Grey name plates are living family members, shown by first name only.</p></div>")
     for h in fam.get("histories") or []:
         out.append(f"<div class='fam-story'><h3>{esc(h.get('title'))}</h3>"
                    + (f"<figure class='fig half'><div class='ph'><span>Family photograph<br>{esc(h['photo'])}</span></div><figcaption>{esc(h.get('caption') or '')}</figcaption></figure>" if h.get("photo") else "")
@@ -585,13 +588,16 @@ def main():
     pdfs, pages, starts, words = {}, 0, {}, 0
     for kind in a.formats.split(","):
         pdf = os.path.join(out, f"book-{kind}.pdf")
-        if os.path.exists(hand) and not a.family:
+        if os.path.exists(hand):
             # hand-written book (Wapella): use its own build, copy the result
             src, pages = __import__("importlib.util").util.spec_from_file_location("hb", hand), 0
             mod = __import__("importlib.util").util.module_from_spec(src)
             src.loader.exec_module(mod)
             os.makedirs(os.path.join(BOOKS, a.slug, "build"), exist_ok=True)
-            built, pages = mod.build(kind)
+            extra = family_html(d.get("family"), a.allow_living) if d.get("family") else ""
+            toc = '<li class="toc-part">Families</li><li><a href="#family"></a></li>' if extra else ""
+            fam_css = open(os.path.join(HERE, "book.css"), encoding="utf-8").read().split("/* families */")[-1] if extra else ""
+            built, pages = mod.build(kind, extra, toc, fam_css, f"showcase-{kind}.pdf" if extra else None)
             starts = starts or outline_starts(built)
             os.replace(built, pdf) if os.path.dirname(built) != out else None
         else:
