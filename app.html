@@ -394,7 +394,10 @@ async post(table,row){const r=await fetch(CFG.url+"/rest/v1/"+table,{method:"POS
 async boot(){ /* one cached request; admin always reads the database directly */
 if(location.hash.startsWith("#admin"))throw 0;const r=await(window.ttBoot||fetch("/api/extra?kind=boot"));if(!r.ok)throw 0;const d=await r.json();if(!d.towns||!d.towns.length||!d.stats)throw 0;return [d.towns,d.stats];},
 async load(){
+/* The boot copy is cached for up to an hour, so also ask for towns added in the last 2 hours. Otherwise a new town can't be searched. */
+const since=new Date(Date.now()-2*36e5).toISOString();const newest=this.get("towns?hidden=eq.false&created_at=gt."+since+"&select=slug,name,prov,est,line,intro,hidden,timeline_status,timeline_built_at,created_at").catch(()=>[]);
 const [towns,stats]=await this.boot().catch(()=>Promise.all([this.getAll("towns?hidden=eq.false&select=slug,name,prov,est,line,intro,hidden,timeline_status,timeline_built_at,created_at&order=name,slug"),this.getAll("town_stats?select=*&order=slug")]));
+(await newest).forEach(t=>{if(!towns.some(x=>x.slug===t.slug))towns.push(t);});
 S.towns=towns;S.stats={};stats.forEach(s=>{S.stats[s.slug]=s;S.meta[s.slug]={timeline_status:s.timeline_status,timeline_built_at:s.timeline_built_at};});},
 async ensureTown(slug){if(loadedTowns.has(slug))return;
 const [items,tl]=await Promise.all([this.get(`items?town=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,town,kind,title,body,year,date_label,image_url,source,source_url,contributor,origin,status,created_at&order=created_at.desc`),this.get(`timeline?town=eq.${encodeURIComponent(slug)}&select=*&order=year,sort`)]);
