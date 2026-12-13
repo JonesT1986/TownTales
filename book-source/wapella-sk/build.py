@@ -223,17 +223,19 @@ ul.src li { font-size: 10pt; margin-bottom: 4pt; text-align: left; }
 """
 
 
-def build(kind):
+def build(kind, extra_html="", extra_toc="", extra_css="", out_name=None):
     f = FORMATS[kind]
     parts = [read(f"ms/{n}") for n in sorted(os.listdir(os.path.join(ROOT, "ms"))) if n.endswith(".html")]
     body = "\n".join(parts)
     roll, total = roll_html()
-    body = body.replace("<!--ROLL-->", roll).replace("<!--GLANCE-->", glance_html())
+    body = body.replace("<!--ROLL-->", roll).replace("<!--GLANCE-->", extra_html + glance_html())
+    if extra_toc:
+        body = body.replace('<li class="toc-part">At the Back of the Book</li>', extra_toc + '<li class="toc-part">At the Back of the Book</li>', 1)
     body = figures(body)
     body = toc(body)
     doc = f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Wapella: Railway Town, Prairie Crossroads</title></head><body>{body}</body></html>"
-    css = CSS(string=CSS_TMPL.replace("{F}", FONTS).replace("{W}", str(f["w"])).replace("{H}", str(f["h"])))
-    out = os.path.join(ROOT, "build", f["out"])
+    css = CSS(string=CSS_TMPL.replace("{F}", FONTS).replace("{W}", str(f["w"])).replace("{H}", str(f["h"])) + extra_css)
+    out = os.path.join(ROOT, "build", out_name or f["out"])
     d = HTML(string=doc, base_url=ROOT).render(stylesheets=[css])
     n = len(d.pages)
     if n % 2:  # KDP wants an even page count; finish on a blank verso
