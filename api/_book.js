@@ -352,11 +352,12 @@ async function samplePage(res, town) {
   const picHtml = (pic, cls = '') => pic ? `<img class="sp-photo ${cls}" src="${esc(pic.src)}" alt="${esc(pic.caption)}" loading="lazy"><p class="sp-cap">${esc(cut(pic.caption, 120))}<br><span class="sp-cr">Photo: ${esc(pic.credit)}</span></p>` : '';
   const out = [];
 
-  // 1. Cover
-  const coverPic = pics.find((p) => p.wide) || null;
+  // 1. Cover. Rule: only the town's main street photo goes here, never whichever archive photo comes first.
+  const prog = await goals.progressFor(town.slug).catch(() => null);
+  const coverPic = prog && prog.mainStreet ? { src: prog.mainStreet, credit: prog.mainStreetCredit || '' } : null;
   out.push(fig(pg(`<p class="k">A TownTales history</p><div><p class="t">${esc(town.name)}</p><p class="pv">${esc(prov)}</p></div>${coverPic ? `<img class="sp-photo sp-cover-photo" src="${esc(coverPic.src)}" alt="">` : plateSvg(town.slug, prairie)}<p class="f">Every fact sourced · Every name remembered</p>`, '', 'sp-cover'),
-    `The cover, in full colour. ${coverPic ? `Photo: ${esc(cut(coverPic.credit, 90))}.` : `The finished book puts a photograph of ${esc(town.name)}'s main street here.`}`));
-  if (coverPic) pics.splice(pics.indexOf(coverPic), 1);
+    coverPic ? `${esc(town.name)}'s main street on the cover.${coverPic.credit ? ` Photo: ${esc(cut(coverPic.credit, 90))}.` : ''}`
+      : `<b>This is not the final cover.</b> The finished book has a photo of ${esc(town.name)}'s main street on the front. <a href="/#upload">Have one? Send it in</a>.`));
 
   // 2. Title page
   out.push(fig(pg(`<div class="sp-title"><p class="k">A TownTales history</p><p class="t">${esc(town.name)}</p><p>${esc(prov)}</p><p class="sp-orn">❦</p><p style="font-style:italic">${prairie ? 'The story of a prairie town, told from its own records, newspapers, land grants and families.' : 'The story of a small town, told from its own records, newspapers and families.'}</p><p class="sp-imprint">Revision ${(revRow && revRow.revision) || 1} · Printed to order by Lulu<br>TownTales · towntales.ca</p></div>`, ''),
