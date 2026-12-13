@@ -76,6 +76,7 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, robots =
   const path = String(canonical || '').replace(SITE, '');
   const current = /^\/rm(\/|$)/.test(path) ? '/rm'
     : /^\/books(\/|$)|^\/[^/]+\/book(\/|$)/.test(path) ? '/books'
+    : path === '/contact' ? '/contact'
     : navKey === 'towns' ? '/#towns' : '';
   const header = current ? p.header.replace(`<a href="${current}"`, `$& aria-current="page"`) : p.header;
   const metas = [
