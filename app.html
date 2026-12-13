@@ -777,9 +777,13 @@ m.className="msg";m.innerHTML=`${esc(val(f,"q"))} isn't on TownTales yet. <a hre
 F.addtown=async f=>{if(val(f,"website"))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
 const est=val(f,"est");if(est&&!/^\d{4}$/.test(est))return fail(e,"Enter the founding year as four digits, like 1905, or leave it blank.");
 const slug=slugify(name,val(f,"prov"));const ex=town(slug);
-if(ex)return done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is already on TownTales.</h3><p>Good news: you can start adding to it right now.</p><div class="btns"><a class="btn" href="#t-${esc(ex.slug)}">Go to ${esc(ex.name)}'s page</a></div></div>`);
+const already=ex=>done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is already on TownTales.</h3><p>Good news: you can start adding to it right now.</p><div class="btns"><a class="btn" href="#t-${esc(ex.slug)}">Go to ${esc(ex.name)}'s page</a></div></div>`,f);
+if(ex)return already(ex);
 const t={slug,name,prov:val(f,"prov"),est,line:val(f,"line"),intro:val(f,"intro"),added_by:val(f,"you"),added_email:val(f,"email"),hidden:false,created_at:now()};
-try{await DB.addTown(t);}catch(err){return fail(e,"Couldn't save that just now. Please try again in a minute.");}
+try{await DB.addTown(t);}catch(err){
+/* 23505 = the town is in the database already (added after this page loaded, or saved on an earlier try) */
+if(/23505|duplicate key/.test(err&&err.message)){S.towns.push(t);return already(t);}
+return fail(e,"Couldn't save that just now. Please try again in a minute.");}
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
 F.upload=async f=>{if(val(f,"website"))return;const e="u-err";
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
