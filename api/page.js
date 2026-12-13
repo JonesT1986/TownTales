@@ -2,10 +2,10 @@
 // Also swaps the Donate page's "Send us a note" (which went to Corrections) for a real donation form.
 // town.js is left untouched; if anything here fails the page is served as before.
 const town = require('./town');
-const TAG = '<script src="/api/fam?v=2" defer></script>';
+const TAG = '<script src="/api/fam?v=3" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=2" defer></script>';
 const COMMUNITY_TAG = '<script src="/towntales-community.js?v=1" defer></script>';
-const EXTRA_TAG = '<script src="/towntales-extra.js?v=30" defer></script>';
+const EXTRA_TAG = '<script src="/towntales-extra.js?v=31" defer></script>';
 const ADMIN_TAG = '<script src="/towntales-admin.js?v=10" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
 const FOLLOW_TAG = '<script src="/towntales-follow.js?v=5" defer></script>';

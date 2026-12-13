@@ -1439,3 +1439,39 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
+
+/* ---------- "We got it" pop-up (Dec 12 2026) ----------
+   Every form shows its thank-you box inside an element ending in "-done" (or [data-done]).
+   When one appears, also show it front and centre so nobody wonders whether it sent. */
+(function () {
+  "use strict";
+  function ttConfirm(title, text) {
+    var old = document.getElementById("tt-ok-pop"); if (old) old.remove();
+    var back = document.createElement("div");
+    back.id = "tt-ok-pop";
+    back.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(20,24,30,.55);display:flex;align-items:center;justify-content:center;padding:20px";
+    back.innerHTML = '<div role="alertdialog" aria-modal="true" aria-labelledby="tt-ok-h" style="background:#FBF4E4;color:#2E251D;border:3px solid #2E251D;max-width:420px;width:100%;max-height:85vh;overflow:auto;padding:24px;text-align:center">' +
+      '<div aria-hidden="true" style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:#3E6B48;color:#fff;font-size:40px;line-height:64px">✓</div>' +
+      '<h2 id="tt-ok-h" style="margin:0 0 8px;font-size:1.5rem"></h2><p style="margin:0 0 18px"></p>' +
+      '<button type="button" class="btn" style="min-width:160px">OK</button></div>';
+    back.querySelector("h2").textContent = title;
+    back.querySelector("p").textContent = text || "";
+    function close() { back.remove(); document.removeEventListener("keydown", key); }
+    function key(e) { if (e.key === "Escape") close(); }
+    back.addEventListener("click", function (e) { if (e.target === back || e.target.closest("button")) close(); });
+    document.addEventListener("keydown", key);
+    document.body.appendChild(back);
+    back.querySelector("button").focus();
+  }
+  window.ttConfirm = ttConfirm;
+  new MutationObserver(function (changes) {
+    changes.forEach(function (m) {
+      if (!m.target.closest || !m.target.closest('[id$="-done"], [data-done]')) return;
+      Array.prototype.forEach.call(m.addedNodes, function (n) {
+        if (n.nodeType !== 1 || !n.matches(".rm-ok, .notice.ok, .notice.warn")) return;
+        var h = n.querySelector("h3"), p = n.querySelector("p");
+        ttConfirm(h ? h.textContent : "We got it", p ? p.textContent : "");
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();

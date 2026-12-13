@@ -50,7 +50,7 @@ var b={p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f
 m.textContent="Sending…";fetch("${SB}/rest/v1/rpc/cast_book_vote",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify(b)})
 .then(function(r){return r.json()}).then(function(j){if(!j.ok){m.textContent=j.error||"Couldn't save that. Please try again.";return}
 document.getElementById("gl-count").textContent=Math.min(j.progress.yes,5)+" of 5 votes";
-m.textContent=c==="yes"?"Thank you. Your vote is counted.":"Thank you. Please share what's missing using the button below.";if(c==="more")location.href="/#upload"}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
+m.textContent=c==="yes"?"Thank you. Your vote is counted.":"Thank you. Please share what's missing using the button below.";if(c==="more")location.href="/#upload";else if(window.ttConfirm)ttConfirm("Your vote is counted","Thank you.")}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
 
 function voteBlock(p) {
   if (!p.votingOpen) return '';
