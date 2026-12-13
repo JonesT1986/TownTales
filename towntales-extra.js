@@ -1519,3 +1519,25 @@
   new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
   scan();
 })();
+
+/* ---------- source links that print and close themselves (Dec 12 2026) ----------
+   communitystories.ca and its French twin (links with pf=1) print on load, then close their tab,
+   so a new tab just flashes up and vanishes. In the same tab the browser won't let them close. */
+(function () {
+  "use strict";
+  var PRINTS = /^https?:\/\/(www\.)?(communitystories|histoiresdecheznous)\.ca\/[^#]*[?&]pf=1(&|#|$)/i;
+  function fix() {
+    Array.prototype.forEach.call(document.querySelectorAll('a[href*="pf=1"]:not([data-tt-print])'), function (a) {
+      if (!PRINTS.test(a.href)) return;
+      a.setAttribute("data-tt-print", "1");
+      a.removeAttribute("target");
+      var note = document.createElement("span");
+      note.className = "small muted";
+      note.style.display = "block";
+      note.textContent = "A print box may pop up. Tap Cancel to read the page, then Back to return here.";
+      a.parentNode.insertBefore(note, a.nextSibling);
+    });
+  }
+  new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true });
+  fix();
+})();
