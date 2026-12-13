@@ -102,6 +102,13 @@ async function closestSection(limit = 6) {
 <p class="small muted">A town needs 64 pages for a book, 76 for hardcover and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
 }
 
+// Phones open their share menu (Facebook, Messenger, text…). Computers copy the link instead.
+const SHARE_JS = `(function(){var b=document.getElementById("share-link"),m=document.getElementById("share-msg");
+b.onclick=function(){var u=location.href.split("#")[0];
+function show(){m.textContent="Copy this link: "+u}
+function copy(){if(!navigator.clipboard)return show();navigator.clipboard.writeText(u).then(function(){m.textContent="Link copied. Paste it into Facebook, a text or an email."},show)}
+if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(e){if(e.name!=="AbortError")copy()});else copy()}})();`;
+
 function wantedPage(res, town) {
   const name = esc(town.name);
   const main = `<section class="wrap stack" style="padding-top:22px;text-align:center;align-items:center">
@@ -111,7 +118,8 @@ function wantedPage(res, town) {
 <p>It could be on the cover of ${name}'s history book. Check the albums, the shoeboxes and the museum drawer.</p>
 <p>A clear phone photo of the picture is a fine first step.</p>
 <p style="font-weight:700;font-size:1.25rem">towntales.ca/${esc(town.slug)}</p></div>
-<div class="btns noprint"><button class="btn" onclick="print()">Print this poster</button><a class="btn alt" href="/#upload">Send a photo</a></div>
+<div class="btns noprint"><button class="btn" onclick="print()">Print this poster</button><button class="btn alt" type="button" id="share-link">Share this link</button><a class="btn alt" href="/#upload">Send a photo</a></div>
+<p class="noprint" id="share-msg" role="status"></p><script>${SHARE_JS}</script>
 <style>@media print{header,footer,.noprint{display:none!important}}</style>${CSS}</section>`;
   send(res, 200, page({ title: `Wanted: old ${town.name} Main Street photo | TownTales`, desc: `Help find an old photo of ${town.name}'s Main Street for the town's history book.`, main, noindex: true }), 'public, s-maxage=3600');
 }
