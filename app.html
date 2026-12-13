@@ -127,6 +127,10 @@ textarea{min-height:140px;resize:vertical}
 .sign .board i{font:700 .9rem/1 var(--hand);font-style:normal;color:var(--red)}
 .sign .board b{font:900 clamp(2.2rem,7vw,3.4rem)/1 var(--display);text-transform:uppercase;letter-spacing:.06em;overflow-wrap:anywhere}
 .sign .board span{font:400 .88rem/1.2 var(--hand);color:var(--ink-2);margin-top:6px}
+.at-pv{margin:0;display:flex;flex-direction:column;gap:8px}.at-pv-page{max-width:260px;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:14px 12px 18px;text-align:center;overflow-wrap:anywhere}
+.at-pv-sign{background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--wheat);padding:6px 8px 8px}.at-pv-sign i{display:block;font:700 .7rem/1 var(--hand);font-style:normal;color:var(--red)}.at-pv-sign b{font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
+.at-pv-page p{margin:12px 0;padding:8px;font-size:.85rem;line-height:1.4;text-align:left;border:3px dashed var(--red);background:#fff;white-space:pre-line}
+.at-pv-page>span{display:block;height:9px;margin-top:8px;border-radius:4px;background:var(--ink);opacity:.14}
 .sign .posts{display:flex;justify-content:space-between;width:70%;height:54px}
 .sign .posts::before,.sign .posts::after{content:"";width:10px;background:var(--ink)}
 .feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px;align-items:center;padding-top:28px}
@@ -515,6 +519,9 @@ P.addtown=()=>`
 <div class="field"><label for="at-line">Railway or highway <span class="hint">(optional)</span></label><input type="text" id="at-line" name="line" placeholder="e.g. CPR line, Highway 1"></div>
 </div>
 <div class="field"><label for="at-intro">A few words about the town <span class="hint">(optional)</span></label><textarea id="at-intro" name="intro" style="min-height:100px" placeholder="Where it is, who settled it, what it's known for."></textarea></div>
+<figure class="at-pv" aria-label="Picture of where your words will show"><figcaption><b>This is where your words will show.</b> Everyone can see them as soon as you add the town.</figcaption>
+<div class="at-pv-page" aria-hidden="true"><div class="at-pv-sign"><i>Welcome to</i><b id="at-pv-name">Your town</b></div>
+<p id="at-pv-intro">Your words go here ⬅</p><span></span><span></span><span></span></div></figure>
 <div class="grid2"><div class="field"><label for="at-you">Your name</label><input type="text" id="at-you" name="you"></div><div class="field"><label for="at-email">Your email</label><input type="email" id="at-email" name="email"><span class="hint">Never shown publicly.</span></div></div>
 <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="at-err" role="alert"></p>
@@ -777,6 +784,9 @@ F.find=f=>{const q=norm(val(f,"q"));const m=document.getElementById("find-msg");
 const hits=liveTowns().filter(x=>norm(x.name).startsWith(q));if(hits.length===1){location.hash="#t-"+hits[0].slug;return;}
 if(hits.length>1){townFilter={q:val(f,"q"),prov:""};location.hash="#towns";return;}
 m.className="msg";m.innerHTML=`${esc(val(f,"q"))} isn't on TownTales yet. <a href="#addtown" data-act="addpre" data-town="${esc(val(f,"q"))}">Add it now</a>. It takes about two minutes.`;};
+/* Add your town: the little picture follows what's typed */
+document.addEventListener("input",e=>{const f=e.target.closest&&e.target.closest('form[data-form="addtown"]');if(!f)return;
+f.querySelector("#at-pv-name").textContent=val(f,"name")||"Your town";f.querySelector("#at-pv-intro").textContent=val(f,"intro")||"Your words go here ⬅";});
 F.addtown=async f=>{if(val(f,"website"))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
 const est=val(f,"est");if(est&&!/^\d{4}$/.test(est))return fail(e,"Enter the founding year as four digits, like 1905, or leave it blank.");
 const slug=slugify(name,val(f,"prov"));const ex=town(slug);
