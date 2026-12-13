@@ -60,7 +60,8 @@ function shellParts() {
   parts = {
     head,
     // family.js adds these in the app itself; these pages don't run it, so add them here.
-    header: fixLinks(html.slice(hs, he)).replace(/<a href="\/#towns"[^>]*>[^<]*<\/a>/, '$& <a href="/#families">Family trees</a>'),
+    header: fixLinks(html.slice(hs, he)).replace(/<a href="\/#towns"[^>]*>[^<]*<\/a>/, '$& <a href="/#families">Family trees</a>')
+      .replace(/<a href="\/#donate"/, '<a href="/#fam-login" data-tt-auth>Log in</a> $&'), // towntales-follow.js turns this into Log out
     footer: fixLinks(html.slice(fs, fe)).replace('</ul>', '<li><a href="/#families">Build a family tree</a></li></ul>'),
   };
   return parts;
@@ -90,7 +91,7 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, robots =
     ld.map(jsonLd).join(''),
   ].filter(Boolean).join('\n');
   return `${p.head}\n${metas}\n</head>\n<body>\n${header}\n<main id="view">${main}</main>\n${p.footer}\n` +
-    `<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=4" defer></script>\n</body>\n</html>\n`;
+    `<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=5" defer></script>\n</body>\n</html>\n`;
 }
 
 function send(res, status, html, cache = 'public, s-maxage=3600, stale-while-revalidate=86400') {

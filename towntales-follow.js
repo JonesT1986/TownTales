@@ -224,11 +224,23 @@
     document.addEventListener("keydown", function esc1(e) { if (e.key === "Escape") { p.remove(); document.removeEventListener("keydown", esc1); } });
   }
 
+  /* ---------- Log out on Books, RM and other standalone pages (the main app has its own in family.js) ---------- */
+  function authLink() {
+    var a = $("a[data-tt-auth]");
+    if (!a || !hasSession()) return;
+    a.textContent = "Log out"; a.href = "#";
+    a.onclick = function (e) {
+      e.preventDefault();
+      loadSB().then(function (c) { return c.auth.signOut(); }).then(function () { location.reload(); }, function () { location.reload(); });
+    };
+  }
+
   /* ---------- boot ---------- */
   var timer = null;
   // Throttled (not debounced): the page animates constantly, so waiting for "quiet" would never happen.
   function soon() { if (timer) return; timer = setTimeout(function () { timer = null; try { mountButton(); } catch (e) { if (window.console) console.error("follow:", e); } }, 250); }
   function boot() {
+    authLink();
     if (location.hash === "#following") { loadSB().then(function () { return refreshBell(); }).then(function () { if (bell) openPanel(); }); }
     var v = document.getElementById("view");
     if (v) new MutationObserver(soon).observe(v, { childList: true, subtree: true });
