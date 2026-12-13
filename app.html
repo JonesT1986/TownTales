@@ -394,7 +394,10 @@ async post(table,row){const r=await fetch(CFG.url+"/rest/v1/"+table,{method:"POS
 async boot(){ /* one cached request; admin always reads the database directly */
 if(location.hash.startsWith("#admin"))throw 0;const r=await(window.ttBoot||fetch("/api/extra?kind=boot"));if(!r.ok)throw 0;const d=await r.json();if(!d.towns||!d.towns.length||!d.stats)throw 0;return [d.towns,d.stats];},
 async load(){
+/* The boot copy is cached for up to an hour, so also ask for towns added in the last 2 hours. Otherwise a new town can't be searched. */
+const since=new Date(Date.now()-2*36e5).toISOString();const newest=this.get("towns?hidden=eq.false&created_at=gt."+since+"&select=slug,name,prov,est,line,intro,hidden,timeline_status,timeline_built_at,created_at").catch(()=>[]);
 const [towns,stats]=await this.boot().catch(()=>Promise.all([this.getAll("towns?hidden=eq.false&select=slug,name,prov,est,line,intro,hidden,timeline_status,timeline_built_at,created_at&order=name,slug"),this.getAll("town_stats?select=*&order=slug")]));
+(await newest).forEach(t=>{if(!towns.some(x=>x.slug===t.slug))towns.push(t);});
 S.towns=towns;S.stats={};stats.forEach(s=>{S.stats[s.slug]=s;S.meta[s.slug]={timeline_status:s.timeline_status,timeline_built_at:s.timeline_built_at};});},
 async ensureTown(slug){if(loadedTowns.has(slug))return;
 const [items,tl]=await Promise.all([this.get(`items?town=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,town,kind,title,body,year,date_label,image_url,source,source_url,contributor,origin,status,created_at&order=created_at.desc`),this.get(`timeline?town=eq.${encodeURIComponent(slug)}&select=*&order=year,sort`)]);
@@ -777,9 +780,13 @@ m.className="msg";m.innerHTML=`${esc(val(f,"q"))} isn't on TownTales yet. <a hre
 F.addtown=async f=>{if(val(f,"website"))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
 const est=val(f,"est");if(est&&!/^\d{4}$/.test(est))return fail(e,"Enter the founding year as four digits, like 1905, or leave it blank.");
 const slug=slugify(name,val(f,"prov"));const ex=town(slug);
-if(ex)return done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is already on TownTales.</h3><p>Good news: you can start adding to it right now.</p><div class="btns"><a class="btn" href="#t-${esc(ex.slug)}">Go to ${esc(ex.name)}'s page</a></div></div>`);
+const already=ex=>done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is already on TownTales.</h3><p>Good news: you can start adding to it right now.</p><div class="btns"><a class="btn" href="#t-${esc(ex.slug)}">Go to ${esc(ex.name)}'s page</a></div></div>`,f);
+if(ex)return already(ex);
 const t={slug,name,prov:val(f,"prov"),est,line:val(f,"line"),intro:val(f,"intro"),added_by:val(f,"you"),added_email:val(f,"email"),hidden:false,created_at:now()};
-try{await DB.addTown(t);}catch(err){return fail(e,"Couldn't save that just now. Please try again in a minute.");}
+try{await DB.addTown(t);}catch(err){
+/* 23505 = the town is in the database already (added after this page loaded, or saved on an earlier try) */
+if(/23505|duplicate key/.test(err&&err.message)){S.towns.push(t);return already(t);}
+return fail(e,"Couldn't save that just now. Please try again in a minute.");}
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
 F.upload=async f=>{if(val(f,"website"))return;const e="u-err";
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
