@@ -1,7 +1,7 @@
 /* TownTales donors (Nov 27 2026), loaded after the app on every app page.
    - Town page: "Friends of <town>" block (replaces the general "Help keep this going" band there).
    - Donate page: Stripe links carry the town, so the gift is listed under it.
-   - #admin: approve / hide / add donors.
+   - #admin: approve / hide / delete / add donors.
    Nothing here can break the app. */
 (function () {
   "use strict";
@@ -102,7 +102,7 @@
       (d.id ? "<p><b>" + esc(STATUS[d.status] || d.status) + "</b> · " + esc(money) + (p.payer_name ? " · paid by " + esc(p.payer_name) : "") + (p.donor_email ? " · " + esc(p.donor_email) : "") + " · " + esc(String(d.created_at).slice(0, 10)) + "</p>" : "<p><b>Add a donor by hand</b> (e-transfer, cash, or an earlier donor who agreed to be named)</p>") +
       field("display_name", "Name to show", d.display_name) + field("dedication", "In memory or honour of", d.dedication) + field("town", "Town address (blank = general)", d.town, "e.g. wapella-sk") +
       '<div class="btns"><button type="button" class="btn sm" data-s="published">' + (d.id ? "Approve / save as showing" : "Add and show") + "</button>" +
-      (d.id ? ' <button type="button" class="btn sm alt" data-s="hidden">Hide</button>' : "") + '</div><p class="small" data-msg role="status"></p></div>';
+      (d.id ? ' <button type="button" class="btn sm alt" data-s="hidden">Hide</button> <button type="button" class="btn sm alt" data-del>Delete</button>' : "") + '</div><p class="small" data-msg role="status"></p></div>';
   }
   function adminBlock(view) {
     if (view.querySelector("#tt-donors-adm") || !view.querySelector("#adm-key")) return;
@@ -122,6 +122,15 @@
     }
     sec.addEventListener("click", function (e) {
       if (e.target.closest("[data-load]")) { show(); return; }
+      var del = e.target.closest("[data-del]");
+      if (del) {
+        var box = del.closest("[data-id]"), name = box.querySelector('[data-f="display_name"]').value || "this donor";
+        if (!confirm("Delete " + name + " for good? This can't be undone. It does not refund or cancel anything in Stripe.")) return;
+        del.disabled = true;
+        api("delete", { id: box.getAttribute("data-id") }).then(function () { cache = {}; show(); })
+          .catch(function (er) { del.disabled = false; box.querySelector("[data-msg]").textContent = er.message; });
+        return;
+      }
       var b = e.target.closest("[data-s]"); if (!b) return;
       var c = b.closest("[data-id]"), id = c.getAttribute("data-id");
       var body = { id: id, status: b.getAttribute("data-s") };
