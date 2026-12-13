@@ -59,8 +59,9 @@ function shellParts() {
   const fs = html.indexOf('<footer'), fe = html.indexOf('</footer>') + 9;
   parts = {
     head,
-    header: fixLinks(html.slice(hs, he)),
-    footer: fixLinks(html.slice(fs, fe)),
+    // family.js adds these in the app itself; these pages don't run it, so add them here.
+    header: fixLinks(html.slice(hs, he)).replace(/<a href="\/#towns"[^>]*>[^<]*<\/a>/, '$& <a href="/#families">Family trees</a>'),
+    footer: fixLinks(html.slice(fs, fe)).replace('</ul>', '<li><a href="/#families">Build a family tree</a></li></ul>'),
   };
   return parts;
 }
