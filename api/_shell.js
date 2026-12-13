@@ -70,7 +70,12 @@ function shellParts() {
 function page({ title, desc, canonical, main, ld = [], noindex = false, robots = '', navKey = 'towns' }) {
   const p = shellParts();
   if (!p) return null;
-  const header = p.header.replace(/(<a href="\/#towns")/, navKey === 'towns' ? '$1 aria-current="page"' : '$1');
+  // Light up the menu link for the section this page is in. RM and book pages are known from their address.
+  const path = String(canonical || '').replace(SITE, '');
+  const current = /^\/rm(\/|$)/.test(path) ? '/rm'
+    : /^\/books(\/|$)|^\/[^/]+\/book(\/|$)/.test(path) ? '/books'
+    : navKey === 'towns' ? '/#towns' : '';
+  const header = current ? p.header.replace(`<a href="${current}"`, `$& aria-current="page"`) : p.header;
   const metas = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
