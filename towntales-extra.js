@@ -1475,3 +1475,47 @@
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* ---------- search bar above town drop-downs (Dec 12 2026) ----------
+   The drop-down stays for people who like to scroll. Typing shows matches to tap,
+   which picks the town in the drop-down exactly as if it had been chosen there. */
+(function () {
+  "use strict";
+  var TOWN_SELECTS = "#fam-home, #ft-townsel, #bk-town, #tta-town";
+  function plain(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
+  function add(sel) {
+    if (sel.getAttribute("data-tt-search")) return;
+    sel.setAttribute("data-tt-search", "1");
+    var box = document.createElement("div");
+    box.style.cssText = "flex:1 1 100%;width:100%;margin:0 0 8px";
+    box.innerHTML = '<input type="search" autocomplete="off" aria-label="Search for a town" placeholder="🔍 Search for a town" style="width:100%;box-sizing:border-box">' +
+      '<div role="status" style="display:flex;flex-direction:column;max-height:300px;overflow:auto"></div>';
+    sel.parentNode.insertBefore(box, sel);
+    var q = box.firstChild, list = box.lastChild;
+    function draw() {
+      var v = plain(q.value);
+      list.innerHTML = "";
+      if (!v) return;
+      var all = Array.prototype.filter.call(sel.options, function (o) { return o.value; });
+      var starts = [], has = [];
+      all.forEach(function (o) { var i = plain(o.text).indexOf(v); if (i === 0) starts.push(o); else if (i > 0) has.push(o); });
+      var hits = starts.concat(has).slice(0, 12);
+      if (!hits.length) { list.textContent = "No town found. Check the spelling."; return; }
+      hits.forEach(function (o) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = o.text;
+        b.style.cssText = "flex:none;text-align:left;font:inherit;padding:12px;min-height:46px;cursor:pointer;background:#fff;color:#2E251D;border:1px solid #b9ab8e;border-top:0";
+        b.onclick = function () {
+          sel.value = o.value; q.value = ""; list.innerHTML = "";
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+        list.appendChild(b);
+      });
+    }
+    q.addEventListener("input", draw);
+    q.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var b = list.querySelector("button"); if (b) b.click(); } });
+  }
+  function scan() { Array.prototype.forEach.call(document.querySelectorAll(TOWN_SELECTS), add); }
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  scan();
+})();

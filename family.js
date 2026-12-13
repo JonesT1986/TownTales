@@ -425,10 +425,9 @@
   /* ---------- new tree ---------- */
   function townPicker(selected, all) {
     const sel = new Set(selected);
-    return `<div class="field"><label for="ft-townq">Connected towns</label>
+    return `<div class="field"><label for="ft-townsel">Connected towns</label>
       <div class="fam-rel" id="ft-chips">${all.filter((w) => sel.has(w.slug)).map((w) => `<span class="fam-chip" data-slug="${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)} <button type="button" class="fam-x" aria-label="Remove ${esc(w.name)}">×</button></span>`).join("") || `<span class="small muted">No towns connected yet.</span>`}</div>
-      <input type="text" id="ft-townq" list="ft-townlist" placeholder="Type a town name, then pick it">
-      <datalist id="ft-townlist">${all.map((w) => `<option value="${esc(w.name)}, ${esc(w.prov)}"></option>`).join("")}</datalist>
+      <select id="ft-townsel" aria-label="Choose a town to connect"><option value="">Choose a town to connect…</option>${all.map((w) => `<option value="${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</option>`).join("")}</select>
       <p class="fam-fine"><b>What connecting a town does:</b> ${esc(FINE_TOWNS)} Don't see your town? <a href="#addtown">Add it first</a>.</p></div>`;
   }
   function wireTownPicker(all, selected) {
@@ -438,10 +437,8 @@
       chips.innerHTML = all.filter((w) => sel.has(w.slug)).map((w) => `<span class="fam-chip" data-slug="${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)} <button type="button" class="fam-x" aria-label="Remove ${esc(w.name)}">×</button></span>`).join("") || `<span class="small muted">No towns connected yet.</span>`;
       $$(".fam-x", chips).forEach((b) => (b.onclick = () => { sel.delete(b.parentElement.dataset.slug); draw(); }));
     };
-    const q = $("#ft-townq");
-    const tryAdd = () => { const v = q.value.trim().toLowerCase(); const w = all.find((x) => (x.name + ", " + x.prov).toLowerCase() === v); if (w) { sel.add(w.slug); q.value = ""; draw(); } };
-    q.addEventListener("change", tryAdd); q.addEventListener("input", tryAdd);
-    q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); tryAdd(); } });
+    const pickTown = $("#ft-townsel");
+    pickTown.addEventListener("change", () => { if (pickTown.value) { sel.add(pickTown.value); pickTown.value = ""; draw(); } });
     draw();
     return () => [...sel];
   }
