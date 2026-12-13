@@ -2,13 +2,20 @@
 // Book goals, three levels and the ready-to-print vote (Dec 4 2026). The numbers come from the database function
 // book_progress() (db/2026-12-04-book-goals.sql); this file only draws them.
 const { SB, KEY, PROV, esc, page, send } = require('./_shell');
+const covers = require('./_covers');
 
 async function rpc(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(6000) });
   if (!r.ok) throw new Error(fn + ' ' + r.status);
   return r.json();
 }
-const progressFor = (slug) => rpc('book_progress', { p_town: slug }).then((p) => (p && p.levels ? p : null)).catch(() => null);
+const progressFor = async (slug) => {
+  const [p, cv] = await Promise.all([
+    rpc('book_progress', { p_town: slug }).catch(() => null),
+    rpc('book_cover_votes', { p_town: slug }).catch(() => null), // null until db/2026-12-12-cover-vote.sql is run
+  ]);
+  return p && p.levels ? { ...p, covers: cv && 'a' in cv ? cv : null } : null;
+};
 
 // Made-up numbers so the vote can be looked at before any town qualifies. Never shown on the live site.
 const DEMOS = { vote: { pages: 68, photos: 22, chapters: 6, yes: 2 }, lastcall: { pages: 71, photos: 24, chapters: 6, yes: 5 }, big: { pages: 124, photos: 63, chapters: 8, yes: 5 } };
@@ -39,7 +46,8 @@ const CSS = `<style>
 const VOTE_JS = `<script>(function(){var f=document.getElementById("gl-form");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var m=document.getElementById("gl-msg"),c=(e.submitter&&e.submitter.value)||"yes";
 if(f.getAttribute("data-demo")){m.textContent="This is an example only. Nothing was saved.";return}
 if(!f.elements.name.value.trim()||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(f.elements.email.value.trim())){m.textContent="Please add your name and a real email.";return}
-m.textContent="Sending…";fetch("${SB}/rest/v1/rpc/cast_book_vote",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value,p_choice:c})})
+var b={p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value,p_choice:c},k=f.querySelector("input[name=cover]:checked");if(k)b.p_cover=k.value;
+m.textContent="Sending…";fetch("${SB}/rest/v1/rpc/cast_book_vote",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify(b)})
 .then(function(r){return r.json()}).then(function(j){if(!j.ok){m.textContent=j.error||"Couldn't save that. Please try again.";return}
 document.getElementById("gl-count").textContent=Math.min(j.progress.yes,5)+" of 5 votes";
 m.textContent=c==="yes"?"Thank you. Your vote is counted.":"Thank you. Please share what's missing using the button below.";if(c==="more")location.href="/#upload"}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
@@ -56,6 +64,7 @@ function voteBlock(p) {
 ${done ? '' : `<form id="gl-form" data-town="${esc(p.town)}"${p.demo ? ' data-demo="1"' : ''} class="stack" novalidate>
 <div class="grid2"><div class="field"><label for="gl-name">Your name</label><input type="text" id="gl-name" name="name" autocomplete="name"></div>
 <div class="field"><label for="gl-email">Your email</label><input type="email" id="gl-email" name="email" autocomplete="email"><span class="hint">Never shown. One vote per person.</span></div></div>
+${covers.picker(p)}
 <div class="btns"><button class="btn" type="submit" value="yes">Yes, it's ready to print</button><button class="btn alt" type="submit" value="more">Wait, I have more</button></div>
 <p class="msg" id="gl-msg" role="status"></p></form>${VOTE_JS}`}</div>`;
 }
@@ -68,6 +77,7 @@ function progressSection(p) {
   const all = p.levels.every((l) => l.met);
   return `<section class="wrap stack" id="goals">${p.demo ? '<p class="notice warn"><b>Example only.</b> These numbers are made up to show how this looks.</p>' : ''}
 <h2>${name}'s book: how close are we?</h2>
+${covers.samples(p, PROV[p.prov] || p.prov)}
 <div class="gl"><p class="gl-big">${all ? 'Big Book reached' : `${n.have} of ${n.pages} pages toward the ${esc(n.label)}`}</p>
 <div class="gl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n.pages}" aria-valuenow="${Math.min(n.have, n.pages)}" aria-label="Pages gathered"><i style="width:${pct(n.have, n.pages)}%"></i></div>
 <ul class="gl-list">

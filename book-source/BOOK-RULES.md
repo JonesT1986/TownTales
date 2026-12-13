@@ -31,7 +31,7 @@ revisions, or a person. A draft that breaks a rule gets fixed before it's printe
 17. **One topic per paragraph, one era per chapter.** Dates in order inside each section.
 
 ## 4. The shape of the book (same skeleton for every town)
-18. Cover: the town's **main street photo** (tell Travis when a town has none) and the title "<Town>: <short subtitle>". Sample pages follow the same rule: show that photo or the drawn placeholder marked "not the final cover", never another archive photo.
+18. Cover: the town's **main street photo** (tell Travis when a town has none) and the title "<Town>: <short subtitle>". Sample pages follow the same rule: show that photo or the drawn placeholder marked "not the final cover", never another archive photo. Three designs (A heritage, B family album, C modern; see api/_covers.js). The printed book uses the one the town voted for (town_goals.cover); a tie goes to the earlier letter, and no picks means A.
 19. Front: title page (with **revision number**), contents, a one-page welcome.
 20. Chapters, in this order, skipping any with nothing real to say:
     1. The land and its first peoples (before the railway; treaties)
