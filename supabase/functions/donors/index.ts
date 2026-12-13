@@ -1,6 +1,6 @@
 // TownTales "donors" edge function (deploy with JWT checks off).
 //   /donors/stripe-webhook  public, verified with STRIPE_DONOR_WEBHOOK_SECRET
-//   /donors/list /donors/save /donors/add   admin (x-admin-key)
+//   /donors/list /donors/save /donors/add /donors/delete   admin (x-admin-key)
 // Separate from the "api" function so deploying it can't disturb anything else.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -63,6 +63,13 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: false }).limit(500);
     if (error) return json({ error: error.message }, 500);
     return json({ donors: (data ?? []).map((r: any) => ({ ...r, payment: Array.isArray(r.payment) ? r.payment[0] : r.payment })) });
+  }
+  if (action === "delete") {
+    // Removes the donor and (by cascade) its donor_payments row. Stripe keeps its own record of any payment.
+    const id = String(body.id ?? "");
+    if (!id) return json({ error: "No donor picked." }, 400);
+    const { error } = await db.from("donors").delete().eq("id", id);
+    return error ? json({ error: error.message }, 500) : json({ ok: true });
   }
   if (action === "save" || action === "add") {
     const status = ["pending", "published", "hidden"].includes(body.status) ? body.status : "pending";
