@@ -476,6 +476,7 @@
         const tw = getTowns();
         if (tw.length) { const { error: e2 } = await sb.from("family_tree_towns").insert(tw.map((town) => ({ tree: data.id, town }))); if (e2) throw e2; }
         location.hash = "fam-edit-" + data.slug;
+        if (window.ttConfirm) window.ttConfirm("Your family tree is started", "Now add the people in it.");
       } catch (x) { err.textContent = errMsg(x); err.hidden = false; btn.disabled = false; }
     };
   }
