@@ -1,4 +1,4 @@
-// admin-hub (Dec 8 2026): Today list, People list, private book review links. Deploy with JWT checks off.
+// admin-hub (Dec 8 2026): Today list, People list, private book review links. Dec 14: Orders (paid book orders). Deploy with JWT checks off.
 // Public routes (need only a review link token): review-info, review-pdf, review-answer.
 // Everything else needs header x-admin-key (same key as the api function). Sends no email.
 // deno-lint-ignore-file no-explicit-any
@@ -40,6 +40,7 @@ async function today() {
     ["pages", "Memorial page additions waiting", "memorial_contributions?status=eq.pending", ""],
     ["memphotos", "Memorial photos waiting", "memorial_photos?status=eq.pending", ""],
     ["honour", "Honour Pages waiting", "honour_pages?status=eq.pending&paid_at=not.is.null", ""],
+    ["orders", "Book orders to print or send", "book_orders?done_at=is.null", "orders"],
     ["books", "History books sent in", "book_uploads?status=eq.pending", ""],
     ["community", "Books to sell, waiting", "community_books?status=eq.pending", ""],
     ["notes", "Mistakes found in review copies", "review_notes?done=is.false", "review"],
@@ -48,6 +49,28 @@ async function today() {
   ];
   const rows = await Promise.all(q.map(async ([key, label, path, tab]) => ({ key, label, tab, n: await count(path + (path.includes("?") ? "&" : "?") + "select=*") })));
   return { rows };
+}
+
+// Paid book orders (recorded by the book-orders function). Open ones first, then the 30 most recent finished ones.
+async function ordersList() {
+  const sel = "book_orders?select=*&order=paid_at.desc";
+  const [open, done] = await Promise.all([db(sel + "&done_at=is.null&limit=200"), db(sel + "&done_at=not.is.null&limit=30")]);
+  const orders: any[] = [...open, ...done];
+  // Show the family tree by its name instead of an id.
+  const ids = [...new Set(orders.map((o) => String(o.addons?.tree ?? "")).filter((x) => /^[\w-]{1,60}$/.test(x)))];
+  const names: Record<string, string> = {};
+  if (ids.length) for (const t of await db("family_trees?id=in.(" + ids.join(",") + ")&select=id,title")) names[String(t.id)] = t.title;
+  for (const o of orders) if (o.addons?.tree) o.addons = { ...o.addons, tree_title: names[String(o.addons.tree)] ?? null };
+  return { orders };
+}
+async function orderDone(b: any) {
+  if (!UUID.test(b.id ?? "")) return json({ error: "Bad id" }, 400);
+  const patch: Record<string, unknown> = {};
+  if (typeof b.done === "boolean") patch.done_at = b.done ? new Date().toISOString() : null;
+  if (typeof b.note === "string") patch.note = str(b.note, 1000);
+  if (!Object.keys(patch).length) return json({ error: "Nothing to change" }, 400);
+  const r = await db("book_orders?id=eq." + b.id, { method: "PATCH", body: JSON.stringify(patch) });
+  return r && r[0] ? json({ order: r[0] }) : json({ error: "No such order" }, 404);
 }
 
 async function peopleList() {
@@ -144,6 +167,8 @@ Deno.serve(async (req) => {
     const ak = Deno.env.get("TOWNTALES_ADMIN_KEY");
     if (!ak || req.headers.get("x-admin-key") !== ak) return json({ error: "Bad admin key" }, 401);
     if (a === "today") return json(await today());
+    if (a === "orders") return json(await ordersList());
+    if (a === "order-done") return await orderDone(b);
     if (a === "people") return json(await peopleList());
     if (a === "person-save") return await peopleSave(b);
     if (a === "books") return json(await reviewList());

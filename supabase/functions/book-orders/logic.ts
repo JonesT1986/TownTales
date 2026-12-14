@@ -1,0 +1,83 @@
+// book-orders (Dec 14 2026): records PAID book orders from Stripe so they show on the admin Orders tab.
+// It only writes one row per paid checkout. It sends no email and prints nothing.
+// deno-lint-ignore-file no-explicit-any
+
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
+function safeEq(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+// Stripe signs "<timestamp>.<raw body>" with HMAC-SHA256. Header: "t=…,v1=…[,v1=…]".
+export async function stripeVerified(raw: string, header: string | null, secret: string, nowMs = Date.now()) {
+  if (!header) return false;
+  const parts = header.split(",").map((p) => p.trim().split("="));
+  const t = parts.find((p) => p[0] === "t")?.[1];
+  const sigs = parts.filter((p) => p[0] === "v1").map((p) => p[1]);
+  if (!t || !sigs.length) return false;
+  if (Math.abs(nowMs / 1000 - Number(t)) > 600) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const want = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${t}.${raw}`)));
+  return sigs.some((s) => safeEq(s, want));
+}
+
+const str = (v: unknown, max = 300) => (v == null ? "" : String(v)).slice(0, max);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const addr = (a: any) => a ? { line1: str(a.line1), line2: str(a.line2), city: str(a.city), province: str(a.state), postal: str(a.postal_code), country: str(a.country, 10) } : null;
+
+// Turns a paid Stripe Checkout Session (plus our saved "accept" row, if any) into one order row.
+export function orderRow(s: any, accept: any | null) {
+  const md = s.metadata ?? {};
+  const ship = s.collected_information?.shipping_details ?? s.shipping_details ?? null;
+  const cust = s.customer_details ?? {};
+  const edition = str(md.edition, 30) || null;
+  // Orders made on the older one-book checkout can buy several copies; work the count out from the price.
+  let copies = Number(md.copies) || 1;
+  const unit = Number(md.price_cents);
+  if (!md.copies && unit > 0 && Number.isFinite(s.amount_subtotal)) copies = Math.max(1, Math.round(s.amount_subtotal / unit));
+  const emails = accept && Array.isArray(accept.digital_emails) && accept.digital_emails.length ? accept.digital_emails : null;
+  return {
+    stripe_session_id: str(s.id, 200),
+    accept_id: accept ? accept.id : null,
+    town: str(accept?.town || md.town, 120) || null,
+    edition,
+    pages: Number(accept?.pages ?? md.pages) || null,
+    copies: edition === "digital" && emails ? emails.length : copies,
+    buyer_name: str(accept?.name || ship?.name || cust.name, 200) || null,
+    email: str(cust.email || accept?.email, 200) || null,
+    phone: str(cust.phone, 60) || null,
+    ship: ship ? { name: str(ship.name, 200), ...addr(ship.address) } : null,
+    addons: accept?.addons ?? null,
+    send_to: emails,
+    amount_cents: Number.isFinite(s.amount_total) ? s.amount_total : null,
+    currency: str(s.currency, 10) || null,
+  };
+}
+
+export type Env = { secret: string; sb: string; key: string };
+
+export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fetch, nowMs = Date.now()): Promise<{ status: number; body: any }> {
+  if (req.method !== "POST") return { status: 405, body: { error: "POST only" } };
+  if (!env.secret) return { status: 503, body: { error: "Webhook not configured" } };
+  const raw = await req.text();
+  if (!(await stripeVerified(raw, req.headers.get("stripe-signature"), env.secret, nowMs))) return { status: 400, body: { error: "Bad signature" } };
+  let ev: any; try { ev = JSON.parse(raw); } catch { return { status: 400, body: { error: "Bad JSON" } }; }
+  if (ev.type !== "checkout.session.completed" && ev.type !== "checkout.session.async_payment_succeeded") return { status: 200, body: { ok: true, ignored: ev.type } };
+  const s = ev.data?.object ?? {};
+  if (!/^book_/.test(str(s.client_reference_id, 220))) return { status: 200, body: { ok: true, ignored: "not a book order" } };
+  if (s.payment_status !== "paid") return { status: 200, body: { ok: true, waiting: s.payment_status } };
+  const h = { apikey: env.key, Authorization: "Bearer " + env.key, "Content-Type": "application/json" };
+  let accept: any = null;
+  const aid = str(s.metadata?.accept, 60);
+  if (UUID.test(aid)) {
+    const r = await fetchFn(`${env.sb}/rest/v1/book_accepts?id=eq.${aid}&select=id,town,name,email,pages,addons,digital_emails`, { headers: h });
+    if (r.ok) accept = (await r.json())[0] ?? null;
+  }
+  const row = orderRow(s, accept);
+  // One row per Stripe session: Stripe may send the same event twice, and a second copy must change nothing.
+  const w = await fetchFn(`${env.sb}/rest/v1/book_orders?on_conflict=stripe_session_id`, {
+    method: "POST", headers: { ...h, Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(row),
+  });
+  if (!w.ok) { console.error("book-orders write", (await w.text()).slice(0, 300)); return { status: 500, body: { error: "Could not save" } }; }
+  return { status: 200, body: { ok: true, recorded: row.stripe_session_id } };
+}

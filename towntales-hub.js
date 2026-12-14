@@ -24,7 +24,7 @@
     return "";
   }
 
-  var TABS = [["today", "Today"], ["people", "People"], ["review", "Review copies"]];
+  var TABS = [["today", "Today"], ["orders", "Orders"], ["people", "People"], ["review", "Review copies"]];
   var started = false;
   var before = P.admin;
   P.admin = function () {
@@ -32,7 +32,7 @@
     var html = before();
     var tabs = TABS.map(function (t) { return '<button role="tab" aria-selected="' + (T.at === t[0]) + '" data-act="tab" data-t="' + t[0] + '">' + t[1] + "</button>"; });
     html = html.replace('<div class="tabs" role="tablist">', '<div class="tabs" role="tablist">' + tabs[0]);
-    html = html.replace(/(<button role="tab"[^>]*data-t="towns")/, tabs[1] + tabs[2] + "$1");
+    html = html.replace(/(<button role="tab"[^>]*data-t="towns")/, tabs[1] + tabs[2] + tabs[3] + "$1");
     return html;
   };
   // A new login starts the lists over.
@@ -57,6 +57,49 @@
       "<details><summary><b>Ready replies</b> (tap to copy)</summary>" + REPLIES.map(function (r, i) {
         return '<p><b>' + esc(r[0]) + "</b><br>" + esc(r[1]) + '<br><button class="btn sm alt" data-hub="copy" data-i="' + i + '">Copy</button></p>';
       }).join("") + "</details>";
+  };
+
+
+  // Orders (Dec 14 2026): every paid book order, recorded by the book-orders function. Nothing here prints or emails anything.
+  var EDN = { paperback: "Paperback", hardcover: "Hardcover", digital: "Digital (PDF)" };
+  function when(t) { try { return new Date(t).toLocaleString("en-CA", { timeZone: "America/Regina", dateStyle: "medium", timeStyle: "short" }); } catch (e) { return String(t).slice(0, 16); } }
+  function money(c, cur) { return c == null ? "" : "$" + (c / 100).toFixed(2) + " " + String(cur || "cad").toUpperCase(); }
+  function addonLines(a) {
+    var out = [];
+    if (!a) return out;
+    if (a.tree) out.push("Family tree: " + (a.tree_title || "(tree no longer found)"));
+    if (a.history) out.push("Family history: the " + a.history + " family");
+    var r = a.remembrance;
+    if (r) {
+      var how = r.all ? "all the names" : [(r.surnames && r.surnames.length ? "surnames " + r.surnames.join(", ") : ""), (r.ids && r.ids.length ? r.ids.length + " picked one by one" : "")].filter(Boolean).join("; ");
+      out.push("Remembrance pages: " + (r.count || 0).toLocaleString("en-CA") + " names (" + how + ")");
+    }
+    return out;
+  }
+  function addressText(o) {
+    var s = o.ship; if (!s) return "";
+    return [s.name, s.line1, s.line2, [s.city, s.province, s.postal].filter(Boolean).join(" "), s.country, o.phone ? "Phone " + o.phone : ""].filter(Boolean).join("\n");
+  }
+  function orderCard(o) {
+    var done = !!o.done_at, ad = addonLines(o.addons), digital = o.edition === "digital";
+    var send = digital ? "<p class=\"small\"><b>Email the PDF to (" + (o.send_to ? o.send_to.length : 1) + "):</b><br>" + esc((o.send_to && o.send_to.length ? o.send_to : [o.email]).join("\n")).replace(/\n/g, "<br>") + "</p>" : "";
+    var ship = !digital && o.ship ? "<p class=\"small\"><b>Ship to:</b><br>" + esc(addressText(o)).replace(/\n/g, "<br>") + '</p><button class="btn sm alt" data-hub="o-copy" data-id="' + o.id + '">Copy address</button>' : (!digital ? '<p class="small muted">No shipping address was saved. Check the payment in Stripe.</p>' : "");
+    return '<div class="qitem"><div class="top"><h3>' + esc(o.town || "(town?)") + " · " + esc(EDN[o.edition] || o.edition || "?") + (o.copies > 1 ? " × " + o.copies : "") + "</h3><span>" +
+      (done ? '<span class="pill doc">Done ' + esc(when(o.done_at)) + "</span>" : '<span class="pill new">To do</span>') + "</span></div>" +
+      '<p class="small">Paid ' + esc(when(o.paid_at)) + " · " + esc(money(o.amount_cents, o.currency)) + (o.pages ? " · " + o.pages + " pages when ordered" : "") + "<br>" +
+      "<b>" + esc(o.buyer_name || "(no name)") + "</b> · " + esc(o.email || "") + (o.phone && digital ? " · " + esc(o.phone) : "") + "</p>" +
+      (ad.length ? "<ul>" + ad.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">No add-ons.</p>') +
+      send + ship +
+      '<div class="field"><label for="on-' + o.id + '">Your note (only you see it)</label><input type="text" id="on-' + o.id + '" value="' + esc(o.note || "") + '"></div>' +
+      '<div class="btns"><button class="btn sm" data-hub="o-done" data-id="' + o.id + '" data-v="' + (done ? "0" : "1") + '">' + (done ? "Move back to To do" : "Mark as done") + '</button><button class="btn sm alt" data-hub="o-note" data-id="' + o.id + '">Save note</button></div></div>';
+  }
+  A.orders = function () {
+    var n = need("orders"); if (n) return n;
+    var all = data.orders.orders, open = all.filter(function (o) { return !o.done_at; }), fin = all.filter(function (o) { return o.done_at; });
+    return '<p><button class="btn sm alt" data-hub="retry" data-n="orders">Refresh</button></p>' +
+      '<p class="small muted">Every paid book order lands here. Print it or email the PDF yourself, then press Mark as done. Nothing here prints or emails by itself.</p>' +
+      "<h3>To do (" + open.length + ")</h3><div class=\"stack\">" + (open.length ? open.map(orderCard).join("") : '<div class="empty">No orders waiting.</div>') + "</div>" +
+      (fin.length ? "<h3>Done (latest " + fin.length + ")</h3><div class=\"stack\">" + fin.map(orderCard).join("") + "</div>" : "");
   };
 
   var pf = { q: "", kind: "", yes: false, open: "" };
@@ -137,6 +180,16 @@
     var fail = function (x) { b.disabled = false; alert(x.message); };
     if (a === "retry") { var n = b.getAttribute("data-n"); delete data[n]; errs[n] = ""; return route(); }
     if (a === "copy") return copy(REPLIES[+b.getAttribute("data-i")][1] + "\n\nFollow TownTales on Facebook: https://www.facebook.com/TownTalesCA/", b);
+    if (a === "o-copy") { var oc = data.orders && data.orders.orders.filter(function (x) { return x.id === id; })[0]; return oc && copy(addressText(oc), b); }
+    if (a === "o-done" || a === "o-note") {
+      var body = { id: id }; if (a === "o-done") body.done = b.getAttribute("data-v") === "1"; else body.note = val("on-" + id);
+      b.disabled = true;
+      return api("order-done", body).then(function (r) {
+        var list = data.orders.orders, i = list.findIndex(function (x) { return x.id === id; });
+        if (i >= 0) { var keep = list[i].addons; list[i] = r.order; list[i].addons = keep; }
+        delete data.today; route();
+      }, fail);
+    }
     if (a === "l-copy") return copy(link(b.getAttribute("data-t")), b);
     if (a === "p-kind") { pf.kind = b.getAttribute("data-k"); return route(); }
     if (a === "p-open") { pf.open = id; return route(); }
