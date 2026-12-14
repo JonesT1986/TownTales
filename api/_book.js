@@ -49,7 +49,7 @@ const BIG = [
   { key: 'hardcover', name: 'Hardcover', blurb: BLURB_TEXT('hardcover'), price: '$79.99', link: 'https://buy.stripe.com/7sY4gs5vwdAF0vh2Pt2oE0g' },
   { key: 'digital', name: 'Digital edition', blurb: 'The full book as a PDF. Emailed to you after you pay, usually within a day.', price: '$24.99', link: 'https://buy.stripe.com/3cI6oA4rscwBfqbblZ2oE0h', digital: true },
 ];
-const HARDCOVER_PAGES = 75, PAPERBACK_PAGES = 24, BIG_PAGES = 120; // printer (KDP) minimums: paperback 24, hardcover 75 (Dec 14 2026)
+const HARDCOVER_PAGES = 24, PAPERBACK_PAGES = 32, BIG_PAGES = 120; // Lulu's minimums (see _bookprice.js EDITIONS): paperback 32, hardcover 24 (Dec 14 2026)
 async function editionsFor(slug, book) {
   const pages = (book && book.pages) || 0;
   if (pages >= BIG_PAGES) return BIG;
@@ -495,8 +495,51 @@ function cover(town, prov, ms) {
 <figcaption class="small muted bk-note">When purchased, ${esc(town.name)}'s main street will be on the cover.</figcaption></figure>`;
 }
 
+// One payment for an "accept the timeline" order: the book and its add-ons in a single Stripe Checkout (Dec 14 2026).
+// Prices are set here on the server, never taken from the page. Needs STRIPE_SECRET_KEY (Checkout Sessions: write).
+const ADDON_PRICE = { tree: [999, 'Family tree page'], history: [1499, 'Family history pages (up to 4)'], both: [1999, 'Family tree page + family history pages'], rem: [1299, 'Remembrance pages (up to 1,500 names)'] };
+const toCents = (s) => { const m = String(s || '').replace(/,/g, '').match(/(\d+)(?:\.(\d{1,2}))?/); return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : 0; };
+async function earlyCheckout(res, url) {
+  const id = String(url.searchParams.get('a') || ''), edition = String(url.searchParams.get('edition') || '');
+  let slug = '';
+  const back = () => { res.statusCode = 303; res.setHeader('Location', slug ? `/${slug}/book?order=unavailable#accept` : '/books'); res.setHeader('Cache-Control', 'no-store'); return res.end(); };
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !bp.stripeReady()) return back();
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/accept_for_checkout`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id }) });
+    const acc = r.ok ? await r.json() : null;
+    if (!acc || !acc.town) return back();
+    slug = acc.town;
+    const prog = await goals.progressFor(slug);
+    const ed = earlyEditions(slug, prog).find((e) => e.key === edition);
+    const [town] = await q(`towns?slug=eq.${encodeURIComponent(slug)}&hidden=eq.false&select=slug,name`);
+    if (!ed || !town || !toCents(ed.price)) return back();
+    const digital = edition === 'digital';
+    const items = [{ quantity: 1, price_data: { currency: 'cad', unit_amount: toCents(ed.price), product_data: { name: `${town.name}: a TownTales history (${ed.name.toLowerCase()})`, description: `The book as it is today, about ${acc.pages} pages. ${digital ? 'A PDF, emailed to you.' : 'Printed to order. Free shipping in Canada.'}` } } }];
+    const a = acc.addons || {};
+    const fam = a.tree && a.history ? 'both' : a.tree ? 'tree' : a.history ? 'history' : '';
+    if (fam) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ADDON_PRICE[fam][0], product_data: { name: ADDON_PRICE[fam][1], description: a.history ? `The ${a.history} family` : 'Added to your book' } } });
+    if (a.remembrance) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ADDON_PRICE.rem[0], product_data: { name: ADDON_PRICE.rem[1], description: `${Number(a.remembrance.count || 0).toLocaleString('en-CA')} names from ${town.name}` } } });
+    const base = {
+      mode: 'payment', client_reference_id: ('book_' + slug + '_early_' + edition).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200), customer_email: acc.email,
+      success_url: SITE + '/books/thanks' + (digital ? '?e=digital' : ''), cancel_url: SITE + '/' + slug + '/book#accept', line_items: items,
+      metadata: { accept: id, town: slug, edition, pages: acc.pages, addons: JSON.stringify(a).slice(0, 480) },
+    };
+    if (!digital) Object.assign(base, { shipping_address_collection: { allowed_countries: ['CA'] }, phone_number_collection: { enabled: 'true' } });
+    const post = (body) => fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + String(process.env.STRIPE_SECRET_KEY).trim(), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(bp.form(body)) }).then(async (x) => ({ ok: x.ok, j: await x.json().catch(() => ({})) }));
+    let s = await post({ ...base, automatic_tax: { enabled: 'true' } }); // same as the Payment Links (tax on)
+    if (!s.ok || !s.j.url) { console.error('early checkout tax', String((s.j.error && s.j.error.message) || '').slice(0, 200)); s = await post(base); }
+    if (!s.ok || !s.j.url) throw new Error('Stripe: ' + ((s.j.error && s.j.error.message) || 'no url'));
+    res.statusCode = 303; res.setHeader('Location', s.j.url); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
+    return res.end();
+  } catch (e) {
+    console.error('early checkout', slug, edition, String(e.message || e).slice(0, 300));
+    return back();
+  }
+}
+
 // /books/checkout?town=<slug>&edition=paperback|hardcover  →  Stripe Checkout at the quoted price (free shipping in Canada).
 async function checkout(res, url) {
+  if (url.searchParams.get('a')) return earlyCheckout(res, url);
   const slug = String(url.searchParams.get('town') || '').toLowerCase(), edition = String(url.searchParams.get('edition') || '');
   const book = BOOKS[slug] || await dbBook(slug);
   const back = (msg) => { res.statusCode = 303; res.setHeader('Location', `/${slug || ''}/book${msg ? '?order=unavailable' : ''}#order`); res.setHeader('Cache-Control', 'no-store'); return res.end(); };
@@ -644,8 +687,8 @@ function qtyFields() {
 <p class="small muted" style="margin:4px 0 0">Mix them any way you like. Not sure yet? Leave them at 0.</p></fieldset>`;
 }
 
-// Dec 10 2026: editions offered under "Accept the timeline" (book not built yet). Fixed prices; paperback from 24 pages (printer minimum),
-// hardcover from 64, digital always. Stripe reference book_<slug>_early_<edition> marks the order as "printed as accepted".
+// Dec 10 2026: editions offered under "Accept the timeline" (book not built yet). Fixed prices; paperback from 32 pages and hardcover from 24 (Lulu's minimums),
+// digital always. Stripe reference book_<slug>_early_<edition> marks the order as "printed as accepted".
 function earlyEditions(slug, prog) {
   if (!prog || !prog.levels || !prog.levels[0]) return [];
   const have = prog.levels[0].have || 0;
