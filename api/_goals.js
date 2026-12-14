@@ -57,7 +57,7 @@ m.textContent="Accepted. Pick your edition below.";var ab=document.getElementByI
 
 // Remembrance picker: all names (towns up to 1,500) or pick by family name / person. 150 names ≈ 1 page. The database re-counts on submit.
 const REM_PRICE = '$12.99';
-const REM_LINK = process.env.REMEMBRANCE_LINK || '';
+const REM_LINK = process.env.REMEMBRANCE_LINK || 'https://buy.stripe.com/5kQ9AM2jk0NT0vhdu72oE0l';
 const REM_JS = `<script>(function(){var w=document.getElementById("gl-rem");if(!w)return;var T=w.getAttribute("data-town"),N=+w.getAttribute("data-total"),S=[],I={},H={apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"};
 var on=document.getElementById("gl-rem-on"),box=document.getElementById("gl-rem-box"),pk=document.getElementById("gl-rem-pick"),out=document.getElementById("gl-rem-n"),ch=document.getElementById("gl-rem-chips"),res=document.getElementById("gl-rem-res");
 function rpc(f,b){return fetch("${SB}/rest/v1/rpc/"+f,{method:"POST",headers:H,body:JSON.stringify(b)}).then(function(r){return r.json()})}
