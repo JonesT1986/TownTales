@@ -514,7 +514,9 @@ async function earlyCheckout(res, url) {
     const [town] = await q(`towns?slug=eq.${encodeURIComponent(slug)}&hidden=eq.false&select=slug,name`);
     if (!ed || !town || !toCents(ed.price)) return back();
     const digital = edition === 'digital';
-    const items = [{ quantity: 1, price_data: { currency: 'cad', unit_amount: toCents(ed.price), product_data: { name: `${town.name}: a TownTales history (${ed.name.toLowerCase()})`, description: `The book as it is today, about ${acc.pages} pages. ${digital ? 'A PDF, emailed to you.' : 'Printed to order. Free shipping in Canada.'}` } } }];
+    // Digital: one copy per email the buyer typed (1 to 10). Add-ons are charged once per order.
+    const emails = digital ? (Array.isArray(acc.digital_emails) && acc.digital_emails.length ? acc.digital_emails.slice(0, 10) : [acc.email]) : [];
+    const items = [{ quantity: digital ? emails.length : 1, price_data: { currency: 'cad', unit_amount: toCents(ed.price), product_data: { name: `${town.name}: a TownTales history (${ed.name.toLowerCase()})`, description: `The book as it is today, about ${acc.pages} pages. ${digital ? (emails.length > 1 ? `A PDF emailed to each of ${emails.length} people.` : 'A PDF, emailed to you.') : 'Printed to order. Free shipping in Canada.'}` } } }];
     const a = acc.addons || {};
     // Digital books: nothing is printed, so every add-on is $5 (Travis, Dec 14 2026). Tree + history = 2 add-ons.
     const ap = (k) => (digital ? (k === 'both' ? 1000 : 500) : ADDON_PRICE[k][0]);
@@ -524,7 +526,7 @@ async function earlyCheckout(res, url) {
     const base = {
       mode: 'payment', client_reference_id: ('book_' + slug + '_early_' + edition).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200), customer_email: acc.email,
       success_url: SITE + '/books/thanks' + (digital ? '?e=digital' : ''), cancel_url: SITE + '/' + slug + '/book#accept', line_items: items,
-      metadata: { accept: id, town: slug, edition, pages: acc.pages, addons: JSON.stringify(a).slice(0, 480) },
+      metadata: { accept: id, town: slug, edition, pages: acc.pages, addons: JSON.stringify(a).slice(0, 480), ...(digital ? { copies: emails.length, send_to: emails.join(', ').slice(0, 480) } : {}) },
     };
     if (!digital) Object.assign(base, { shipping_address_collection: { allowed_countries: ['CA'] }, phone_number_collection: { enabled: 'true' } });
     const post = (body) => fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + String(process.env.STRIPE_SECRET_KEY).trim(), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(bp.form(body)) }).then(async (x) => ({ ok: x.ok, j: await x.json().catch(() => ({})) }));
