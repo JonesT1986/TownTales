@@ -1,5 +1,5 @@
 -- Dec 6, 2026 — Follow button: follow towns, RMs and memorial pages; in-app notifications; book-stage celebration emails.
--- Additive only; safe to run twice. Nothing here can block an upload: every trigger swallows its own errors.
+-- APPLIED to production Dec 6 2026 (migrations follow_2026_12_06 + follow_rm_label_2026_12_06). Additive only; safe to run twice. Nothing here can block an upload: every trigger swallows its own errors.
 --
 -- follows            one row per (signed-in user, page). Owner-only (RLS).
 -- page_changes       what changed on a page that somebody follows. Written by triggers ONLY when the page has followers.
@@ -157,7 +157,11 @@ begin
   if p_kind = 'town' then
     select name, '/' || slug into v_label, v_path from towns where slug = p_ref and hidden = false;
   elsif p_kind = 'rm' then
-    select coalesce(full_name, name), '/rm/' || slug into v_label, v_path from rms where slug = p_ref and hidden = false;
+    select coalesce(full_name,
+             case when coalesce(kind_label, 'Rural Municipality') ilike 'rural municipality'
+                  then 'RM of ' || name || coalesce(' No. ' || number, '')
+                  else kind_label || ' of ' || name end),
+           '/rm/' || slug into v_label, v_path from rms where slug = p_ref and hidden = false;
   elsif p_kind = 'memorial' then
     select name, '/' || town || '/remembrance/' || id into v_label, v_path from memorials where id = p_ref and status = 'published';
   else

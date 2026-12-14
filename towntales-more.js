@@ -124,6 +124,18 @@
         var first = inner.querySelector("p"); if (first) first.insertAdjacentElement("afterend", p);
       }
     });
+    // "Add to this" on every entry (Dec 7 2026).
+    var end = list.querySelector("[data-act=settown][data-town]"), here = (end && end.getAttribute("data-town")) || slug;
+    ticks.forEach(function (t) {
+      var inner = t.querySelector(".inner"); if (!here || !inner || inner.querySelector(".tt-addto")) return;
+      var p = document.createElement("p"); p.className = "tt-addto";
+      p.innerHTML = '<a class="btn sm" href="#upload" data-town="' + esc(here) + '">+ Add to this</a> <span class="hand">Know more, or have a photo?</span>';
+      inner.appendChild(p);
+      var h = t.querySelector("h3"), w = t.querySelector(".stub span"), r = document.createElement("div"); r.className = "tt-r-row";
+      var about = "Timeline: " + (w ? w.textContent.trim() + ", " : "") + (h ? h.textContent.trim() : "");
+      r.innerHTML = '<button type="button" class="tt-r-link" data-tt-report="' + esc(about) + '" data-tt-town="' + esc(here) + '" data-tt-link="https://www.towntales.ca/' + esc(here) + '">Something wrong?</button>';
+      inner.appendChild(r);
+    });
     // Group by year within each decade section.
     var groups = {};
     ticks.forEach(function (t) {
@@ -154,6 +166,37 @@
     if (!OPEN[k]) { var y = k.split("|")[1], first = document.querySelector('#tl-list article.tick[data-year="' + y + '"]'); if (first && first.scrollIntoView) first.scrollIntoView({ block: "nearest" }); }
   });
 
+  /* ---------- "Add to this": open the share form with the town and event filled in ---------- */
+  var ADD = null;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".tt-addto a"); if (!a) return;
+    var tick = a.closest("article.tick"), h = tick.querySelector("h3"), when = tick.querySelector(".stub span");
+    var label = when ? when.textContent.trim() : "";
+    if (!/\b(1[6-9]\d\d|20\d\d)\b/.test(label)) label = tick.getAttribute("data-year") || label;
+    ADD = { title: h ? h.textContent.trim() : "", when: label, at: Date.now() };
+    try { prefill = { town: a.getAttribute("data-town"), kind: "story" }; } catch (err) {} // app.html's form prefill
+  }, true);
+  // Leaving the share page or pressing send ends it.
+  window.addEventListener("hashchange", function () { if (location.hash !== "#upload") ADD = null; });
+  document.addEventListener("submit", function () { ADD = null; }, true);
+  // The share page can draw itself twice, so keep filling for a few seconds, never over something already typed.
+  function addToFill(view) {
+    if (!ADD) return;
+    if (Date.now() - ADD.at > 8000) { ADD = null; return; }
+    var f = view.querySelector('[data-form="upload"]'); if (!f || f.querySelector(".tt-adding")) return;
+    var title = f.querySelector('[name="title1"]'), when = f.querySelector('[name="when1"]'), step = f.querySelector("#u-tpick");
+    if (!title || !step) return;
+    var a = ADD;
+    if (!title.value) title.value = "More about: " + a.title;
+    if (when && !when.value) when.value = a.when;
+    var n = document.createElement("div"); n.className = "notice info tt-adding";
+    n.innerHTML = "<b>You're adding to: " + esc(a.when + ", " + a.title) + "</b><p>Type what you know in the story box. Photos are welcome too. The town and date are already filled in.</p>";
+    step.parentNode.insertBefore(n, step);
+    var story = f.querySelector('input[name="kind1"][value="story"]');
+    if (story) { story.checked = true; story.dispatchEvent(new Event("change", { bubbles: true })); }
+    n.scrollIntoView({ block: "start" });
+  }
+
   /* ---------- archive cards, item pages, clipping cards ---------- */
   function archive(view) {
     $$("#a-list a.acard[href^='#i-']", view).forEach(function (a) {
@@ -167,6 +210,39 @@
       if (isNew(c.getAttribute("data-created"))) { var m = c.querySelector(".cl-meta"); if (m) m.insertAdjacentHTML("beforebegin", '<span class="tt-tags">' + NEW_PILL + "</span>"); }
     });
   }
+  /* ---------- "Contact the person who shared this" (Dec 8 2026) ---------- */
+  // Shows only when the sharer ticked the box. Their address is never sent to the browser: the message goes through the item-contact function.
+  var CONTACT_URL = "https://zpqwrzsgpwwjrlbnfynn.supabase.co/functions/v1/item-contact";
+  function contactBox(sec, i) {
+    if (i.origin !== "community" || sec.querySelector(".tt-contact")) return;
+    getJSON("/rest/v1/items?id=eq." + encodeURIComponent(i.id) + "&select=contact_ok").then(function (rows) {
+      if (!rows || !rows[0] || rows[0].contact_ok !== true || sec.querySelector(".tt-contact")) return;
+      var who = i.contributor ? esc(i.contributor) : "the person who shared this";
+      var box = document.createElement("div"); box.className = "tt-contact";
+      box.innerHTML = '<h2>Know this person or place?</h2><p>Related to someone here, or have more to add? Send ' + who + ' a message. TownTales passes it on by email. Your address is only shared if they reply.</p>' +
+        '<div class="btns"><button type="button" class="btn" data-ttc="open">Contact ' + (i.contributor ? esc(String(i.contributor).split(/\s+/)[0]) : "them") + '</button></div>' +
+        '<form class="tt-contact-form" hidden novalidate><div class="field"><label for="ttc-name">Your name</label><input id="ttc-name" name="name" autocomplete="name" maxlength="80"></div>' +
+        '<div class="field"><label for="ttc-email">Your email</label><input id="ttc-email" name="email" type="email" autocomplete="email" maxlength="200"><span class="hint">Used only so they can reply to you.</span></div>' +
+        '<div class="field"><label for="ttc-msg">Your message</label><textarea id="ttc-msg" name="message" rows="5" maxlength="1500" placeholder="For example: George Hartman was my grandfather too. I have more photos."></textarea></div>' +
+        '<input type="text" name="hp_site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
+        '<p class="err" role="alert"></p><div class="btns"><button type="submit" class="btn">Send message</button></div></form><p class="tt-contact-ok" hidden role="status"></p>';
+      var anchor = sec.querySelector(":scope > .btns"); anchor ? anchor.parentNode.insertBefore(box, anchor) : sec.appendChild(box);
+      var opened = Date.now(), form = box.querySelector("form"), err = form.querySelector(".err");
+      box.querySelector('[data-ttc="open"]').addEventListener("click", function () { form.hidden = false; opened = Date.now(); form.querySelector("input").focus(); });
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault(); err.textContent = "";
+        var f = form.elements, name = f.name.value.trim(), email = f.email.value.trim(), msg = f.message.value.trim();
+        if (name.length < 2) { err.textContent = "Please add your name."; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "That email doesn't look right."; return; }
+        if (msg.length < 5) { err.textContent = "Write a short message first."; return; }
+        var go = form.querySelector('button[type="submit"]'); go.disabled = true; go.textContent = "Sending…";
+        fetch(CONTACT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item: i.id, name: name, email: email, message: msg, hp: f.hp_site.value, secs: Math.round((Date.now() - opened) / 1000) }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "That didn't send. Please try again."); }); })
+          .then(function () { form.hidden = true; box.querySelector(".btns").hidden = true; var ok = box.querySelector(".tt-contact-ok"); ok.hidden = false; ok.textContent = "Sent. If they reply, it will come to " + email + "."; },
+            function (e) { go.disabled = false; go.textContent = "Send message"; err.textContent = e.message; });
+      });
+    }).catch(function () {});
+  }
   function itemPage(view) {
     var sec = view.querySelector("section.item"); if (!sec || sec.getAttribute("data-tag")) return;
     var m = /^#i-([0-9a-f-]{36})/.exec(location.hash); if (!m) return;
@@ -175,6 +251,7 @@
     var eb = sec.querySelector(".eyebrow");
     var pills = (isNew(i.created_at) ? NEW_PILL : "") + (i.origin === "community" && !i.contributor ? COMM_PILL : "");
     if (pills && eb) eb.insertAdjacentHTML("afterend", '<p class="tt-tags">' + pills + "</p>");
+    contactBox(sec, i);
     loadClips(i.town).then(function () {
       var c = CLIP_BY_ITEM[i.id]; if (!c || sec.querySelector(".cl-on-item")) return;
       var full = window.ttClip && window.ttClip.full ? window.ttClip.full(c) : "";
@@ -209,6 +286,7 @@
     try { timeline(view); } catch (e) {}
     try { archive(view); } catch (e) {}
     try { itemPage(view); } catch (e) {}
+    try { addToFill(view); } catch (e) {}
   }
   var queued = false;
   function soon() { if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function () { queued = false; try { decorate(); } catch (e) {} }); }
@@ -229,7 +307,10 @@
     ".tt-yr-more{align-self:flex-start;margin:2px 0 6px}" +
     ".tick .readfull a{display:inline-block;border:2px solid var(--denim,#2B5C80);border-radius:2px;padding:6px 12px;text-decoration:none;background:#fff}" +
     ".tick .readfull a:hover{background:var(--denim,#2B5C80);color:#fff}" +
-    ".tick .readfull{margin:4px 0 2px}";
+    ".tick .readfull{margin:4px 0 2px}" +
+    ".tt-contact{margin:26px 0 8px;padding:16px;border:2px solid #2E251D;background:#FBF4E4}.tt-contact h2{margin:0 0 6px}.tt-contact-form{margin-top:14px}.tt-contact-ok{font-weight:bold;margin:10px 0 0}" +
+    ".tt-addto{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 2px}" +
+    ".tick .inner .tt-addto a{color:#fff;text-decoration:none}";
 
   // Clicking a link inside an open card must never fold the card or hit another click handler; the browser still follows the link.
   document.addEventListener("click", function (e) { var a = e.target && e.target.closest && e.target.closest(".tick .inner a"); if (a) e.stopPropagation(); }, true);

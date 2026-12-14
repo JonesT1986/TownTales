@@ -1,21 +1,14 @@
 'use strict';
-// Book goals, three levels and the ready-to-print vote (Dec 4 2026). The numbers come from the database function
+// Book goals, two levels (Dec 8 2026: hardcover is offered from 64 pages) and "Accept the timeline" (Dec 10 2026, replaced the Dec 4 vote). The numbers come from the database function
 // book_progress() (db/2026-12-04-book-goals.sql); this file only draws them.
 const { SB, KEY, PROV, esc, page, send } = require('./_shell');
-const covers = require('./_covers');
 
 async function rpc(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(6000) });
   if (!r.ok) throw new Error(fn + ' ' + r.status);
   return r.json();
 }
-const progressFor = async (slug) => {
-  const [p, cv] = await Promise.all([
-    rpc('book_progress', { p_town: slug }).catch(() => null),
-    rpc('book_cover_votes', { p_town: slug }).catch(() => null), // null until db/2026-12-12-cover-vote.sql is run
-  ]);
-  return p && p.levels ? { ...p, covers: cv && 'a' in cv ? cv : null } : null;
-};
+const progressFor = (slug) => rpc('book_progress', { p_town: slug }).then((p) => (p && p.levels ? p : null)).catch(() => null);
 
 // Made-up numbers so the vote can be looked at before any town qualifies. Never shown on the live site.
 const DEMOS = { vote: { pages: 68, photos: 22, chapters: 6, yes: 2 }, lastcall: { pages: 71, photos: 24, chapters: 6, yes: 5 }, big: { pages: 124, photos: 63, chapters: 8, yes: 5 } };
@@ -41,35 +34,46 @@ const CSS = `<style>
 .gl-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .gl-lv div{border:2px solid var(--rule);padding:12px}.gl-lv div.ok{border-color:var(--ok);background:#EEF3EA}.gl-lv b{display:block;font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
 .gl-vote{border-top:3px dashed var(--ink);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.gl-warn{border:3px solid #B00020;background:#FDECEC;color:#B00020;padding:14px 16px}.gl-warn ul{margin:6px 0 0;padding-left:20px}.gl-warn li{margin:4px 0}.gl-warn-check{color:#B00020;font-weight:700}
 </style>`;
 
-const VOTE_JS = `<script>(function(){var f=document.getElementById("gl-form");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var m=document.getElementById("gl-msg"),c=(e.submitter&&e.submitter.value)||"yes";
+// Dec 10 2026: "Accept the timeline" replaces the 5-vote. Anyone can order the book as it is today, after reading a
+// red warning and ticking that they understand. Saved with accept_timeline() (table book_accepts), then the buy
+// buttons appear. Each order's Stripe reference ends in _early so it's clear the buyer accepted today's timeline.
+const ACCEPT_JS = `<script>(function(){var f=document.getElementById("gl-acc");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var m=document.getElementById("gl-msg");
 if(f.getAttribute("data-demo")){m.textContent="This is an example only. Nothing was saved.";return}
+if(!f.elements.ok.checked){m.textContent="Please tick the box to show you've read the warning.";return}
 if(!f.elements.name.value.trim()||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(f.elements.email.value.trim())){m.textContent="Please add your name and a real email.";return}
-var b={p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value,p_choice:c},k=f.querySelector("input[name=cover]:checked");if(k)b.p_cover=k.value;
-m.textContent="Sending…";fetch("${SB}/rest/v1/rpc/cast_book_vote",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify(b)})
+m.textContent="Saving…";fetch("${SB}/rest/v1/rpc/accept_timeline",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value})})
 .then(function(r){return r.json()}).then(function(j){if(!j.ok){m.textContent=j.error||"Couldn't save that. Please try again.";return}
-document.getElementById("gl-count").textContent=Math.min(j.progress.yes,5)+" of 5 votes";
-m.textContent=c==="yes"?"Thank you. Your vote is counted.":"Thank you. Please share what's missing using the button below.";if(c==="more")location.href="/#upload";else if(window.ttConfirm)ttConfirm("Your vote is counted","Thank you.")}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
+m.textContent="Accepted. Pick your edition below.";var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
 
-function voteBlock(p) {
-  if (!p.votingOpen) return '';
-  const hard = p.levels[1], done = p.lastCallEnds && daysLeft(p.lastCallEnds) === 0;
-  const nudge = p.level === 'book' ? `<p class="notice warn"><b>Print now as a paperback, or keep going:</b> ${Math.max(0, hard.pages - hard.have) ? `${hard.pages - hard.have} more pages` : 'a few more photos or chapters'} unlock hardcover.</p>` : '';
-  const head = p.lastCallEnds
-    ? (done ? '<h3>The vote has passed</h3><p>The book is waiting for final approval. Voters hear first when pre-orders open.</p>'
-      : `<h3>Last call: ${daysLeft(p.lastCallEnds)} days left</h3><p>Five people voted to print. Send anything still missing before the countdown ends. Later additions go into the next revision.</p>`)
-    : `<h3>Is this all of ${esc(p.name)}'s history?</h3><p>When 5 people say yes, a 30-day last call begins.</p>`;
-  return `<div class="gl-vote" id="vote">${head}<p class="gl-big" id="gl-count">${Math.min(p.yes, 5)} of 5 votes</p>${p.more ? `<p class="small muted">${p.more} said there's more to add.</p>` : ''}${nudge}
-${done ? '' : `<form id="gl-form" data-town="${esc(p.town)}"${p.demo ? ' data-demo="1"' : ''} class="stack" novalidate>
+function acceptBlock(p, eds) {
+  eds = eds || [];
+  const name = esc(p.name), have = (p.levels[0] && p.levels[0].have) || 0, full = (p.levels[0] && p.levels[0].pages) || 64;
+  const prices = eds.map((e) => `${esc(e.name.toLowerCase())} ${esc(e.price || '')}`.trim()).join(', ');
+  const buy = eds.length ? eds.map((e) => `<a class="btn" href="${esc(e.url)}" rel="noopener">Buy the ${esc(e.name.toLowerCase())}${e.price ? ' · ' + esc(e.price) : ''}</a>`).join('') : '';
+  return `<div class="gl-vote" id="accept"><h3>Want it now? Accept the timeline and print</h3>
+<p>You don't have to wait for the goal. You can order ${name}'s book as it is today.</p>
+<div class="gl-warn"><p><b>Please read before you pay. This is what you are paying for:</b></p><ul>
+<li>Only what is on ${name}'s timeline and archive <b>today</b> will be printed: about <b>${have} pages</b>${have < full ? `, not the full ${full}-page book` : ''}.</li>
+<li>Anything added after you order will <b>not</b> be in your copy.</li>
+<li>The book may be short, with gaps, and some chapters may be thin or missing.</li>
+${prices ? `<li>You pay the regular price no matter how many pages it has: ${prices}.</li>` : ''}
+<li>As more history comes in, you can come back and order an updated copy any time.</li>
+${have < 32 ? '<li>Printed copies need at least 32 pages, so only the digital edition is offered for now.</li>' : have < 64 ? '<li>Hardcover needs at least 64 pages, so it is not offered yet.</li>' : ''}
+</ul></div>
+<form id="gl-acc" data-town="${esc(p.town)}"${p.demo ? ' data-demo="1"' : ''} class="stack" novalidate>
 <div class="grid2"><div class="field"><label for="gl-name">Your name</label><input type="text" id="gl-name" name="name" autocomplete="name"></div>
-<div class="field"><label for="gl-email">Your email</label><input type="email" id="gl-email" name="email" autocomplete="email"><span class="hint">Never shown. One vote per person.</span></div></div>
-${covers.picker(p)}
-<div class="btns"><button class="btn" type="submit" value="yes">Yes, it's ready to print</button><button class="btn alt" type="submit" value="more">Wait, I have more</button></div>
-<p class="msg" id="gl-msg" role="status"></p></form>${VOTE_JS}`}</div>`;
+<div class="field"><label for="gl-email">Your email</label><input type="email" id="gl-email" name="email" autocomplete="email"><span class="hint">Never shown. Use the same email when you pay.</span></div></div>
+<label class="bk-check gl-warn-check"><input type="checkbox" name="ok"> I understand I'm buying the ${name} book exactly as it is today, about ${have} pages, and that history added later won't be in my copy.</label>
+<div class="btns"><button class="btn" type="submit">Accept the timeline</button><a class="btn alt" href="/#upload">Add more history first</a></div>
+<p class="msg" id="gl-msg" role="status"></p></form>
+<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p></div>
+${ACCEPT_JS}</div>`;
 }
 
-function progressSection(p) {
+function progressSection(p, eds) {
   if (!p) return '';
   const n = nextLevel(p), name = esc(p.name);
   const need = (ok, text) => `<li class="${ok ? 'ok' : ''}"><span>${text}</span></li>`;
@@ -77,7 +81,6 @@ function progressSection(p) {
   const all = p.levels.every((l) => l.met);
   return `<section class="wrap stack" id="goals">${p.demo ? '<p class="notice warn"><b>Example only.</b> These numbers are made up to show how this looks.</p>' : ''}
 <h2>${name}'s book: how close are we?</h2>
-${covers.samples(p, PROV[p.prov] || p.prov)}
 <div class="gl"><p class="gl-big">${all ? 'Big Book reached' : `${n.have} of ${n.pages} pages toward the ${esc(n.label)}`}</p>
 <div class="gl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n.pages}" aria-valuenow="${Math.min(n.have, n.pages)}" aria-label="Pages gathered"><i style="width:${pct(n.have, n.pages)}%"></i></div>
 <ul class="gl-list">
@@ -86,10 +89,10 @@ ${need(n.have >= n.pages, `${n.pages} pages (${Math.max(0, n.pages - n.have)} to
 ${need(p.photos >= n.photos, `${n.photos} photos from people (${p.photos} so far)`)}
 ${need(p.chaptersDone >= n.chapters, `${n.chapters} of 8 chapters with real history (${p.chaptersDone} so far)${p.chaptersDone < n.chapters && missing.length ? '. Still thin: ' + esc(missing.join(', ')) : ''}`)}
 </ul>
-<div class="gl-lv">${p.levels.map((l) => `<div class="${l.met ? 'ok' : ''}"><b>${esc(l.label)}</b><span class="small">${l.pages} pages · ${l.chapters} chapters · ${l.photos} photos<br>${{ book: 'Paperback', hardcover: 'Paperback or hardcover', big: 'Family pages, a “Built by” page, Main Street then and now' }[l.key]}</span></div>`).join('')}</div>
+<div class="gl-lv">${p.levels.map((l) => `<div class="${l.met ? 'ok' : ''}"><b>${esc(l.label)}</b><span class="small">${l.pages} pages · ${l.chapters} chapters · ${l.photos} photos<br>${{ book: 'Paperback or hardcover', big: 'Family pages, a “Built by” page, Main Street then and now' }[l.key]}</span></div>`).join('')}</div>
 <p class="small muted">Everything shared counts: photos, stories, documents and names. History gathered automatically can fill up to 40% of a book; the rest comes from people.</p>
 <div class="btns"><a class="btn" href="/#upload">Add to ${name}'s book</a></div>
-${voteBlock(p)}</div>${CSS}</section>`;
+${acceptBlock(p, eds)}</div>${CSS}</section>`;
 }
 
 async function closestSection(limit = 6) {
@@ -98,16 +101,9 @@ async function closestSection(limit = 6) {
   list = (Array.isArray(list) ? list : []).filter((p) => p && p.levels);
   if (!list.length) return '';
   return `<section class="wrap stack" id="closest"><h2>Towns closest to a book</h2>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px">${list.map((p) => { const n = nextLevel(p); return `<a class="gl" style="text-decoration:none;color:inherit;padding:16px;gap:8px" href="/${esc(p.town)}/book#goals"><b class="gl-big" style="font-size:1.5rem">${esc(p.name)}</b><span class="gl-bar"><i style="width:${pct(n.have, n.pages)}%"></i></span><span class="small">${n.have} of ${n.pages} pages · ${p.mainStreet ? 'Main Street photo found' : 'Main Street photo wanted'}${p.votingOpen ? ` · <b>${Math.min(p.yes, 5)} of 5 votes</b>` : ''}</span></a>`; }).join('')}</div>
-<p class="small muted">A town needs 64 pages for a book, 76 for hardcover and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px">${list.map((p) => { const n = nextLevel(p); return `<a class="gl" style="text-decoration:none;color:inherit;padding:16px;gap:8px" href="/${esc(p.town)}/book#goals"><b class="gl-big" style="font-size:1.5rem">${esc(p.name)}</b><span class="gl-bar"><i style="width:${pct(n.have, n.pages)}%"></i></span><span class="small">${n.have} of ${n.pages} pages · ${p.mainStreet ? 'Main Street photo found' : 'Main Street photo wanted'}</span></a>`; }).join('')}</div>
+<p class="small muted">A town needs 64 pages for a book (paperback or hardcover) and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
 }
-
-// Phones open their share menu (Facebook, Messenger, text…). Computers copy the link instead.
-const SHARE_JS = `(function(){var b=document.getElementById("share-link"),m=document.getElementById("share-msg");
-b.onclick=function(){var u=location.href.split("#")[0];
-function show(){m.textContent="Copy this link: "+u}
-function copy(){if(!navigator.clipboard)return show();navigator.clipboard.writeText(u).then(function(){m.textContent="Link copied. Paste it into Facebook, a text or an email."},show)}
-if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(e){if(e.name!=="AbortError")copy()});else copy()}})();`;
 
 function wantedPage(res, town) {
   const name = esc(town.name);
@@ -118,8 +114,7 @@ function wantedPage(res, town) {
 <p>It could be on the cover of ${name}'s history book. Check the albums, the shoeboxes and the museum drawer.</p>
 <p>A clear phone photo of the picture is a fine first step.</p>
 <p style="font-weight:700;font-size:1.25rem">towntales.ca/${esc(town.slug)}</p></div>
-<div class="btns noprint"><button class="btn" onclick="print()">Print this poster</button><button class="btn alt" type="button" id="share-link">Share this link</button><a class="btn alt" href="/#upload">Send a photo</a></div>
-<p class="noprint" id="share-msg" role="status"></p><script>${SHARE_JS}</script>
+<div class="btns noprint"><button class="btn" onclick="print()">Print this poster</button><a class="btn alt" href="/#upload">Send a photo</a></div>
 <style>@media print{header,footer,.noprint{display:none!important}}</style>${CSS}</section>`;
   send(res, 200, page({ title: `Wanted: old ${town.name} Main Street photo | TownTales`, desc: `Help find an old photo of ${town.name}'s Main Street for the town's history book.`, main, noindex: true }), 'public, s-maxage=3600');
 }

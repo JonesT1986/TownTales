@@ -8,6 +8,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Small-Town Canadian History and Town Books | TownTales</title>
 <meta name="description" content="TownTales keeps the history of small towns. Share old photos, stories and clippings, and watch your town's timeline grow.">
+<meta property="og:image" content="https://www.towntales.ca/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#B4512C">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
@@ -50,6 +58,15 @@ nav.main a[aria-current="page"]{color:var(--red);text-decoration:underline;text-
 nav.main a.donate{color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
 nav.main a.donate:hover{background:var(--red);color:#FFF8EC}
 nav.main a.cta{background:var(--red);color:#FFF8EC}
+nav.main a.contact{box-shadow:inset 0 0 0 2px var(--ink)}
+.tt-bulletin{background:var(--denim);color:#FFF8EC;border-top:2px solid var(--ink)}
+.mast .tt-bulletin .wrap{flex-wrap:nowrap;gap:12px;padding-block:8px}
+.tt-bulletin p{margin:0;flex:1;line-height:1.45}
+.tt-bulletin a{color:#FFF8EC;font-weight:700;text-decoration:underline;white-space:nowrap}
+.tt-bulletin button{flex:none;min-width:44px;min-height:44px;border:2px solid #FFF8EC;background:transparent;color:#FFF8EC;font-weight:700;border-radius:3px;cursor:pointer}
+footer .foot-contact{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center;border-top:1px solid rgba(237,227,210,.25);padding-top:22px}
+footer .foot-contact a{background:#FFF8EC;color:var(--ink);border-color:#FFF8EC}
+footer .foot-contact a:hover{background:var(--wheat);color:var(--ink)}
 nav.main a.cta:hover{background:var(--red-2);color:#FFF8EC}
 .demo-bar{background:var(--sunk);border-bottom:1px solid var(--rule);font-size:.88rem;color:var(--ink-2)}
 .demo-bar .wrap{padding-block:7px;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
@@ -86,6 +103,8 @@ textarea{min-height:140px;resize:vertical}
 .notice.warn{background:#F7ECD3;border:2px solid var(--warn)}
 .notice.info{background:var(--sunk);border:1px dashed var(--ink-2)}
 .err{color:var(--bad);font-size:.95rem;font-weight:700}
+.err:not(:empty){background:#FBE9E4;border:2px solid var(--bad);padding:12px 14px;font-size:1.05rem;border-radius:3px}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid var(--rule);border-top-color:var(--bad);border-radius:50%;animation:ttspin .8s linear infinite;vertical-align:-2px}@keyframes ttspin{to{transform:rotate(360deg)}}
 .empty{border:2px dashed var(--rule);border-radius:2px;padding:22px;color:var(--ink-2);text-align:center;background:rgba(255,253,248,.6)}
 .kinds{display:flex;flex-wrap:wrap;gap:10px}
 .kind{flex:1 1 150px;border:2px solid var(--rule);border-radius:3px;padding:12px 14px;background:#FFFEFA;cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:700}
@@ -295,9 +314,11 @@ footer ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;
 footer .hand{color:var(--wheat)}
 @media (prefers-reduced-motion:no-preference){.btn,nav.main a,.acard,.towncard{transition:background-color .15s,color .15s,box-shadow .15s}}
 </style>
+<style>.tt-fb{background:#fff;text-align:center;border-bottom:1px solid #d8cfbd}.tt-fb a{display:inline-flex;align-items:center;gap:8px;color:#1E2930;font-weight:700;text-decoration:none;padding:8px 14px;font-size:16px}.tt-fb img{width:26px;height:26px}</style>
 </head>
 <body>
 <header class="mast">
+<div class="tt-fb"><a href="https://www.facebook.com/TownTalesCA/" target="_blank" rel="noopener"><img src="/facebook-logo.png" alt="" width="26" height="26">Follow us on Facebook</a></div>
 <div class="wrap">
 <a class="brand" href="#home"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M17 40V13l5-6 5 6v27z" fill="#B4512C" stroke="#2E251D" stroke-width="2" stroke-linejoin="round"/><path d="M27 40V22l9-4v22z" fill="#E3B34A" stroke="#2E251D" stroke-width="2" stroke-linejoin="round"/><path d="M4 40h36" stroke="#2E251D" stroke-width="2.4" stroke-linecap="round"/><path d="M20 20h4M20 27h4" stroke="#FBF4E4" stroke-width="2" stroke-linecap="round"/></svg><span><b>TownTales</b><span>Every town has a story. Let's keep it.</span></span></a>
 <nav class="main" aria-label="Main">
@@ -306,19 +327,22 @@ footer .hand{color:var(--wheat)}
 <a href="#upload">Share history</a>
 <a href="/books">Books</a>
 <a href="#how">How it works</a>
-<a href="/contact">Contact us</a>
+<a href="/contact" class="contact">Contact us</a>
 <a href="#donate" class="donate">Donate</a>
 <a href="#addtown" class="cta">Add your town</a>
 </nav>
 </div>
+<div class="tt-bulletin" id="tt-bulletin" role="note"><div class="wrap"><p><b>New:</b> Is your family in an old history book? Send the pages and relatives can add updates. <a href="/family-history">Start here</a></p><button type="button" aria-label="Close this message" onclick="try{localStorage.setItem('tt-bulletin-family','1')}catch(e){};this.closest('.tt-bulletin').remove()">&#10005;</button></div></div>
+<script>try{if(localStorage.getItem('tt-bulletin-family')||/family-history/.test(location.pathname))document.getElementById('tt-bulletin').remove()}catch(e){}</script>
 </header>
 <div class="demo-bar" id="demo-bar" hidden><div class="wrap"><span><b>Preview.</b> Uploads save in this browser only until the database is switched on.</span><span><a href="#admin">Admin</a></span></div></div>
 <main id="view"></main>
 <footer>
 <div class="wrap">
-<div><h3>TownTales</h3><p class="hand">Every town has a story. Let's keep it.</p><p class="small">Preserving small-town history, one town at a time.</p></div>
-<div><h3>Take part</h3><ul><li><a href="#addtown">Add your town</a></li><li><a href="#upload">Share photos, stories and clippings</a></li><li><a href="#towns">Find your town</a></li><li><a href="/rm">Rural municipalities</a></li><li><a href="/books">Buy a town history book</a></li><li><a href="/community-books">Community books</a></li><li><a href="/sell-your-book">Sell your history book</a></li><li><a href="#donate">Donate</a></li><li><a href="/donors">Our donors</a></li></ul></div>
-<div><h3>About</h3><ul><li><a href="#how">How it works</a></li><li><a href="#status-">Check your submission</a></li><li><a href="#corrections">Corrections and removals</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+<div><h3>TownTales</h3><p class="hand">Every town has a story. Let's keep it.</p><p class="small">Preserving small-town history, one town at a time.</p><p><a class="btn alt sm" href="https://www.facebook.com/TownTalesCA/" target="_blank" rel="noopener">Follow us on Facebook</a></p></div>
+<div><h3>Take part</h3><ul><li><a href="#addtown">Add your town</a></li><li><a href="#upload">Share photos, stories and clippings</a></li><li><a href="#towns">Find your town</a></li><li><a href="/family-history">Family histories</a></li><li><a href="/rm">Rural municipalities</a></li><li><a href="/books">Buy a town history book</a></li><li><a href="/community-books">Community books</a></li><li><a href="/sell-your-book">Sell your history book</a></li><li><a href="#donate">Donate</a></li><li><a href="/donors">Our donors</a></li></ul></div>
+<div><h3>About</h3><ul><li><a href="/help">How do I…?</a></li><li><a href="#how">How it works</a></li><li><a href="#status-">Check your submission</a></li><li><a href="#corrections">Corrections and removals</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+<div class="foot-contact"><span>Questions, or something to share?</span><a class="btn" href="/contact">Contact us</a></div>
 </div>
 </footer>
 <script>
@@ -414,7 +438,7 @@ async upload(file){const path=`${Date.now()}-${Math.random().toString(36).slice(
 const r=await fetch(`${CFG.url}/storage/v1/object/uploads/${path}`,{method:"POST",headers:{apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,"Content-Type":"image/jpeg"},body:file});
 if(!r.ok)throw new Error("Photo upload failed");return `${CFG.url}/storage/v1/object/public/uploads/${path}`;},
 async addItem(it,blob){if(blob)it.image_url=await this.upload(blob);
-const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline,batch_code:it.batch_code||null};if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
+const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline,batch_code:it.batch_code||null};if(it.contact_ok)row.contact_ok=true;if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
 await this.post("items",row);return it;},
 async api(action,payload){const key=sessionStorage.getItem("tt-admin")||"";const r=await fetch(CFG.url+"/functions/v1/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify(payload)});if(!r.ok)throw new Error(await r.text());return r.json();},
 setItem(id,patch){return this.api("moderate",{item:id,patch});},
@@ -526,7 +550,7 @@ P.addtown=()=>`
 <div class="at-pv-page" aria-hidden="true"><div class="at-pv-sign"><i>Welcome to</i><b id="at-pv-name">Your town</b></div>
 <p id="at-pv-intro">Your words go here ⬅</p><span></span><span></span><span></span></div></figure>
 <div class="grid2"><div class="field"><label for="at-you">Your name</label><input type="text" id="at-you" name="you"></div><div class="field"><label for="at-email">Your email</label><input type="email" id="at-email" name="email"><span class="hint">Never shown publicly.</span></div></div>
-<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="at-err" role="alert"></p>
 <button class="btn" type="submit">Add this town</button>
 </form><div id="at-done"></div></section>`;
@@ -589,7 +613,7 @@ function entryHtml(n,pk){
 return `<fieldset class="entry" data-entry="${n}" style="border:2px solid var(--ink);padding:14px;margin:0 0 18px"><legend class="lbl"><span class="up-step">Item ${n}</span></legend>
 <div class="stack" style="gap:12px">
 <div class="field"><span class="lbl">What do you have? Tap one.</span><div class="kinds">${Object.entries(UPKINDS).map(([k,[ic,l,d]],i)=>`<label class="kind"><input type="radio" name="kind${n}" value="${k}"${(pk?k===pk:i===0)?" checked":""}><span class="ico" aria-hidden="true">${ic}</span><span><b>${esc(l)}</b>${esc(d)}</span></label>`).join("")}</div></div>
-<div class="field" data-filebox><label for="file${n}">Upload a photo or a picture of the page</label><input type="file" id="file${n}" name="file${n}" accept="image/*"><span class="hint">A phone photo of a clipping or a booklet page works fine.</span><div data-prev></div></div>
+<div class="field" data-filebox><label for="file${n}">Upload a photo or a picture of the page</label><input type="file" id="file${n}" name="file${n}" accept="image/*" multiple data-cam-max="12"><span class="hint">A phone photo of a clipping or a booklet page works fine. You can add up to 12 pages at once.</span><div data-prev></div></div>
 <div class="field"><label for="title${n}">Give it a short name</label><input type="text" id="title${n}" name="title${n}" placeholder="e.g. Main Street after the 1947 blizzard"><span class="hint">A few words, like a caption under a picture.</span></div>
 <div class="field"><label for="body${n}" data-body-l>Tell us about it</label><textarea id="body${n}" name="body${n}" rows="4" placeholder="Who's in it, what was happening, anything you know."></textarea><span class="hint">Write it the way you'd say it. Spelling doesn't matter.</span></div>
 <div class="grid2"><div class="field"><label for="when${n}">When was it? <span class="hint">(a guess is fine)</span></label><input type="text" id="when${n}" name="when${n}" placeholder="e.g. 1947, or 1950s"></div>
@@ -602,10 +626,21 @@ return `<fieldset class="entry" data-entry="${n}" style="border:2px solid var(--
 </div>${n===1?"":'<div class="btns" style="margin-top:12px"><button type="button" class="btn alt" data-act="rm-entry">Remove this item</button></div>'}</fieldset>`;
 }
 function readPhoto(file,prev,cb){if(!file){prev.innerHTML="";cb(null);return;}
-const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const max=LIVE?1600:900,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);const data=c.toDataURL("image/jpeg",0.8);prev.innerHTML=`<img src="${data}" alt="Preview" style="max-width:260px;border:2px solid var(--ink);margin-top:6px">`;c.toBlob(b=>cb({data,blob:b}),"image/jpeg",0.82);};img.src=fr.result;};fr.readAsDataURL(file);}
+prev.innerHTML='<p class="hint"><span class="spin" aria-hidden="true"></span> Getting your photo ready…</p>';
+const bad=()=>{prev.innerHTML='<p class="err">We couldn\'t open that photo. Try a different one, or take a screenshot of it and upload the screenshot. (iPhone photos sometimes need this.)</p>';cb(null);};
+const u=URL.createObjectURL(file);const img=new Image();img.onerror=()=>{URL.revokeObjectURL(u);bad();};
+img.onload=()=>{try{const max=LIVE?2600:900,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+c.toBlob(b=>{if(!b)return bad();const pu=URL.createObjectURL(b);prev.innerHTML=`<img src="${pu}" alt="Preview" style="max-width:260px;border:2px solid var(--ink);margin-top:6px"><p class="hint">✓ Photo ready.</p>`;cb({data:LIVE?"":c.toDataURL("image/jpeg",0.8),blob:b});},"image/jpeg",0.82);}catch(_){bad();}};img.src=u;}
 function uploadChange(ev){const t=ev.target;const en=t.closest&&t.closest("[data-entry]");if(!en)return;const n=en.dataset.entry;
 if(t.name==="kind"+n){const k=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const fl=en.querySelector("[data-filebox] label");if(fl)fl.textContent=k==="story"||k==="link"?"Add a photo (optional)":k==="document"?"Upload a photo or picture of each page":"Upload a photo";const bl=en.querySelector("[data-body-l]");if(bl)bl.textContent=k==="story"?"Your story":k==="document"?"What does it say? (a summary or the text itself)":"Tell us about it";}
-else if(t.name==="file"+n){const f=t.form;f._photos=f._photos||{};readPhoto(t.files[0],en.querySelector("[data-prev]"),p=>{f._photos[n]=p;});}}
+else if(t.name==="file"+n){const files=[...t.files];t.value="";addPhotos(t,en,n,files);}}
+// Each pick or camera shot adds to the item's list. Photos are read one at a time so older phones don't run out of memory.
+function addPhotos(input,en,n,files){const f=input.form,prev=en.querySelector("[data-prev]");f._photos=f._photos||{};f._pending=f._pending||{};const list=f._photos[n]||(f._photos[n]=[]);
+const room=()=>input.setAttribute("data-cam-max",12-list.length);let note=en.querySelector("[data-pic-note]");if(!note){note=document.createElement("p");note.className="err";note.setAttribute("data-pic-note","");prev.after(note);}note.textContent="";
+for(const file of files){if(list.length>=12){note.textContent="12 photos is the most for one item. Use \"Add another item\" for the rest.";break;}
+const slot={},box=document.createElement("div");list.push(slot);prev.appendChild(box);const drop=()=>{const i=list.indexOf(slot);if(i>=0)list.splice(i,1);room();};const key=n+"-"+(f._seq=(f._seq||0)+1);
+f._chain=f._pending[key]=(f._chain||Promise.resolve()).then(()=>new Promise(res=>readPhoto(file,box,p=>{if(p){Object.assign(slot,p);const x=document.createElement("button");x.type="button";x.className="btn alt sm";x.textContent="Remove this photo";x.onclick=()=>{if(f._busy||slot.sent)return;drop();box.remove();};box.appendChild(x);}else drop();delete f._pending[key];res();})));}
+room();}
 function uploadClick(ev){const b=ev.target.closest&&ev.target.closest("[data-act]");if(!b)return;const f=b.closest("form[data-form='upload']");if(!f)return;
 if(b.dataset.act==="add-entry"){const wrap=document.getElementById("u-entries");const ns=[...f.querySelectorAll("[data-entry]")].map(e=>+e.dataset.entry);const n=Math.max(...ns)+1;wrap.insertAdjacentHTML("beforeend",entryHtml(n));wrap.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"});}
 else if(b.dataset.act==="rm-entry"){const en=b.closest("[data-entry]");if(f._photos)delete f._photos[en.dataset.entry];en.remove();}}
@@ -615,10 +650,10 @@ return `<section class="wrap stack up-easy"><p class="eyebrow">Share something f
 <p class="lede">Tap one. We'll open a simple form for it, already set to ${esc(t.name)}, ${esc(t.prov)}. Nothing needs to be perfect, and we look at everything before it goes on the page.</p>
 <div class="kinds">${opts.map(([k,l,d,h])=>`<a class="kind" href="${h}" data-act="door" data-kind="${k}" data-town="${esc(slug)}" style="text-decoration:none;color:inherit"><span><b>${esc(l)}</b>${esc(d)}</span></a>`).join("")}</div>
 <p class="hint"><a href="#t-${esc(slug)}">Back to ${esc(t.name)}</a></p></section>`;};
-P.upload=()=>{if(prefill.town&&town(prefill.town))upTown=prefill.town;const sel=upTown&&town(upTown)?upTown:"";const has=liveTowns().length;return `
+P.upload=()=>{if(prefill.town&&town(prefill.town))upTown=prefill.town;if(!upTown){const ps=location.pathname.split("/")[1]||"";if(ps&&town(ps))upTown=ps;}const sel=upTown&&town(upTown)?upTown:"";const has=liveTowns().length;return `
 <section class="wrap stack up-easy"><p class="eyebrow">Share history</p><h1>Add something to your town's history</h1>
 <p class="lede">An old photo, a newspaper clipping, a story only you remember, or a link to a website. Fill in what you can. Nothing needs to be perfect.</p>
-<div class="up-help"><span class="t">How it works</span>Fill in the boxes below, top to bottom, then press the big <b>Send it to TownTales</b> button at the bottom. We look at everything before it goes on the website, so you can't break anything. Stuck? <a href="/contact">Send us a note</a> and we'll help.</div>
+<div class="up-help"><span class="t">How it works</span>Fill in the boxes below, top to bottom, then press the big <b>Send it to TownTales</b> button at the bottom. We look at everything before it goes on the website, so you can't break anything. Sharing your family's story from an old book? <a href="/family-history">Go to Family histories</a>. Stuck? <a href="/contact">Send us a note</a> and we'll help.</div>
 ${has?`<form class="formbox" data-form="upload" novalidate>
 <div class="field tpick" id="u-tpick"><span class="up-step">Step 1</span><label for="u-town-q">Which town is it about?</label>
 <input type="hidden" id="u-town" name="town" value="${esc(sel)}">
@@ -628,10 +663,13 @@ ${has?`<form class="formbox" data-form="upload" novalidate>
 <div id="u-entries">${entryHtml(1,prefill.kind)}</div>
 <div class="btns" style="margin-bottom:18px"><button type="button" class="btn alt" data-act="add-entry">Add another item</button></div>
 <p class="hint" style="margin-top:-8px">Add as many items as you like. Everything goes to us together when you press the big button at the bottom.</p>
-<span class="up-step">Step 4</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email"><span class="hint">Only if we have a question. Never shown.</span></div></div>
+<span class="up-step">Step 4</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email" required autocomplete="email"><span class="hint">So we can send your receipt. Never shown.</span></div></div>
+<label class="check" id="u-contactok-row"><input type="checkbox" name="contact_ok"> <span><b>Optional:</b> relatives and others who recognize this can send me a message. TownTales passes it on by email. My address stays private unless I reply. (Needs your email above.)</span></label>
+<label class="check"><input type="checkbox" name="mkt"> <span>Email me about my town&#39;s book and new TownTales products.</span></label>
 <label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it's OK to share this (it's mine, or it's already public), and TownTales can show it on the town's page with credit.</span></label>
-<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="u-err" role="alert"></p>
+<p class="hint" id="u-prog" role="status" aria-live="polite"></p>
 <button class="btn" type="submit" id="u-go">Send everything to TownTales</button>
 </form><div id="u-done"></div>`:`<div class="notice info"><b>There are no towns yet.</b><p>Start with your town's page, then come back here.</p><div class="btns"><a class="btn" href="#addtown">Add your town</a></div></div>`}
 </section>`;};
@@ -682,7 +720,8 @@ P.corrections=()=>`
 </form><div id="cr-done"></div></section>`;
 P.privacy=()=>`
 <section class="wrap article"><p class="eyebrow">Privacy</p><h1>Privacy, in plain language</h1>
-<p>We collect only what we need: your name if you want credit, and your email if you choose to give it so we can ask a question about what you shared.</p>
+<p>We collect only what we need: your name if you want credit, and your email so we can send your receipt or ask a question about what you shared. No account is needed and we don't ask for phone numbers.</p>
+<p>We only email you news about your town's book or new TownTales products if you tick the box asking for it. You can ask us to stop any time.</p>
 <p>Your email is never shown publicly and never sold.</p>
 <p>Photos are resized before upload, which removes location data. You can ask us to correct or delete anything through the <a href="#corrections">corrections page</a>.</p>
 <p>TownTales operates in Canada and follows Canadian privacy law.</p>
@@ -699,7 +738,7 @@ if(queueLoaded==="err")return '<div class="notice warn"><p>Couldn\'t load the qu
 const q=pending();
 if(!q.length)return '<div class="empty">Nothing waiting. Share something on the public site to see it here.</div>';
 return q.map(i=>`<div class="qitem"><div class="top"><h3>${esc(i.title)}</h3><span><span class="pill st">${esc(KINDS[i.kind])}</span> <span class="pill new">${esc((town(i.town)||{}).name||i.town)}</span></span></div>${i.image_url?`<img src="${esc(i.image_url)}" alt="">`:""}<p>${esc(i.body)}</p><dl class="kv"><dt>When</dt><dd>${esc(i.date_label||"—")}</dd><dt>Source</dt><dd>${esc(i.source||"—")}</dd><dt>From</dt><dd>${esc(i.contributor||"Anonymous")} ${i.contact_email?"· "+esc(i.contact_email):""}</dd></dl>
-<div class="btns"><button class="btn sm" data-act="approve" data-id="${esc(i.id)}">Publish</button><button class="btn sm alt" data-act="decline" data-id="${esc(i.id)}">Decline</button></div></div>`).join("");};
+<div class="btns"><button class="btn sm" data-act="approve" data-id="${esc(i.id)}">Publish</button><button class="btn sm alt" data-act="decline" data-id="${esc(i.id)}">Trash</button></div></div>`).join("");};
 A.towns=()=>`<div class="tbl"><table><thead><tr><th>Town</th><th class="num">Archive</th><th class="num">Timeline</th><th>Actions</th></tr></thead><tbody>${S.towns.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<tr><td><b>${esc(t.name)}</b>, ${esc(t.prov)}<br><a class="small" href="#t-${esc(t.slug)}">View</a></td><td class="num">${countItems(t.slug)}</td><td class="num">${countTl(t.slug)}</td><td><div class="btns"><button class="btn sm alt" data-act="rebuild" data-id="${esc(t.slug)}">Rebuild timeline</button>${t.hidden?`<button class="btn sm alt" data-act="tshow" data-id="${esc(t.slug)}">Show</button>`:`<button class="btn sm alt" data-act="thide" data-id="${esc(t.slug)}">Hide</button>`}</div></td></tr>`).join("")}</tbody></table></div>
 ${LIVE?"":`<div class="btns"><button class="btn sm alt" data-act="reset">Reset preview data</button></div>`}`;
 A.api=()=>`<div class="stack" style="max-width:820px"><p>Automated tools (like Muse) post straight into a town's archive. Posts from the API skip the review queue and trigger a timeline rebuild.</p>
@@ -733,13 +772,13 @@ async function route(){setTour(false);let r=(location.hash||"#home").slice(1)||"
 if(r.startsWith("tl-"))r="t-"+r.slice(3);
 const view=document.getElementById("view");let html,navKey=r,kind=r;document.title=TITLES[r]||TITLES.home;
 try{
-if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
+if(r.startsWith("t-")){const [slug,tab]=r.slice(2).split("/");await DB.ensureTown(slug);if(town(slug))upTown=slug;html=P.town(slug,tab);navKey="towns";kind=tab==="archive"?"archive":"timeline";}
 else if(r.startsWith("i-")){html=P.item(r.slice(2));navKey="towns";kind="item";}
-else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);html=P.door(slug);navKey="towns";kind="door";}
+else if(r.startsWith("door-")){const slug=r.slice(5);await DB.ensureTown(slug);if(town(slug))upTown=slug;html=P.door(slug);navKey="towns";kind="door";}
 else if(r.startsWith("status-")){html=P.status(r.slice(7));navKey="towns";kind="status";document.title="Check your submission | TownTales";}
 else html=(P[r]||P.home)();
 }catch(e){html=`<section class="wrap stack"><h1>Something went wrong loading this page</h1><p class="muted">${esc(e.message)}</p><p><a href="#home">Back home</a></p></section>`;}
-view.innerHTML=html;
+view.innerHTML=html;window.__ttShown=Date.now();
 document.querySelectorAll("nav.main a").forEach(a=>{const h=a.getAttribute("href").slice(1);if(h===navKey)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
 const base=r.split("/")[0];if(base!==lastRoute.split("/")[0])window.scrollTo(0,0);lastRoute=r;
 after(kind);if(kind==="status")loadStatus(r.slice(7));prefill={};}
@@ -779,7 +818,7 @@ function onPhoto(ev){const f=ev.target.files[0];photoBlob=null;photoData="";cons
 const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const max=LIVE?1600:900,sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",0.8);c.toBlob(b=>{photoBlob=b;},"image/jpeg",0.82);
 prev.innerHTML=`<img src="${photoData}" alt="Preview" style="max-width:260px;border:2px solid var(--ink);margin-top:6px">`;};img.src=fr.result;};fr.readAsDataURL(f);}
 const val=(f,n)=>(f.elements[n]&&f.elements[n].value||"").trim();
-function fail(id,msg){document.getElementById(id).textContent=msg;return false;}
+function fail(id,msg){const el=document.getElementById(id);el.textContent=msg;try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(_){}return false;}
 function done(id,html,form){const el=document.getElementById(id);el.innerHTML=html;if(form)form.hidden=true;el.scrollIntoView({block:"nearest"});}
 const F={};
 F.statuslook=f=>{const c=val(f,"code").replace(/[^A-Za-z0-9]/g,"").toUpperCase();location.hash="#status-"+c;};
@@ -787,10 +826,12 @@ F.find=f=>{const q=norm(val(f,"q"));const m=document.getElementById("find-msg");
 const hits=liveTowns().filter(x=>norm(x.name).startsWith(q));if(hits.length===1){location.hash="#t-"+hits[0].slug;return;}
 if(hits.length>1){townFilter={q:val(f,"q"),prov:""};location.hash="#towns";return;}
 m.className="msg";m.innerHTML=`${esc(val(f,"q"))} isn't on TownTales yet. <a href="#addtown" data-act="addpre" data-town="${esc(val(f,"q"))}">Add it now</a>. It takes about two minutes.`;};
+// Honeypot: browsers autofill hidden boxes, so only treat a filled box as a bot when the form was also sent within 3 seconds of opening.
+function isBot(f){const h=f.elements.hp_site;if(!h||!h.value)return false;if(Date.now()-(window.__ttShown||0)>3000){h.value="";return false;}return true;}
 /* Add your town: the little picture follows what's typed */
 document.addEventListener("input",e=>{const f=e.target.closest&&e.target.closest('form[data-form="addtown"]');if(!f)return;
 f.querySelector("#at-pv-name").textContent=val(f,"name")||"Your town";f.querySelector("#at-pv-intro").textContent=val(f,"intro")||"Your words go here ⬅";});
-F.addtown=async f=>{if(val(f,"website"))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
+F.addtown=async f=>{if(isBot(f))return;const e="at-err";const name=val(f,"name").replace(/\s+/g," ");if(name.length<2)return fail(e,"Add the town's name.");if(!val(f,"you"))return fail(e,"Add your name.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email.");
 const est=val(f,"est");if(est&&!/^\d{4}$/.test(est))return fail(e,"Enter the founding year as four digits, like 1905, or leave it blank.");
 const slug=slugify(name,val(f,"prov"));const ex=town(slug);
 const already=ex=>done("at-done",`<div class="notice warn"><h3>${esc(ex.name)} is already on TownTales.</h3><p>Good news: you can start adding to it right now.</p><div class="btns"><a class="btn" href="#t-${esc(ex.slug)}">Go to ${esc(ex.name)}'s page</a></div></div>`,f);
@@ -801,23 +842,27 @@ try{await DB.addTown(t);}catch(err){
 if(/23505|duplicate key/.test(err&&err.message)){S.towns.push(t);return already(t);}
 return fail(e,"Couldn't save that just now. Please try again in a minute.");}
 done("at-done",`<div class="notice ok"><h3>${esc(name)} is the newest stop on the line. Thank you, ${esc(val(f,"you"))}.</h3><p>Its page is live. Best next step: add the first photo or story, then share the page in your town's Facebook group.</p><div class="btns"><a class="btn" href="#upload" data-act="settown" data-town="${esc(slug)}">Add the first thing</a><a class="btn alt" href="#t-${esc(slug)}">Go to ${esc(name)}'s page</a></div></div>${shareBlock(t,true)}`,f);};
-F.upload=async f=>{if(val(f,"website"))return;const e="u-err";
+F.upload=async f=>{if(isBot(f))return;const e="u-err";if(f._busy)return;const pend=Object.values(f._pending||{});if(pend.length){const bt=document.getElementById("u-go");f._busy=true;bt.disabled=true;bt.textContent="Getting your photos ready…";await Promise.all(pend);f._busy=false;bt.disabled=false;bt.textContent="Send everything to TownTales";}
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
 const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];const code=f._code||(f._code=newCode());const rmBox=f.querySelector('input[name="rmwide"]');const rmOn=!!(rmBox&&rmBox.checked);const rmSlug=rmOn?rmBox.getAttribute("data-rm"):"";
 for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;const lab=ens.length>1?"Item "+(ens.indexOf(en)+1)+": ":"";const g=k=>val(f,k+n);
- const kind=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const p=photos[n]||null;
+ const kind=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const ps=(photos[n]||[]).filter(x=>x.blob);const p=ps[0]||null;
  if(kind==="photo"&&!p)return fail(e,lab+"Choose a photo first.");
  if(!g("title"))return fail(e,lab+"Please give it a short name.");
  if(kind==="story"&&g("body").length<30)return fail(e,lab+"Tell us a little more of the story.");
  let url=g("url").replace(/\s+/g,"");if(url&&!/^https?:\/\//i.test(url))url="https://"+url.replace(/^\/+/,"");
  if(url&&!/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(url))return fail(e,lab+"That link doesn't look right. Copy it from the address bar at the top of the web page and paste it again.");
  if(kind==="link"&&!url)return fail(e,lab+"Paste the website address in the link box.");
- const when=g("when");const hasFile=!!p;
- items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title"),body:g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?p.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?p.blob:null,en});}
-if(val(f,"email")&&!okEmail(val(f,"email")))return fail(e,"That email doesn't look right. You can leave it blank.");
+ const when=g("when");const many=ps.length;
+ (many?ps:[null]).forEach((pic,i)=>{if(pic&&pic.sent)return;const hasFile=!!pic;
+ items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title")+(many>1?" ("+(i+1)+" of "+many+")":""),body:i?"":g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?pic.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),contact_ok:!!(f.elements.contact_ok&&f.elements.contact_ok.checked&&okEmail(val(f,"email"))),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:!i&&(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?pic.blob:null,pic,en});});}
+if(!okEmail(val(f,"email")))return fail(e,"Please add your email so we can send your receipt. It's never shown.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
-const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";
-try{while(items.length){const x=items[0];await DB.addItem(x.it,x.blob);x.en.dataset.sent="1";items.shift();}}catch(err){btn.disabled=false;btn.textContent="Send everything to TownTales";return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest.");}
+const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";document.getElementById(e).textContent="";
+const total=items.length;let sentN=0;const prog=document.getElementById("u-prog");const say=m=>{btn.textContent=m;if(prog)prog.innerHTML='<span class="spin" aria-hidden="true"></span> '+esc(m)+" Please keep this page open.";};
+say(total>1?"Sending "+total+" items…":"Sending…");
+try{const withPics=items.filter(x=>x.blob);let upN=0;if(withPics.length){say("Uploading "+(withPics.length>1?withPics.length+" photos":"your photo")+"…");await Promise.all(withPics.map(async x=>{x.it.image_url=await DB.upload(x.blob);x.blob=null;upN++;if(withPics.length>1)say("Uploaded "+upN+" of "+withPics.length+" photos…");}));}
+while(items.length){const x=items[0];say(total>1?"Saving item "+(sentN+1)+" of "+total+"…":"Saving…");await DB.addItem(x.it,null);if(x.pic)x.pic.sent=true;items.shift();if(!items.some(y=>y.en===x.en))x.en.dataset.sent="1";sentN++;}if(LIVE&&window.ttConsent)window.ttConsent(f,"upload",townSlug);if(prog)prog.innerHTML="";}catch(err){console.error(err);if(prog)prog.innerHTML="";btn.disabled=false;btn.textContent="Send everything to TownTales";const why=String(err&&err.message||"").replace(/\s+/g," ").slice(0,110);return fail(e,"Couldn't send everything just now. Items already sent are kept; press the button again to send the rest."+(why?" ("+why+")":""));}
 const count=ens.length;f._photos={};const t=town(townSlug)||{name:"",slug:townSlug};const who=val(f,"name");
 done("u-done",`<div class="notice ok"><h3>Got it. Thank you${who?", "+esc(who):""}.</h3><p>${count>1?"We received "+count+" items. ":""}We take a quick look at new uploads, then they go into ${esc(t.name)}'s archive. Anything you chose for the timeline is added when the timeline rebuilds.</p>${LIVE?`<p>Your code is <strong>${code}</strong>. Use it any time to <a href="#status-${code}">see where your items stand</a>.</p>`:""}<div class="btns"><button class="btn" data-act="again" data-town="${esc(t.slug)}">Share another</button><a class="btn alt" href="#t-${esc(t.slug)}/archive">See ${esc(t.name)}'s archive</a>${LIVE?"":'<a class="btn alt" href="#admin">Publish it in admin (preview)</a>'}</div></div>`,f);};
 F.correction=f=>{const e="cr-err";if(val(f,"text").length<10)return fail(e,"Tell us what's wrong.");if(!okEmail(val(f,"email")))return fail(e,"Add a valid email so we can reply.");
@@ -845,7 +890,7 @@ if(a==="tab"){at=b.dataset.t;route();return;}
 if(a==="setkey"){sessionStorage.setItem("tt-admin",document.getElementById("adm-key").value);queueLoaded=false;route();return;}
 try{
 if(a==="approve"){await DB.setItem(id,{status:"published"});if(LIVE){S.items=S.items.filter(i=>i.id!==id);loadedTowns.clear();}route();return;}
-if(a==="decline"){await DB.setItem(id,{status:"declined"});if(LIVE)S.items=S.items.filter(i=>i.id!==id);route();return;}
+if(a==="decline"){if(!confirm("Are you sure you want to trash this? It will never be published."))return;await DB.setItem(id,{status:"declined"});if(LIVE)S.items=S.items.filter(i=>i.id!==id);route();return;}
 if(a==="rebuild"){await DB.rebuild(id);b.textContent="Rebuilding…";return;}
 if(a==="thide"||a==="tshow"){await DB.setTown(id,{hidden:a==="thide"});route();return;}
 if(a==="reset"){local.reset();route();return;}
@@ -854,7 +899,7 @@ if(a==="reset"){local.reset();route();return;}
 document.getElementById("demo-bar").hidden=LIVE;
 /* draw only after the deferred add-on scripts have started, as when the data took longer to arrive */
 const domReady=new Promise(ok=>{if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ok);else ok();});
-Promise.all([DB.load(),domReady]).then(()=>route(),err=>{document.getElementById("view").innerHTML=`<section class="wrap stack"><h1>TownTales is taking a breather</h1><p class="muted">We couldn't reach the database. Please try again in a minute.</p></section>`;console.error(err);});
+(function boot(n){Promise.all([DB.load(),domReady]).then(()=>route(),err=>{console.error(err);if(n<2){setTimeout(()=>boot(n+1),1500*(n+1));return;}document.getElementById("view").innerHTML=`<section class="wrap stack"><h1>TownTales is taking a breather</h1><p class="muted">We couldn't load the towns just now. This is usually brief, and your photos and stories are safe.</p><div class="btns"><button class="btn" type="button" id="retry-load">Try again</button></div></section>`;const b=document.getElementById("retry-load");if(b)b.addEventListener("click",()=>{b.disabled=true;b.textContent="Trying…";boot(0);});});})(0);
 })();
 </script>
 </body>

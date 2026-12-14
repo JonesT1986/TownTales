@@ -1,7 +1,7 @@
 // "Get the Wapella Book" page — /<town>/book, Wapella only for now.
 // Free sample + request form (saves to the existing book_interest table). No payments.
 // Everything shown comes from the live collection; nothing is hand-written about the town.
-const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
+const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound, payNote } = require('./_shell');
 const bp = require('./_bookprice');
 const goals = require('./_goals');
 
@@ -49,7 +49,7 @@ const BIG = [
   { key: 'hardcover', name: 'Hardcover', blurb: BLURB_TEXT('hardcover'), price: '$79.99', link: 'https://buy.stripe.com/7sY4gs5vwdAF0vh2Pt2oE0g' },
   { key: 'digital', name: 'Digital edition', blurb: 'The full book as a PDF. Emailed to you after you pay, usually within a day.', price: '$24.99', link: 'https://buy.stripe.com/3cI6oA4rscwBfqbblZ2oE0h', digital: true },
 ];
-const HARDCOVER_PAGES = 76, BIG_PAGES = 120;
+const HARDCOVER_PAGES = 64, BIG_PAGES = 120;
 async function editionsFor(slug, book) {
   const pages = (book && book.pages) || 0;
   if (pages >= BIG_PAGES) return BIG;
@@ -82,7 +82,7 @@ function orderSection(town, eds) {
 <div class="bk-eds">${eds.map((e) => `<div class="rm-cem"><h3>${esc(e.name)}${e.price ? ` <span class="muted">${esc(e.price)}</span>` : ''}</h3><p>${esc(e.blurb)}</p>
 <p style="margin-top:10px"><a class="btn" href="${esc(orderUrl(e.link, town.slug, e.key))}" rel="noopener">Buy the ${esc(e.name.toLowerCase())}${e.price ? ' · ' + esc(e.price) : ''}</a></p></div>`).join('')}</div>
 ${hasPrint(eds) ? `<p><b>Allow 4 to 6 weeks for your printed copy to arrive.</b> Each copy is printed after you order, with ${esc(town.name)}'s history as it stands that day, and shipping anywhere in Canada is included in the price.</p>${lulu}` : ''}
-<p class="small muted">Questions? Email <a href="mailto:towntalesinfo@gmail.com">towntalesinfo@gmail.com</a>.</p>
+${payNote(hasPrint(eds) ? 'Printed books arrive in 4 to 6 weeks. Damaged or misprinted? We replace it free.' : 'The PDF is emailed to you, usually within a day.')}
 </section>`;
 }
 function lookPage(res, town, book, eds) {
@@ -94,7 +94,7 @@ function lookPage(res, town, book, eds) {
 <div class="bk-hero"><figure class="bk-fig"><img class="lk-cover" src="${base}cover.jpg" alt="Front cover of ${esc(L.title)}" width="936" height="1212"></figure>
 <div class="stack"><p class="eyebrow">Look inside</p><h1>${esc(L.title)}</h1>
 <p class="lede">Turn through real pages from the printed book: ${esc(L.format)}. Every fact is sourced, and the Roll of Remembrance names ${esc(town.name)}’s people one by one.</p>
-${buy}<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p></div></div></section>
+${buy}<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>${eds.length ? payNote('Damaged or misprinted? We replace it free.') : ''}</div></div></section>
 <section class="wrap stack"><h2>Sample pages</h2><p class="small muted">Tap a page to see it full size.</p>
 <div class="lk-grid">${L.pages.map(([f, cap], i) => `<figure class="lk-pg"><a href="${base}${f}.jpg" target="_blank" rel="noopener"><img src="${base}${f}.jpg" alt="Page: ${esc(cap)}" loading="${i < 3 ? 'eager' : 'lazy'}" width="935" height="1210"></a><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div></section>
 <section class="wrap stack" id="order"><h2>Get your copy</h2>${buy}<p><a href="/${esc(town.slug)}/book">More about the book</a></p></section>
@@ -601,11 +601,9 @@ ${orderSection(town, eds)}
 <div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" name="name" required autocomplete="name"></div>
 <div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">Only used to tell you about your book. Never shown.</span></div>
 </div>
-<div class="grid2">
-<div class="field"><label for="bk-format">Which edition?</label><select id="bk-format" name="format"><option value="digital">Digital edition</option><option value="print">Printed book</option><option value="both">Both</option><option value="unsure">Not sure yet</option></select></div>
-<div class="field"><label for="bk-copies">How many copies?</label><select id="bk-copies" name="copies">${[1, 2, 3, 4, 5, 10].map((c) => `<option>${c}</option>`).join('')}</select></div>
-</div>
+${qtyFields()}
 <label class="bk-check"><input type="checkbox" name="updates" checked> Tell me when the ${esc(town.name)} book gets new pages</label>
+<label class="bk-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="bk-err" role="alert"></p>
 <button class="btn" type="submit">Request my copy</button>
 </form>
@@ -637,6 +635,24 @@ module.exports.finishedBooks = finishedBooks;
 module.exports.booksSection = booksSection;
 module.exports.requestCounts = requestCounts;
 
+// One request can ask for any mix of editions (Dec 8 2026).
+function qtyFields() {
+  const opts = Array.from({ length: 11 }, (_, i) => `<option>${i}</option>`).join('') + '<option>15</option><option>20</option>';
+  const one = (key, label) => `<div class="field"><label for="bk-q-${key}">${label}</label><select id="bk-q-${key}" name="qty_${key}">${opts}</select></div>`;
+  return `<fieldset style="border:0;padding:0;margin:0 0 6px"><legend><b>How many of each would you like?</b></legend>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px">${one('paperback', 'Paperback')}${one('hardcover', 'Hardcover')}${one('digital', 'Digital')}</div>
+<p class="small muted" style="margin:4px 0 0">Mix them any way you like. Not sure yet? Leave them at 0.</p></fieldset>`;
+}
+
+// Dec 10 2026: editions offered under "Accept the timeline" (book not built yet). Fixed prices; paperback from 32 pages,
+// hardcover from 64, digital always. Stripe reference book_<slug>_early_<edition> marks the order as "printed as accepted".
+function earlyEditions(slug, prog) {
+  if (!prog || !prog.levels || !prog.levels[0]) return [];
+  const have = prog.levels[0].have || 0;
+  const eds = printCfg().filter((e) => (e.key === 'paperback' && have >= 32) || (e.key === 'hardcover' && have >= HARDCOVER_PAGES)).concat(digitalCfg(slug, {}));
+  return eds.map((e) => ({ ...e, url: `${e.link}?client_reference_id=${encodeURIComponent(('book_' + slug + '_early_' + e.key).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200))}` }));
+}
+
 // Towns without a book yet: "Don't see your book yet?" request page. Requests show which towns to build next, and
 // everyone on the list gets an email with a link to the finished book when it is ready.
 function waitlist(res, town, asked, prog) {
@@ -648,22 +664,20 @@ function waitlist(res, town, asked, prog) {
 <div class="bk-hero">${cover(town, prov, prog && !prog.demo && prog.mainStreet ? { image: prog.mainStreet, credit: prog.mainStreetCredit || '' } : undefined)}<div class="stack">
 <p class="eyebrow">The ${esc(town.name)} Book</p>
 <h1>Don't see ${esc(town.name)}'s book yet?</h1>
-<p class="lede">Request it. We build each town's history book from everything on its TownTales page, once the town has gathered enough for a book worth paying for. When ${esc(town.name)}'s book is finished we'll email you a link straight to it. You can look through it first, then decide if you want a copy. No pressure.</p>
+<p class="lede">Request it. We build each town's history book from everything on its TownTales page, once the town has gathered enough for a book worth paying for. You'll get an email confirming you're on the list. When ${esc(town.name)}'s book is ready to be printed we'll email you again. You can look through it first, then decide if you want a copy. No pressure.</p>
 ${asked >= 5 ? `<p class="small"><b>${asked} people</b> have asked for the ${esc(town.name)} book.</p>` : ''}
 <div class="btns"><a class="btn" href="#request">Request the ${esc(town.name)} book</a><a class="btn alt" href="/${esc(town.slug)}/book/sample">See a sample</a></div>
 </div></div></section>
-${goals.progressSection(prog)}
+${goals.progressSection(prog, earlyEditions(town.slug, prog))}
 <section class="wrap stack" id="request"><h2>Request the ${esc(town.name)} book</h2>
 <form class="formbox" data-tt-bookform data-town="${esc(town.slug)}" data-waitlist="1" data-share="${esc(share)}" novalidate style="max-width:820px">
 <div class="grid2">
 <div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" name="name" required autocomplete="name"></div>
-<div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">We'll email you once, when the book is ready. Never shown, never shared.</span></div>
+<div class="field"><label for="bk-email">Your email</label><input type="email" id="bk-email" name="email" required autocomplete="email"><span class="hint">You'll get an email confirming you're on the list, then another when the book is ready to be printed. Never shown, never shared.</span></div>
 </div>
-<div class="grid2">
-<div class="field"><label for="bk-format">Which would you want?</label><select id="bk-format" name="format"><option value="digital">Digital edition</option><option value="print">Printed book</option><option value="both">Both</option><option value="unsure">Not sure yet</option></select></div>
-<div class="field"><label for="bk-copies">How many copies?</label><select id="bk-copies" name="copies">${[1, 2, 3, 4, 5, 10].map((c) => `<option>${c}</option>`).join('')}</select></div>
-</div>
+${qtyFields()}
 <input type="hidden" name="updates" value="on">
+<label class="bk-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="bk-err" role="alert"></p>
 <button class="btn" type="submit">Request the book</button>
 </form>

@@ -30,6 +30,22 @@
   },
   "rewrites": [
     {
+      "source": "/sample-book",
+      "destination": "/api/extra?kind=sample"
+    },
+    {
+      "source": "/help",
+      "destination": "/api/extra?kind=help"
+    },
+    {
+      "source": "/review/:token",
+      "destination": "/api/extra?kind=review&token=:token"
+    },
+    {
+      "source": "/og/:slug([a-z0-9-]+).png",
+      "destination": "/api/town?og=:slug"
+    },
+    {
       "source": "/",
       "destination": "/api/seo?slug=_home"
     },
@@ -48,6 +64,18 @@
     {
       "source": "/milestones",
       "destination": "/api/extra?kind=milestones"
+    },
+    {
+      "source": "/family-history",
+      "destination": "/api/extra?kind=history"
+    },
+    {
+      "source": "/:slug([^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu))/family-history",
+      "destination": "/api/extra?kind=history&slug=:slug"
+    },
+    {
+      "source": "/:slug([^/.]+-(?:sk|mb|ab|bc|on|qc|nb|ns|pe|nl|yt|nt|nu))/family-history/:name",
+      "destination": "/api/extra?kind=history&slug=:slug&name=:name"
     },
     {
       "source": "/community-books",

@@ -67,7 +67,7 @@ ${rows.length ? `${coverage}<div class="field" style="max-width:420px"><label fo
 <p class="small">Send the record details below and we'll check them against the land-grant records before anything is added.</p>
 <div class="field"><label for="fo-note">Who, which quarter, and where you found the record</label><textarea id="fo-note" name="note" rows="3" maxlength="2000"></textarea></div>
 <input type="hidden" name="title" value="First owner record">
-<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore aria-hidden="true" style="position:absolute;left:-9999px">
 <p class="err" role="alert"></p><button class="btn" type="submit">Send</button>
 </form></details>
 </section>`;
@@ -91,7 +91,7 @@ ${maps.length ? `<div class="rm-cems mun-maps">${cards}</div>` : `<div class="pv
 <div class="field"><label for="mp-note">Where is it, or what should we know? <span class="hint">(optional)</span></label><textarea id="mp-note" name="note" rows="3" maxlength="2000"></textarea></div>
 <div class="grid2"><div class="field"><label for="mp-name">Your name <span class="hint">(optional)</span></label><input type="text" id="mp-name" name="name" maxlength="120"></div>
 <div class="field"><label for="mp-email">Your email <span class="hint">(optional, never shown)</span></label><input type="email" id="mp-email" name="email" maxlength="200"></div></div>
-<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore aria-hidden="true" style="position:absolute;left:-9999px">
 <p class="err" id="mp-err" role="alert"></p><button class="btn" type="submit">Send</button>
 </form><div id="mp-done" role="status"></div></details>
 </section>`;
@@ -112,7 +112,7 @@ ${towns.map((t) => `<label class="check"><input type="checkbox" name="town" valu
 <div class="grid2"><div class="field"><label for="rh-name">Your name <span class="hint">(optional)</span></label><input type="text" id="rh-name" name="name" maxlength="120"></div>
 <div class="field"><label for="rh-email">Your email <span class="hint">(optional, never shown)</span></label><input type="email" id="rh-email" name="email" maxlength="200"></div></div>
 <label class="check"><input type="checkbox" name="rights"> <span>It's mine to share, or it's old enough to be public.</span></label>
-<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore aria-hidden="true" style="position:absolute;left:-9999px">
 <p class="err" id="rh-err" role="alert"></p><button class="btn" type="submit">Add this history</button>
 </form><div id="rh-done" role="status"></div>
 <p class="small">Have photos? <a href="/#upload">Share them from a town's page</a>. Whole books: <a href="/share-a-book">share a book</a>.</p></details>`;
