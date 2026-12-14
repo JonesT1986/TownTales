@@ -3,7 +3,7 @@ const { JSDOM } = require('jsdom'); const fs = require('fs'); const assert = req
 const dom = new JSDOM('<body><div id="out"></div></body>', { url: 'https://www.towntales.ca/#admin', runScripts: 'outside-only' });
 const w = dom.window; w.sessionStorage.setItem('tt-admin', 'k');
 const orders = [
-  { id: 'a1111111-0000-0000-0000-000000000001', town: 'wapella-sk', edition: 'paperback', copies: 1, pages: 34, buyer_name: 'Pat <b>Smith</b>', email: 'pat@x.ca', phone: '3065551234', paid_at: '2026-12-14T15:00:00Z', done_at: null, amount_cents: 5798, currency: 'cad', note: '', send_to: null,
+  { id: 'a1111111-0000-0000-0000-000000000001', town: 'wapella-sk', edition: 'paperback', copies: 1, pages: 34, buyer_name: 'Pat <b>Smith</b>', email: 'pat@x.ca', phone: '3065551234', paid_at: '2026-12-14T15:00:00Z', confirm_sent_at: '2026-12-14T15:00:05Z', done_at: null, amount_cents: 5798, currency: 'cad', note: '', send_to: null,
     ship: { name: 'Pat Smith', line1: '1 Main St', line2: '', city: 'Wapella', province: 'SK', postal: 'S0G 4Z0', country: 'CA' }, addons: { tree: 't1', tree_title: 'The Nixon Tree', history: 'Nixon', remembrance: { surnames: ['Nixon', 'Graham'], ids: ['a', 'b'], count: 30 } } },
   { id: 'a2222222-0000-0000-0000-000000000002', town: 'langbank-sk', edition: 'digital', copies: 3, pages: 17, buyer_name: 'Lee', email: 'lee@x.ca', phone: null, paid_at: '2026-12-14T16:00:00Z', done_at: null, amount_cents: 6497, currency: 'cad', note: 'hi', send_to: ['a@x.ca', 'b@x.ca', 'c@x.ca'], ship: null, addons: { remembrance: { all: true, count: 1304 } } },
   { id: 'a3333333-0000-0000-0000-000000000003', town: 'wapella-sk', edition: 'hardcover', copies: 2, pages: 60, buyer_name: 'Old', email: 'o@x.ca', phone: null, paid_at: '2026-12-01T16:00:00Z', done_at: '2026-12-05T16:00:00Z', amount_cents: 13998, currency: 'cad', note: null, send_to: null, ship: null, addons: null },
@@ -29,6 +29,7 @@ const tick = () => new Promise(r => setTimeout(r, 20));
   assert(/Email the PDF to \(3\)/.test(text) && /c@x\.ca/.test(text));
   assert(/1 Main St/.test(text) && /S0G 4Z0/.test(text) && /Phone 3065551234/.test(text) && /\$57\.98 CAD/.test(text));
   assert(!d.querySelector('b b') && !/<b>Smith/.test(d.innerHTML), 'buyer name is escaped'); assert(/Pat <b>Smith<\/b>/.test(text), 'shows literal text, not HTML');
+  assert(/Confirmation email sent to the buyer/.test(text) && /No confirmation email was sent/.test(text), 'email status shown');
   // Mark done
   const btn = d.querySelector('[data-hub="o-done"][data-id="a1111111-0000-0000-0000-000000000001"]'); assert.equal(btn.textContent, 'Mark as done');
   btn.click(); await tick();

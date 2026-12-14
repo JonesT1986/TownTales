@@ -87,6 +87,7 @@
     return '<div class="qitem"><div class="top"><h3>' + esc(o.town || "(town?)") + " · " + esc(EDN[o.edition] || o.edition || "?") + (o.copies > 1 ? " × " + o.copies : "") + "</h3><span>" +
       (done ? '<span class="pill doc">Done ' + esc(when(o.done_at)) + "</span>" : '<span class="pill new">To do</span>') + "</span></div>" +
       '<p class="small">Paid ' + esc(when(o.paid_at)) + " · " + esc(money(o.amount_cents, o.currency)) + (o.pages ? " · " + o.pages + " pages when ordered" : "") + "<br>" +
+      (o.confirm_sent_at ? '<span class="muted">Confirmation email sent to the buyer.</span><br>' : '<span class="muted">No confirmation email was sent. Write to them yourself if needed.</span><br>') +
       "<b>" + esc(o.buyer_name || "(no name)") + "</b> · " + esc(o.email || "") + (o.phone && digital ? " · " + esc(o.phone) : "") + "</p>" +
       (ad.length ? "<ul>" + ad.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">No add-ons.</p>') +
       send + ship +
