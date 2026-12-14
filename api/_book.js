@@ -663,13 +663,18 @@ function waitlist(res, town, asked, prog) {
 <p class="crumbs"><a href="/">TownTales</a> › <a href="/province/${esc(PROV_SLUG[town.prov] || '')}">${esc(prov)}</a> › <a href="/${esc(town.slug)}">${esc(town.name)}</a> › Book</p>
 <div class="bk-hero">${cover(town, prov, prog && !prog.demo && prog.mainStreet ? { image: prog.mainStreet, credit: prog.mainStreetCredit || '' } : undefined)}<div class="stack">
 <p class="eyebrow">The ${esc(town.name)} Book</p>
-<h1>Don't see ${esc(town.name)}'s book yet?</h1>
-<p class="lede">Request it. We build each town's history book from everything on its TownTales page, once the town has gathered enough for a book worth paying for. You'll get an email confirming you're on the list. When ${esc(town.name)}'s book is ready to be printed we'll email you again. You can look through it first, then decide if you want a copy. No pressure.</p>
+<h1>The ${esc(town.name)} history book</h1>
+<p class="lede">There are two ways to get it. Pick one:</p>
+<div class="bk-ways">
+<a class="bk-way bk-way-now" href="#accept"><b>1. Buy it now</b><span>Get the book as it is today${prog && prog.levels && prog.levels[0] ? `, about ${prog.levels[0].have} pages` : ''}. You'll see exactly what you're paying for before you pay.</span><i>Buy the book now &rarr;</i></a>
+<a class="bk-way" href="#request"><b>2. Wait for the full book</b><span>Free. Join the waiting list and we'll email you when the full ${esc(town.name)} book is ready. No pressure to buy.</span><i>Join the waiting list &rarr;</i></a>
+</div>
 ${asked >= 5 ? `<p class="small"><b>${asked} people</b> have asked for the ${esc(town.name)} book.</p>` : ''}
-<div class="btns"><a class="btn" href="#request">Request the ${esc(town.name)} book</a><a class="btn alt" href="/${esc(town.slug)}/book/sample">See a sample</a></div>
+<p><a href="/${esc(town.slug)}/book/sample">See what a book looks like</a></p>
+<style>.bk-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.bk-way{display:flex;flex-direction:column;gap:8px;padding:18px;border:3px solid var(--ink);background:var(--card);color:var(--ink);text-decoration:none;box-shadow:4px 4px 0 var(--sunk);font-size:1.08rem}.bk-way b{font:900 1.6rem/1.1 var(--display);text-transform:uppercase}.bk-way i{font-style:normal;font-weight:700;color:var(--denim);margin-top:auto;font-size:1.15rem}.bk-way-now{border-color:var(--red);background:#FBF0EA;box-shadow:4px 4px 0 var(--red)}.bk-way-now i{display:block;text-align:center;background:var(--red);color:#FFF8EC;padding:12px;border-radius:3px}.bk-way:hover{color:var(--ink);background:var(--sunk)}.bk-way-now:hover{background:#F6E1D6}</style>
 </div></div></section>
 ${goals.progressSection(prog, earlyEditions(town.slug, prog))}
-<section class="wrap stack" id="request"><h2>Request the ${esc(town.name)} book</h2>
+<section class="wrap stack" id="request"><h2>Wait for the full book: join the free waiting list</h2>
 <form class="formbox" data-tt-bookform data-town="${esc(town.slug)}" data-waitlist="1" data-share="${esc(share)}" novalidate style="max-width:820px">
 <div class="grid2">
 <div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" name="name" required autocomplete="name"></div>

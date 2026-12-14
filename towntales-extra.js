@@ -176,8 +176,8 @@ var TT_SHOWN = Date.now();
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book">See the book</a><a class="btn alt" href="/' + esc(t.slug) + '/book#order">Buy a copy</a></div>');
     };
     var ask = function () {
-      put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Don\'t see ' + esc(tn) + '\'s book yet?</h2><p>Request it. You\'ll get an email confirming you\'re on the list, then another when it\'s ready to be printed.</p>' +
-        '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book#request">Request the ' + esc(tn) + ' book</a></div>');
+      put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Get the ' + esc(tn) + ' history book</h2><p>Buy it now as it is today, or join the free waiting list for the full book.</p>' +
+        '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book#accept">Buy the book now</a><a class="btn alt" href="/' + esc(t.slug) + '/book#request">Join the waiting list</a></div>');
     };
     goalBar(t);
     if (PULLED_BOOKS[t.slug]) return ask();
