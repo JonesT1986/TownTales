@@ -38,10 +38,11 @@ ${fig('p015.jpg', 'Chapters are written from dated, sourced history')}
 
 <h2>Your family tree, drawn as a tree</h2>
 <div class="sb-two">
-${fig('p070.jpg', 'The family tree page: roots, trunk and branches, one name plate per person', true)}
+${fig('p070.jpg', 'The family tree page: one name plate per person, plus blank dashed plates to write in', true)}
 <div class="stack">
 <p>Choose the family option and your book gets a full-page tree. The oldest generation sits at the roots, each new generation grows up the branches, and married couples share a name plate.</p>
 <p>Anyone still living is shown by first name only, so a printed book never gives away details of people who haven't agreed.</p>
+<p><b>Room to add your own.</b> The dashed plates are left blank so you can write in new babies, missing relatives or anyone we don't know about yet, and draw the branches yourself.</p>
 </div></div>
 
 <h2>Family stories and the register</h2>
@@ -49,11 +50,14 @@ ${fig('p070.jpg', 'The family tree page: roots, trunk and branches, one name pla
 ${fig('p069.jpg', 'The family section opens with a short introduction')}
 ${fig('p071.jpg', 'A family story page, with a photograph, a caption and who shared it')}
 ${fig('p072.jpg', 'More family stories, one page each')}
-${fig('p075.jpg', 'The Family Register lists every person by generation')}
+${fig('p075.jpg', 'The Family Register lists every person by generation, with blank entries to fill in')}
+${fig('p079.jpg', 'Remembered by Our Family: a ruled page to write in loved ones who have passed')}
 </div>
 
+<div class="sb-note" style="background:#fbf0ea;border-color:#B4512C"><b>Want extra blank spaces?</b> When you order, choose how many extra blank spaces you want: empty name plates on your family tree, blank entries in the Family Register, and lines on the "Remembered by Our Family" page for people who have passed. Write them in by hand and draw your own branches.</div>
+
 <h2>Read the whole thing</h2>
-<p>All 90 pages, from the cover to the last page. Turn the pages like a real book.</p>
+<p>All 92 pages, from the cover to the last page. Turn the pages like a real book.</p>
 <div class="btns"><a class="btn" href="/sample-book/read">Read the whole sample book</a></div>
 
 <h2>Want one for your town or family?</h2>
