@@ -60,8 +60,8 @@ var P={tree:[999,"Family tree page"],history:[1499,"Family history pages"],both:
 var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var sum=document.getElementById("gl-sum"),pay=document.getElementById("gl-pay");
 function m(c){return "$"+(c/100).toFixed(2)}
 function row(a,b,bold){var tr=document.createElement("tr"),x=document.createElement("td"),y=document.createElement("td");x.textContent=a;y.textContent=b;if(bold){x.style.fontWeight=y.style.fontWeight="700"}tr.appendChild(x);tr.appendChild(y);sum.appendChild(tr)}
-function draw(){var r=box.querySelector("[name=gl-ed]:checked");if(!r)return;var t=+r.getAttribute("data-c");sum.innerHTML="";row(r.getAttribute("data-n"),m(t));
-if(k){row(P[k][1],m(P[k][0]));t+=P[k][0]}if(ad.remembrance){row(P.rem[1],m(P.rem[0]));t+=P.rem[0]}row("Total",m(t),1);
+function draw(){var r=box.querySelector("[name=gl-ed]:checked");if(!r)return;var t=+r.getAttribute("data-c"),dg=r.value==="digital";function ap(x){return dg?(x==="both"?1000:500):P[x][0]}sum.innerHTML="";row(r.getAttribute("data-n"),m(t));
+if(k){row(P[k][1],m(ap(k)));t+=ap(k)}if(ad.remembrance){row(P.rem[1],m(ap("rem")));t+=ap("rem")}if(dg&&(k||ad.remembrance))row("(Add-ons are $5 each with the digital edition)","");row("Total",m(t),1);
 pay.textContent="Pay "+m(t)+" now";pay.href="/books/checkout?a="+encodeURIComponent(id)+"&edition="+encodeURIComponent(r.value)}
 box.querySelectorAll("[name=gl-ed]").forEach(function(r){r.addEventListener("change",draw)});draw();box.hidden=false;box.scrollIntoView({behavior:"smooth",block:"center"});return true}`;
 
