@@ -497,6 +497,8 @@ function cover(town, prov, ms) {
 
 // One payment for an "accept the timeline" order: the book and its add-ons in a single Stripe Checkout (Dec 14 2026).
 // Prices are set here on the server, never taken from the page. Needs STRIPE_SECRET_KEY (Checkout Sessions: write).
+// Stripe Tax product codes (Dec 14 2026): printed books and printed add-on pages are physical goods; the PDF edition and its add-ons are digital books.
+const TAX_PRINT = 'txcd_99999999', TAX_DIGITAL = 'txcd_10302000';
 const ADDON_PRICE = { tree: [999, 'Family tree page'], history: [1499, 'Family history pages (up to 4)'], both: [1999, 'Family tree page + family history pages'], rem: [1299, 'Remembrance pages (up to 1,500 names)'] };
 const toCents = (s) => { const m = String(s || '').replace(/,/g, '').match(/(\d+)(?:\.(\d{1,2}))?/); return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : 0; };
 async function earlyCheckout(res, url) {
@@ -516,13 +518,13 @@ async function earlyCheckout(res, url) {
     const digital = edition === 'digital';
     // Digital: one copy per email the buyer typed (1 to 10). Add-ons are charged once per order.
     const emails = digital ? (Array.isArray(acc.digital_emails) && acc.digital_emails.length ? acc.digital_emails.slice(0, 10) : [acc.email]) : [];
-    const items = [{ quantity: digital ? emails.length : 1, price_data: { currency: 'cad', unit_amount: toCents(ed.price), product_data: { name: `${town.name}: a TownTales history (${ed.name.toLowerCase()})`, description: `The book as it is today, about ${acc.pages} pages. ${digital ? (emails.length > 1 ? `A PDF emailed to each of ${emails.length} people.` : 'A PDF, emailed to you.') : 'Printed to order. Free shipping in Canada.'}` } } }];
+    const items = [{ quantity: digital ? emails.length : 1, price_data: { currency: 'cad', unit_amount: toCents(ed.price), product_data: { tax_code: digital ? TAX_DIGITAL : TAX_PRINT, name: `${town.name}: a TownTales history (${ed.name.toLowerCase()})`, description: `The book as it is today, about ${acc.pages} pages. ${digital ? (emails.length > 1 ? `A PDF emailed to each of ${emails.length} people.` : 'A PDF, emailed to you.') : 'Printed to order. Free shipping in Canada.'}` } } }];
     const a = acc.addons || {};
     // Digital books: nothing is printed, so every add-on is $5 (Travis, Dec 14 2026). Tree + history = 2 add-ons.
     const ap = (k) => (digital ? (k === 'both' ? 1000 : 500) : ADDON_PRICE[k][0]);
     const fam = a.tree && a.history ? 'both' : a.tree ? 'tree' : a.history ? 'history' : '';
-    if (fam) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap(fam), product_data: { name: ADDON_PRICE[fam][1], description: a.history ? `The ${a.history} family` : 'Added to your book' } } });
-    if (a.remembrance) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap('rem'), product_data: { name: ADDON_PRICE.rem[1], description: `${Number(a.remembrance.count || 0).toLocaleString('en-CA')} names from ${town.name}` } } });
+    if (fam) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap(fam), product_data: { tax_code: digital ? TAX_DIGITAL : TAX_PRINT, name: ADDON_PRICE[fam][1], description: a.history ? `The ${a.history} family` : 'Added to your book' } } });
+    if (a.remembrance) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap('rem'), product_data: { tax_code: digital ? TAX_DIGITAL : TAX_PRINT, name: ADDON_PRICE.rem[1], description: `${Number(a.remembrance.count || 0).toLocaleString('en-CA')} names from ${town.name}` } } });
     const base = {
       mode: 'payment', client_reference_id: ('book_' + slug + '_early_' + edition).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200), customer_email: acc.email,
       success_url: SITE + '/books/thanks' + (digital ? '?e=digital' : ''), cancel_url: SITE + '/' + slug + '/book#accept', line_items: items,
