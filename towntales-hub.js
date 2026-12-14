@@ -74,6 +74,7 @@
       var how = r.all ? "all the names" : [(r.surnames && r.surnames.length ? "surnames " + r.surnames.join(", ") : ""), (r.ids && r.ids.length ? r.ids.length + " picked one by one" : "")].filter(Boolean).join("; ");
       out.push("Remembrance pages: " + (r.count || 0).toLocaleString("en-CA") + " names (" + how + ")");
     }
+    if (a.notes_pages) out.push("Notes and Memories pages: " + a.notes_pages + " lined pages added to reach the 24-page minimum (print " + a.notes_pages + " blank lined pages at the end)");
     return out;
   }
   function addressText(o) {
