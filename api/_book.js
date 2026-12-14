@@ -49,7 +49,7 @@ const BIG = [
   { key: 'hardcover', name: 'Hardcover', blurb: BLURB_TEXT('hardcover'), price: '$79.99', link: 'https://buy.stripe.com/7sY4gs5vwdAF0vh2Pt2oE0g' },
   { key: 'digital', name: 'Digital edition', blurb: 'The full book as a PDF. Emailed to you after you pay, usually within a day.', price: '$24.99', link: 'https://buy.stripe.com/3cI6oA4rscwBfqbblZ2oE0h', digital: true },
 ];
-const HARDCOVER_PAGES = 64, BIG_PAGES = 120;
+const HARDCOVER_PAGES = 75, PAPERBACK_PAGES = 24, BIG_PAGES = 120; // printer (KDP) minimums: paperback 24, hardcover 75 (Dec 14 2026)
 async function editionsFor(slug, book) {
   const pages = (book && book.pages) || 0;
   if (pages >= BIG_PAGES) return BIG;
@@ -644,12 +644,12 @@ function qtyFields() {
 <p class="small muted" style="margin:4px 0 0">Mix them any way you like. Not sure yet? Leave them at 0.</p></fieldset>`;
 }
 
-// Dec 10 2026: editions offered under "Accept the timeline" (book not built yet). Fixed prices; paperback from 32 pages,
+// Dec 10 2026: editions offered under "Accept the timeline" (book not built yet). Fixed prices; paperback from 24 pages (printer minimum),
 // hardcover from 64, digital always. Stripe reference book_<slug>_early_<edition> marks the order as "printed as accepted".
 function earlyEditions(slug, prog) {
   if (!prog || !prog.levels || !prog.levels[0]) return [];
   const have = prog.levels[0].have || 0;
-  const eds = printCfg().filter((e) => (e.key === 'paperback' && have >= 32) || (e.key === 'hardcover' && have >= HARDCOVER_PAGES)).concat(digitalCfg(slug, {}));
+  const eds = printCfg().filter((e) => (e.key === 'paperback' && have >= PAPERBACK_PAGES) || (e.key === 'hardcover' && have >= HARDCOVER_PAGES)).concat(digitalCfg(slug, {}));
   return eds.map((e) => ({ ...e, url: `${e.link}?client_reference_id=${encodeURIComponent(('book_' + slug + '_early_' + e.key).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200))}` }));
 }
 

@@ -121,7 +121,7 @@ function acceptBlock(p, eds) {
 <li>The book may be short, with gaps, and some chapters may be thin or missing.</li>
 ${prices ? `<li>You pay the regular price no matter how many pages it has: ${prices}.</li>` : ''}
 <li>As more history comes in, you can come back and order an updated copy any time.</li>
-${have < 32 ? '<li>Printed copies need at least 32 pages, so only the digital edition is offered for now.</li>' : have < 64 ? '<li>Hardcover needs at least 64 pages, so it is not offered yet.</li>' : ''}
+${have < 24 ? '<li>The printer needs at least 24 pages for a printed copy, so only the digital edition is offered for now.</li>' : have < 75 ? '<li>The printer needs at least 75 pages for a hardcover, so it is not offered yet.</li>' : ''}
 </ul></div>
 <form id="gl-acc" data-town="${esc(p.town)}"${p.demo ? ' data-demo="1"' : ''} class="stack" novalidate>
 <div class="grid2"><div class="field"><label for="gl-name">Your name</label><input type="text" id="gl-name" name="name" autocomplete="name"></div>
@@ -169,7 +169,7 @@ async function closestSection(limit = 6) {
   if (!list.length) return '';
   return `<section class="wrap stack" id="closest"><h2>Towns closest to a book</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px">${list.map((p) => { const n = nextLevel(p); return `<a class="gl" style="text-decoration:none;color:inherit;padding:16px;gap:8px" href="/${esc(p.town)}/book#goals"><b class="gl-big" style="font-size:1.5rem">${esc(p.name)}</b><span class="gl-bar"><i style="width:${pct(n.have, n.pages)}%"></i></span><span class="small">${n.have} of ${n.pages} pages · ${p.mainStreet ? 'Main Street photo found' : 'Main Street photo wanted'}</span></a>`; }).join('')}</div>
-<p class="small muted">A town needs 64 pages for a book (paperback or hardcover) and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
+<p class="small muted">A town needs 64 pages for a book (hardcover from 75) and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
 }
 
 function wantedPage(res, town) {
