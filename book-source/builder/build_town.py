@@ -322,9 +322,11 @@ def family_html(fam, allow_living=False):
         return " – ".join(x for x in (p.get("born_label") or "", p.get("died_label") or "") if x)
     from heritage_tree import heritage_tree_svg
     fancy = heritage_tree_svg(people, fam.get("unions") or [], (tree.get("title") or "Family Tree").replace(" (Sample)", ""),
-                              fam.get("subtitle") or "", allow_living)
+                              fam.get("subtitle") or "", allow_living, int(fam.get("blank_plates") or 0))
     out.append(f"<div class='tree-page'>{fancy or tree_svg(people, gen, spouses, nm_plain, life)}"
-               "<p class='small'>Grey name plates are living family members, shown by first name only.</p></div>")
+               "<p class='small'>Grey name plates are living family members, shown by first name only."
+               + (" Dashed plates at the top are left blank for the next generation: write in a name and draw the branch." if fam.get("blank_plates") else "")
+               + (" <b>Extra blank spaces are available when you order.</b>" if fam.get("blank_plates") else "") + "</p></div>")
     for h in fam.get("histories") or []:
         out.append(f"<div class='fam-story'><h3>{esc(h.get('title'))}</h3>"
                    + (f"<figure class='fig half'><div class='ph'><span>Family photograph<br>{esc(h['photo'])}</span></div><figcaption>{esc(h.get('caption') or '')}</figcaption></figure>" if h.get("photo") else "")
@@ -351,8 +353,17 @@ def family_html(fam, allow_living=False):
                        + (f"<p class='small'>Married: {', '.join(sp)}</p>" if sp else "")
                        + (f"<p class='small'>Children: {', '.join(kids)}</p>" if kids else "")
                        + (f"<p>{esc(p['bio'])}</p>" if p.get("bio") and not masked(p) else "") + "</div>")
+        for _ in range(int(fam.get("blank_register") or 0)):
+            out.append("<div class='fam-p blank-line'><p>Name <span class='bl w60'></span></p><p class='small'>Born <span class='bl w25'></span> Died <span class='bl w25'></span></p><p class='small'>Parents / married <span class='bl w60'></span></p></div>")
     out.append(f"<p class='small'>Family register from the TownTales family tree “{esc(tree.get('title'))}”"
-               + (f", built by {esc(tree['owner_name'])}" if tree.get("owner_name") else "") + ". Living people are shown by first name only.</p></section>")
+               + (f", built by {esc(tree['owner_name'])}" if tree.get("owner_name") else "") + ". Living people are shown by first name only.</p>")
+    if fam.get("blank_memorial_lines"):
+        rows = "".join("<tr><td></td><td></td><td></td><td></td></tr>" for _ in range(int(fam["blank_memorial_lines"])))
+        out.append("<div class='mem-page'><h3 class='reg-h'>Remembered by Our Family</h3>"
+                   "<p class='small'>For family members who have passed and are not yet in this book. Write them in here.</p>"
+                   f"<table class='mem-tbl'><thead><tr><th>Name</th><th>Born</th><th>Died</th><th>Remembered by</th></tr></thead><tbody>{rows}</tbody></table>"
+                   + (f"<p class='blank-note'>{esc(fam['blank_note'])}</p>" if fam.get("blank_note") else "") + "</div>")
+    out.append("</section>")
     return "".join(out)
 
 
@@ -597,7 +608,9 @@ def main():
             extra = family_html(d.get("family"), a.allow_living) if d.get("family") else ""
             toc = '<li class="toc-part">Families</li><li><a href="#family"></a></li>' if extra else ""
             fam_css = open(os.path.join(HERE, "book.css"), encoding="utf-8").read().split("/* families */")[-1] if extra else ""
-            built, pages = mod.build(kind, extra, toc, fam_css, f"showcase-{kind}.pdf" if extra else None)
+            fm = d.get("family") or {}
+            built, pages = mod.build(kind, extra, toc, fam_css, f"showcase-{kind}.pdf" if extra else None,
+                                     int(fm.get("blank_roll") or 0), fm.get("blank_note") or "")
             starts = starts or outline_starts(built)
             os.replace(built, pdf) if os.path.dirname(built) != out else None
         else:

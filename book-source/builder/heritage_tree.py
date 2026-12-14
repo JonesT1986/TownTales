@@ -16,7 +16,7 @@ def esc(s):
 BARK, BARK2, LEAF, LEAF2, PLATE, INK, MUTED = "#5b3f28", "#7a5a3c", "#6f8f4e", "#9bb36f", "#fbf6ea", "#2b2118", "#7d6f60"
 
 
-def heritage_tree_svg(people, unions, title, subtitle="", allow_living=False):
+def heritage_tree_svg(people, unions, title, subtitle="", allow_living=False, blanks=0):
     by = {p["id"]: p for p in people}
     spouse = {}
     for u in unions or []:
@@ -59,7 +59,8 @@ def heritage_tree_svg(people, unions, title, subtitle="", allow_living=False):
     W, H = 760, 1000
     top, bottom = 175, 820
     n = len(rows)
-    ys = [bottom - i * (bottom - top) / max(n - 1, 1) for i in range(n)]
+    nr = n + (1 if blanks else 0)
+    ys = [bottom - i * (bottom - top) / max(nr - 1, 1) for i in range(nr)]
     # tidy layout: each person gets room for all their descendants, children sit above their own parents
     kids = {}
     placed_kid = set()
@@ -190,6 +191,19 @@ def heritage_tree_svg(people, unions, title, subtitle="", allow_living=False):
                 s = sps[0]
                 sn = ("m. " + name(s)) if not masked(s) else ("m. " + name(s))
                 out.append(f"<text x='{x:.1f}' y='{yy + 27:.1f}' text-anchor='middle' font-family='Crimson Text' font-size='9.5' fill='{INK}'>{esc(sn)}</text>")
+    # blank name plates: one empty plate above each person in the newest generation, with a faint dotted
+    # guide where the branch would go, so families can write in the next generation and draw the branch themselves
+    if blanks:
+        top_row = rows[-1]
+        pw_t = pwr[len(rows) - 1]
+        hb = ph + 13
+        yt = ys[len(rows)]
+        for p in top_row:
+            x, y = pos[p["id"]]
+            out.append(f"<path d='M{x:.1f} {y - ph / 2 - 2:.1f} L{x:.1f} {yt + hb / 2 + 2:.1f}' stroke='{BARK2}' stroke-width='1.3' stroke-dasharray='2 4' fill='none'/>")
+            out.append(f"<rect x='{x - pw_t / 2:.1f}' y='{yt - hb / 2:.1f}' width='{pw_t:.1f}' height='{hb}' rx='{hb / 2 if pw_t < 120 else 12}' fill='#fffdf7' stroke='{BARK}' stroke-width='1.4' stroke-dasharray='5 4'/>")
+            out.append(f"<line x1='{x - pw_t * .36:.1f}' x2='{x + pw_t * .36:.1f}' y1='{yt + 2:.1f}' y2='{yt + 2:.1f}' stroke='{BARK2}' stroke-width='.7'/>")
+            out.append(f"<text x='{x:.1f}' y='{yt + 15:.1f}' text-anchor='middle' font-family='Crimson Text' font-style='italic' font-size='8.5' fill='{MUTED}'>write a name</text>")
     # title ribbon
     tw = min(560, 70 + len(title) * 15)
     out.append(f"<path d='M{W / 2 - tw / 2 - 26} 52 L{W / 2 - tw / 2} 40 L{W / 2 - tw / 2} 92 L{W / 2 - tw / 2 - 26} 80 L{W / 2 - tw / 2 - 12} 66 Z' fill='{BARK2}'/>")
