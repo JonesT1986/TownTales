@@ -1,0 +1,37 @@
+// UI test for the admin People tab (compact rows, Delete, Undo). Run: NODE_PATH=/tmp/jd/node_modules node test/hub-people.cjs
+const { JSDOM } = require('jsdom'); const fs = require('fs'); const assert = require('assert');
+const dom = new JSDOM('<body><div id="out"></div></body>', { url: 'https://www.towntales.ca/#admin', runScripts: 'outside-only' });
+const w = dom.window; w.sessionStorage.setItem('tt-admin', 'k');
+const mk = (id, name, email, extra) => ({ id, name, email, kind: 'resident', sources: ['book request'], towns: ['midale-sk'], contacted_at: null, note: '', ...extra });
+const people = [mk('p1', 'Ann <i>A</i>', 'ann@x.ca'), mk('p2', '', 'bo@x.ca', { do_not_contact: true }), mk('p3', 'Cy', 'cy@x.ca', { ok_marketing_at: 'now' })];
+const calls = [];
+w.fetch = (url, init) => { const b = JSON.parse(init.body); calls.push(b);
+  const out = b.action === 'people' ? { people: JSON.parse(JSON.stringify(people)) } : { person: { ...people.find(p => p.id === b.id) } };
+  return Promise.resolve({ ok: true, json: () => Promise.resolve(out) }); };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let routed = 0;
+const out = () => w.document.getElementById('out');
+const T = { P: { admin: () => '<div class="tabs" role="tablist"><button role="tab" data-t="towns">Towns</button></div>' }, A: {}, esc, LIVE: true, at: 'people', route: () => { routed++; out().innerHTML = T.A.people(); } };
+w.TTapp = T;
+w.eval(fs.readFileSync('towntales-hub.js', 'utf8'));
+const tick = () => new Promise(r => setTimeout(r, 20));
+const q = (s) => out().querySelector(s);
+const ids = () => [...out().querySelectorAll('[data-person]')].map(e => e.getAttribute('data-person'));
+(async () => {
+  T.route(); await tick();
+  assert.deepEqual(ids(), ['p1', 'p2', 'p3']);
+  assert(/Ann <i>A<\/i>/.test(out().textContent) && !q('[data-person] i'), 'names are escaped');
+  assert(/Do not contact/.test(out().textContent) && /Said yes/.test(out().textContent));
+  assert.equal(out().querySelectorAll('[data-hub="p-del"]').length, 3);
+  const before = routed;
+  q('[data-hub="p-del"][data-id="p2"]').click(); await tick();
+  assert.deepEqual(calls.at(-1), { action: 'person-save', id: 'p2', hidden: true });
+  assert.deepEqual(ids(), ['p1', 'p3']); assert(/Deleted bo@x\.ca/.test(out().textContent)); assert(/2 of 2/.test(out().textContent));
+  assert.equal(routed, before, 'page is not redrawn');
+  q('[data-hub="p-undo"]').click(); await tick();
+  assert.deepEqual(calls.at(-1), { action: 'person-save', id: 'p2', hidden: false });
+  assert.deepEqual(ids(), ['p1', 'p2', 'p3']); assert(!/Deleted/.test(out().textContent));
+  q('[data-hub="p-open"][data-id="p1"]').click(); assert(q('#pe-name'), 'edit form opens');
+  q('[data-person="p1"] [data-hub="p-open"]').click(); assert(!q('#pe-name'), 'edit form closes');
+  console.log('hub People tab: all checks passed'); process.exit(0);
+})().catch(e => { console.error('FAIL', e.message); process.exit(1); });
