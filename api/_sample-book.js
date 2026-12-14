@@ -38,7 +38,7 @@ ${fig('p015.jpg', 'Chapters are written from dated, sourced history')}
 
 <h2>Your family tree, drawn as a tree</h2>
 <div class="sb-two">
-${fig('p070.jpg', 'The family tree page: one name plate per person, plus blank dashed plates to write in', true)}
+${fig('p072.jpg', 'The family tree page: a name plate per person, and a blank plate above each of the youngest to write in the next generation', true)}
 <div class="stack">
 <p>Choose the family option and your book gets a full-page tree. The oldest generation sits at the roots, each new generation grows up the branches, and married couples share a name plate.</p>
 <p>Anyone still living is shown by first name only, so a printed book never gives away details of people who haven't agreed.</p>
@@ -47,17 +47,18 @@ ${fig('p070.jpg', 'The family tree page: one name plate per person, plus blank d
 
 <h2>Family stories and the register</h2>
 <div class="sb-grid">
-${fig('p069.jpg', 'The family section opens with a short introduction')}
-${fig('p071.jpg', 'A family story page, with a photograph, a caption and who shared it')}
-${fig('p072.jpg', 'More family stories, one page each')}
-${fig('p075.jpg', 'The Family Register lists every person by generation, with blank entries to fill in')}
-${fig('p079.jpg', 'Remembered by Our Family: a ruled page to write in loved ones who have passed')}
+${fig('p071.jpg', 'The family section opens with a short introduction')}
+${fig('p073.jpg', 'A family story page, with a photograph, a caption and who shared it')}
+${fig('p074.jpg', 'More family stories, one page each')}
+${fig('p077.jpg', 'The Family Register lists every person by generation, with blank entries to fill in')}
+${fig('p081.jpg', 'Remembered by Our Family: a ruled page to write in loved ones who have passed')}
+${fig('p069.jpg', 'Names to Add: blank spots at the end of the Roll of Remembrance for anyone missing')}
 </div>
 
-<div class="sb-note" style="background:#fbf0ea;border-color:#B4512C"><b>Want extra blank spaces?</b> When you order, choose how many extra blank spaces you want: empty name plates on your family tree, blank entries in the Family Register, and lines on the "Remembered by Our Family" page for people who have passed. Write them in by hand and draw your own branches.</div>
+<div class="sb-note" style="background:#fbf0ea;border-color:#B4512C"><b>Want extra blank spaces?</b> When you order, choose how many extra blank spaces you want: empty name plates on your family tree, blank spots in the Roll of Remembrance, blank entries in the Family Register, and lines on the "Remembered by Our Family" page for people who have passed. Write them in by hand and draw your own branches.</div>
 
 <h2>Read the whole thing</h2>
-<p>All 92 pages, from the cover to the last page. Turn the pages like a real book.</p>
+<p>All 94 pages, from the cover to the last page. Turn the pages like a real book.</p>
 <div class="btns"><a class="btn" href="/sample-book/read">Read the whole sample book</a></div>
 
 <h2>Want one for your town or family?</h2>
