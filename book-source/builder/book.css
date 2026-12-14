@@ -103,6 +103,14 @@ h1, h3, h4 { bookmark-level: none; }
 .en-src { font-size: 9.5pt; font-style: italic; color: #444; text-align: left; }
 ul.ch { margin: 0 0 6pt 1em; padding: 0; font-size: 11.5pt; }
 /* families */
+.blank-line p{margin:.15em 0}.blank-line{margin:.5em 0 .8em}
+.bl{display:inline-block;border-bottom:1px solid #8a7a5a;height:1em;vertical-align:baseline}.bl.w60{width:60%}.bl.w25{width:22%}
+.mem-page{break-before:page;break-after:page}
+.mem-tbl{width:100%;border-collapse:collapse;margin-top:.6em}.mem-tbl th{font-size:9pt;text-align:left;border-bottom:1.5px solid #4a3220;padding:4pt}
+.mem-tbl td{border-bottom:1px solid #b9ab8c;height:26pt}
+.mem-tbl th:nth-child(1){width:40%}.mem-tbl th:nth-child(2),.mem-tbl th:nth-child(3){width:14%}
+.blank-note{margin-top:10pt;border:2px solid #B4512C;background:#fbf0ea;padding:6pt 10pt;font-weight:bold;font-size:10.5pt;color:#8F3E1F;text-align:center}
+
 .fam-p { break-inside: avoid; margin-bottom: 8pt; border-left: 2pt solid #bbb; padding-left: 8pt; }
 .fam-p p { margin-bottom: 2pt; text-align: left; }
 .written p { text-indent: 1.2em; margin-bottom: 0.15em; }
