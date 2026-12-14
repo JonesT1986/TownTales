@@ -126,6 +126,10 @@
       "destination": "/api/extra?kind=book&checkout=1"
     },
     {
+      "source": "/sample-book",
+      "destination": "/api/extra?kind=sample"
+    },
+    {
       "source": "/books",
       "destination": "/api/extra?kind=book&index=1"
     },

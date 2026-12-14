@@ -7,6 +7,7 @@
 //   ?kind=rm           → /rm and /rm/<slug>         (_rm.js)
 //   ?kind=donors       → /donors                    (_donors.js)
 //   ?kind=milestones   → /milestones                (_milestones-page.js)
+//   ?kind=sample       → /sample-book               (_sample-book.js)
 const PAGES = {
   boot: () => require('./_boot'),
   book: () => require('./_book'),
@@ -17,6 +18,7 @@ const PAGES = {
   donors: () => require('./_donors'),
   community: () => require('./_community'),
   milestones: () => require('./_milestones-page'),
+  sample: () => require('./_sample-book'),
 };
 module.exports = (req, res) => {
   const kind = new URL(req.url, 'http://localhost').searchParams.get('kind');
