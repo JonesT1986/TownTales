@@ -1,6 +1,7 @@
 // book-orders (Dec 14 2026): records PAID book orders from Stripe so they show on the admin Orders tab.
 // It only writes one row per paid checkout. It sends no email and prints nothing.
 // deno-lint-ignore-file no-explicit-any
+import { adminMail, confirmationMail, sendMail } from "./mail.ts";
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
 function safeEq(a: string, b: string) {
@@ -54,7 +55,7 @@ export function orderRow(s: any, accept: any | null) {
   };
 }
 
-export type Env = { secret: string; sb: string; key: string };
+export type Env = { secret: string; sb: string; key: string; mail?: { key: string; from: string; adminTo: string } };
 
 export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fetch, nowMs = Date.now()): Promise<{ status: number; body: any }> {
   if (req.method !== "POST") return { status: 405, body: { error: "POST only" } };
@@ -75,9 +76,28 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
   }
   const row = orderRow(s, accept);
   // One row per Stripe session: Stripe may send the same event twice, and a second copy must change nothing.
+  // return=representation gives back the row only when it is NEW, so emails go out once per order.
   const w = await fetchFn(`${env.sb}/rest/v1/book_orders?on_conflict=stripe_session_id`, {
-    method: "POST", headers: { ...h, Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(row),
+    method: "POST", headers: { ...h, Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(row),
   });
   if (!w.ok) { console.error("book-orders write", (await w.text()).slice(0, 300)); return { status: 500, body: { error: "Could not save" } }; }
-  return { status: 200, body: { ok: true, recorded: row.stripe_session_id } };
+  const made = (await w.json().catch(() => []))[0];
+  // The order is already saved, so an email problem must never make Stripe retry or lose the order.
+  if (made && env.mail && env.mail.key) {
+    try { await emails(made, env, fetchFn, h); } catch (e) { console.error("book-orders email", String((e as Error).message).slice(0, 300)); }
+  }
+  return { status: 200, body: { ok: true, recorded: row.stripe_session_id, new: !!made } };
+}
+
+async function emails(o: any, env: Env, fetchFn: typeof fetch, h: Record<string, string>) {
+  const mail = env.mail!;
+  const get = async (path: string) => { const r = await fetchFn(`${env.sb}/rest/v1/${path}`, { headers: h }); return r.ok ? await r.json() : []; };
+  const townName = o.town ? ((await get(`towns?slug=eq.${encodeURIComponent(o.town)}&select=name`))[0]?.name ?? o.town) : "your town";
+  const treeId = str(o.addons?.tree, 60);
+  const treeTitle = /^[\w-]{1,60}$/.test(treeId) ? ((await get(`family_trees?id=eq.${treeId}&select=title`))[0]?.title ?? null) : null;
+  const cfg = { key: mail.key, from: mail.from };
+  let sent = false;
+  if (o.email) { await sendMail(cfg, o.email, confirmationMail(o, townName, treeTitle), fetchFn); sent = true; }
+  if (sent) await fetchFn(`${env.sb}/rest/v1/book_orders?id=eq.${o.id}`, { method: "PATCH", headers: h, body: JSON.stringify({ confirm_sent_at: new Date().toISOString() }) });
+  if (mail.adminTo) await sendMail(cfg, mail.adminTo, adminMail(o, townName), fetchFn);
 }
