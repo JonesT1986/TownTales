@@ -104,13 +104,20 @@
       (fin.length ? "<h3>Done (latest " + fin.length + ")</h3><div class=\"stack\">" + fin.map(orderCard).join("") + "</div>" : "");
   };
 
-  var pf = { q: "", kind: "", yes: false, open: "" };
+  var pf = { q: "", kind: "", yes: false, open: "", gone: [] };
+  // One compact row per person (Dec 14 2026). Delete hides the row for good: the sync never un-hides it.
+  var ROW = "border-bottom:1px solid var(--rule);padding:7px 2px;overflow-wrap:anywhere";
+  var MINI = "border:0;background:none;padding:6px 8px;font:700 .85rem var(--body);cursor:pointer;text-decoration:underline;color:";
   function personCard(p) {
     var open = pf.open === p.id;
-    var flags = (p.do_not_contact ? '<span class="pill new">Do not contact</span> ' : "") + (p.ok_marketing_at ? '<span class="pill doc">Said yes to emails</span> ' : "") + (p.replied ? '<span class="pill doc">Replied</span>' : "");
-    return '<div class="qitem" data-person="' + p.id + '"><div class="top"><h3>' + esc(p.name || p.email) + "</h3><span>" + flags + "</span></div>" +
-      '<p class="small">' + esc(p.email) + (p.towns.length ? " · " + esc(p.towns.join(", ")) : "") + (p.contacted_at ? " · emailed " + esc(p.contacted_at) : "") + "<br><span class=\"muted\">" + esc(p.sources.join(", ")) + "</span></p>" +
-      (open ? personForm(p) : '<button class="btn sm alt" data-hub="p-open" data-id="' + p.id + '">Edit</button>') + "</div>";
+    var flags = (p.do_not_contact ? ' <span class="pill new">Do not contact</span>' : "") + (p.ok_marketing_at ? ' <span class="pill doc">Said yes</span>' : "") + (p.replied ? ' <span class="pill doc">Replied</span>' : "");
+    var who = esc(p.name || p.email);
+    return '<div data-person="' + p.id + '" style="' + ROW + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<div style="min-width:0;font-size:.85rem;line-height:1.35"><b style="font-size:.95rem">' + who + "</b>" + flags + "<br>" +
+      (p.name ? esc(p.email) + " · " : "") + '<span class="muted">' + esc([p.sources.join(", "), p.towns.join(", "), p.contacted_at ? "emailed " + p.contacted_at : ""].filter(Boolean).join(" · ")) + "</span></div>" +
+      '<div style="flex:none;white-space:nowrap"><button type="button" style="' + MINI + 'var(--denim)" data-hub="p-open" data-id="' + (open ? "" : p.id) + '" aria-label="' + (open ? "Close " : "Edit ") + who + '">' + (open ? "Close" : "Edit") + "</button>" +
+      '<button type="button" style="' + MINI + 'var(--bad)" data-hub="p-del" data-id="' + p.id + '" aria-label="Delete ' + who + '">Delete</button></div></div>' +
+      (open ? '<div class="stack" style="gap:10px;padding:10px 0">' + personForm(p) + "</div>" : "") + "</div>";
   }
   function field(id, label, val, type) { return '<div class="field"><label for="' + id + '">' + label + '</label><input type="' + (type || "text") + '" id="' + id + '" value="' + esc(val || "") + '"></div>'; }
   function tick(id, label, on) { return '<label class="check"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "> <span>" + label + "</span></label>"; }
@@ -130,8 +137,9 @@
   }
   function peopleList() {
     var s = shownPeople();
-    return '<p class="small muted">' + s.length + " of " + data.people.people.length + (s.length > 100 ? ". Showing the first 100; search to narrow." : "") + "</p>" +
-      s.slice(0, 100).map(personCard).join("");
+    var gone = pf.gone.map(function (g) { return '<p class="small" role="status">Deleted ' + esc(g.name || g.email) + '. <button type="button" class="btn sm alt" data-hub="p-undo" data-id="' + g.id + '">Undo</button></p>'; }).join("");
+    return gone + '<p class="small muted">' + s.length + " of " + data.people.people.length + (s.length > 100 ? ". Showing the first 100; search to narrow." : "") + "</p>" +
+      "<div>" + s.slice(0, 100).map(personCard).join("") + "</div>";
   }
   A.people = function () {
     var n = need("people"); if (n) return n;
@@ -140,7 +148,7 @@
       tick("pp-yes", "Only people who said yes to emails", pf.yes) +
       '<p class="small muted">Sales emails go only to people who said yes.</p>' +
       (pf.open === "new" ? '<div class="qitem">' + personForm({}) + "</div>" : '<p><button class="btn sm" data-hub="p-open" data-id="new">Add a person or organization</button></p>') +
-      '<div class="stack" id="pp-list">' + peopleList() + "</div>";
+      '<div id="pp-list">' + peopleList() + "</div>";
   };
 
   function link(t) { return location.origin + "/review/" + t; }
@@ -163,6 +171,8 @@
       '<div class="stack">' + books + "</div>";
   };
 
+  // Redraw only the list, so the page doesn't jump while you clean it up.
+  function drawPeople() { var l = document.getElementById("pp-list"); if (l) l.innerHTML = peopleList(); else route(); }
   function say(id, t, ok) { var m = document.getElementById(id); if (m) { m.textContent = t; m.className = "tt-msg " + (ok ? "ok" : "err"); } }
   function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; }
   function on(id) { var e = document.getElementById(id); return !!(e && e.checked); }
@@ -195,6 +205,23 @@
     if (a === "l-copy") return copy(link(b.getAttribute("data-t")), b);
     if (a === "p-kind") { pf.kind = b.getAttribute("data-k"); return route(); }
     if (a === "p-open") { pf.open = id; return route(); }
+    if (a === "p-del") {
+      b.disabled = true;
+      return api("person-save", { id: id, hidden: true }).then(function () {
+        var list = data.people.people, i = list.findIndex(function (p) { return p.id === id; });
+        if (i >= 0) { var g = list.splice(i, 1)[0]; g.at = i; pf.gone.push(g); }
+        if (pf.open === id) pf.open = "";
+        drawPeople();
+      }, fail);
+    }
+    if (a === "p-undo") {
+      b.disabled = true;
+      return api("person-save", { id: id, hidden: false }).then(function (r) {
+        var j = pf.gone.findIndex(function (g) { return g.id === id; }), g = j >= 0 ? pf.gone.splice(j, 1)[0] : null;
+        data.people.people.splice(g ? g.at : 0, 0, r.person);
+        drawPeople();
+      }, fail);
+    }
     if (a === "p-save") {
       var row = { name: val("pe-name"), kind: val("pe-kind"), towns: val("pe-towns").split(",").map(function (s) { return s.trim(); }).filter(Boolean), contacted_at: val("pe-date") || null, replied: on("pe-replied"), do_not_contact: on("pe-dnc"), note: val("pe-note") };
       if (id) row.id = id; else row.email = val("pe-email");
