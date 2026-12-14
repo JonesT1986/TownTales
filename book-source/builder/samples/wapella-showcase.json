@@ -522,6 +522,7 @@
   "blank_plates": 6,
   "blank_register": 2,
   "blank_memorial_lines": 16,
-  "blank_note": "Want more room? When you order, choose how many extra blank spaces you want on your tree, in the register and on this page."
+  "blank_note": "Want more room? When you order, choose how many extra blank spaces you want: on your family tree, in the register, on the Remembered page and here in the Roll of Remembrance.",
+  "blank_roll": 42
  }
 }

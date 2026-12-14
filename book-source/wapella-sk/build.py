@@ -71,7 +71,7 @@ def dates(b, d):
     return "<i>no dates recorded</i>"
 
 
-def roll_html():
+def roll_html(blanks=0, note=""):
     groups = [
         ("Wapella Community Cemetery", "roll-community.txt"),
         ("St. Paul’s Cemetery", "roll-stpauls.txt"),
@@ -93,7 +93,15 @@ def roll_html():
         parts.append(f"<h3 class='rl-cem'>{esc(title)} <span>({len(es):,} names)</span></h3><ul class='roll'>{''.join(items)}</ul>")
     return (f"<section class='roll-sec' id='roll'><h2 class='fm-h' data-toc='Roll of Remembrance'>Roll of Remembrance</h2>"
             f"<p class='bm-intro'>{total:,} people recorded in the cemeteries of the Wapella district, listed by surname. "
-            f"Dates are as the cemetery transcriptions give them.</p>{''.join(parts)}</section>"), total
+            f"Dates are as the cemetery transcriptions give them.</p>{''.join(parts)}{roll_blank_html(blanks, note)}</section>"), total
+
+
+def roll_blank_html(n, note=""):
+    if not n:
+        return ""
+    lis = "".join("<li class='rl-blank'><span class='bl-n'></span><span class='bl-d'>Born <i></i> Died <i></i></span></li>" for _ in range(n))
+    return (f"<div class='rl-add'><h3 class='rl-cem'>Names to Add</h3><p class='bm-intro'>Write in anyone from the district who is missing from this roll: family, neighbours, people buried elsewhere.</p><ul class='roll roll-blank'>{lis}</ul>"
+            + (f"<p class='blank-note'>{esc(note)}</p>" if note else "") + "</div>")
 
 
 def glance_html():
@@ -205,6 +213,12 @@ figcaption .credit { display: block; font-style: normal; font-size: 8.5pt; color
 ul.roll { list-style: none; padding: 0; margin: 0; columns: 3; column-gap: 0.22in; font-size: 9.2pt; line-height: 1.25; }
 ul.roll li { break-inside: avoid; padding-left: 0.8em; text-indent: -0.8em; margin-bottom: 2.2pt; }
 ul.roll .rl-d { display: block; color: #333; padding-left: 0.8em; text-indent: 0; }
+ul.roll-blank li { text-indent: 0; padding-left: 0; margin-bottom: 9pt; }
+ul.roll-blank .bl-n { display: block; border-bottom: 0.8px solid #6b5b3e; height: 13pt; }
+ul.roll-blank .bl-d { display: block; font-size: 7.5pt; color: #6b5b3e; margin-top: 2pt; }
+ul.roll-blank .bl-d i { display: inline-block; width: 30%; border-bottom: 0.6px solid #9a8a6a; height: 8pt; }
+.rl-add { break-before: page; }
+.rl-add .blank-note { margin-top: 10pt; border: 2px solid #B4512C; background: #fbf0ea; padding: 6pt 10pt; font-weight: bold; font-size: 10.5pt; color: #8F3E1F; text-align: center; }
 ul.roll .nee { font-style: italic; }
 ul.roll li.rl-letter { font: 11pt Anton; margin: 5pt 0 2pt; text-indent: 0; padding: 0; break-after: avoid; }
 
@@ -223,11 +237,11 @@ ul.src li { font-size: 10pt; margin-bottom: 4pt; text-align: left; }
 """
 
 
-def build(kind, extra_html="", extra_toc="", extra_css="", out_name=None):
+def build(kind, extra_html="", extra_toc="", extra_css="", out_name=None, roll_blanks=0, blank_note=""):
     f = FORMATS[kind]
     parts = [read(f"ms/{n}") for n in sorted(os.listdir(os.path.join(ROOT, "ms"))) if n.endswith(".html")]
     body = "\n".join(parts)
-    roll, total = roll_html()
+    roll, total = roll_html(roll_blanks, blank_note)
     body = body.replace("<!--ROLL-->", roll).replace("<!--GLANCE-->", extra_html + glance_html())
     if extra_toc:
         body = body.replace('<li class="toc-part">At the Back of the Book</li>', extra_toc + '<li class="toc-part">At the Back of the Book</li>', 1)

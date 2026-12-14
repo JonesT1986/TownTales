@@ -325,7 +325,7 @@ def family_html(fam, allow_living=False):
                               fam.get("subtitle") or "", allow_living, int(fam.get("blank_plates") or 0))
     out.append(f"<div class='tree-page'>{fancy or tree_svg(people, gen, spouses, nm_plain, life)}"
                "<p class='small'>Grey name plates are living family members, shown by first name only."
-               + (" Dashed plates are left blank for you to write in family members and draw your own branches." if fam.get("blank_plates") else "")
+               + (" Dashed plates at the top are left blank for the next generation: write in a name and draw the branch." if fam.get("blank_plates") else "")
                + (" <b>Extra blank spaces are available when you order.</b>" if fam.get("blank_plates") else "") + "</p></div>")
     for h in fam.get("histories") or []:
         out.append(f"<div class='fam-story'><h3>{esc(h.get('title'))}</h3>"
@@ -608,7 +608,9 @@ def main():
             extra = family_html(d.get("family"), a.allow_living) if d.get("family") else ""
             toc = '<li class="toc-part">Families</li><li><a href="#family"></a></li>' if extra else ""
             fam_css = open(os.path.join(HERE, "book.css"), encoding="utf-8").read().split("/* families */")[-1] if extra else ""
-            built, pages = mod.build(kind, extra, toc, fam_css, f"showcase-{kind}.pdf" if extra else None)
+            fm = d.get("family") or {}
+            built, pages = mod.build(kind, extra, toc, fam_css, f"showcase-{kind}.pdf" if extra else None,
+                                     int(fm.get("blank_roll") or 0), fm.get("blank_note") or "")
             starts = starts or outline_starts(built)
             os.replace(built, pdf) if os.path.dirname(built) != out else None
         else:
