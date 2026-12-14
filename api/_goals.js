@@ -38,7 +38,7 @@ const CSS = `<style>
 .gl-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .gl-lv div{border:2px solid var(--rule);padding:12px}.gl-lv div.ok{border-color:var(--ok);background:#EEF3EA}.gl-lv b{display:block;font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
 .gl-vote{border-top:3px dashed var(--ink);padding-top:14px;display:flex;flex-direction:column;gap:12px}
-.gl-addons{border:2px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.gl-addons legend{font-weight:700;padding:0 6px}.gl-off{opacity:.55}.gl-off select,.gl-off input{cursor:not-allowed}.gl-lock{margin:0}
+.gl-addons{border:2px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.gl-addons legend{font-weight:700;padding:0 6px}.gl-off{opacity:.55}.gl-off select,.gl-off input{cursor:not-allowed}.gl-lock{margin:0}.gl-rem-list{list-style:none;padding:0;margin:4px 0;max-height:260px;overflow:auto}.gl-rem-list li{margin:3px 0}.gl-x{margin-left:6px;font-size:.85em;padding:1px 8px;cursor:pointer}
 .gl-warn{border:3px solid #B00020;background:#FDECEC;color:#B00020;padding:14px 16px}.gl-warn ul{margin:6px 0 0;padding-left:20px}.gl-warn li{margin:4px 0}.gl-warn-check{color:#B00020;font-weight:700}
 </style>`;
 
@@ -49,10 +49,33 @@ const ACCEPT_JS = `<script>(function(){var f=document.getElementById("gl-acc");i
 if(f.getAttribute("data-demo")){m.textContent="This is an example only. Nothing was saved.";return}
 if(!f.elements.ok.checked){m.textContent="Please tick the box to show you've read the warning.";return}
 if(!f.elements.name.value.trim()||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(f.elements.email.value.trim())){m.textContent="Please add your name and a real email.";return}
-m.textContent="Saving…";var ad={};if(f.elements.tree&&f.elements.tree.value)ad.tree=f.elements.tree.value;if(f.elements.history&&f.elements.history.value)ad.history=f.elements.history.value;if(f.elements.remembrance&&f.elements.remembrance.checked)ad.remembrance=true;
+m.textContent="Saving…";var ad={};if(f.elements.tree&&f.elements.tree.value)ad.tree=f.elements.tree.value;if(f.elements.history&&f.elements.history.value)ad.history=f.elements.history.value;if(window.glRem){var rr=window.glRem();if(rr&&rr.err){m.textContent=rr.err;return}if(rr)ad.remembrance=rr.pick}
 fetch("${SB}/rest/v1/rpc/accept_timeline_v2",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value,p_addons:ad})})
 .then(function(r){return r.json()}).then(function(j){if(!j.ok){m.textContent=j.error||"Couldn't save that. Please try again.";return}
 m.textContent="Accepted. Pick your edition below.";var ab=document.getElementById("gl-addbuy");if(ab){var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var all=ab.querySelectorAll("[data-k]");for(var i=0;i<all.length;i++)all[i].hidden=all[i].getAttribute("data-k")!==k&&!(ad.remembrance&&all[i].getAttribute("data-k")==="rem");ab.hidden=!(k||ad.remembrance)}var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
+
+
+// Remembrance picker: all names (towns up to 1,500) or pick by family name / person. 150 names ≈ 1 page. The database re-counts on submit.
+const REM_PRICE = '$12.99';
+const REM_LINK = process.env.REMEMBRANCE_LINK || '';
+const REM_JS = `<script>(function(){var w=document.getElementById("gl-rem");if(!w)return;var T=w.getAttribute("data-town"),N=+w.getAttribute("data-total"),S=[],I={},H={apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"};
+var on=document.getElementById("gl-rem-on"),box=document.getElementById("gl-rem-box"),pk=document.getElementById("gl-rem-pick"),out=document.getElementById("gl-rem-n"),ch=document.getElementById("gl-rem-chips"),res=document.getElementById("gl-rem-res");
+function rpc(f,b){return fetch("${SB}/rest/v1/rpc/"+f,{method:"POST",headers:H,body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function mode(){var r=w.querySelector('[name=remmode]:checked')||w.querySelector('[name=remmode]');return r?r.value:"pick"}
+function pick(){return mode()==="all"?{all:true}:{surnames:S.slice(),ids:Object.keys(I)}}
+function pages(n){return Math.max(1,Math.ceil(n/150))}
+function show(n){w.setAttribute("data-n",n);out.style.color=n>1500?"#B00020":"";out.textContent=n?n.toLocaleString("en-CA")+" names picked, about "+pages(n)+" pages"+(n>1500?". That's over 1,500, please remove some.":" (max 1,500)."):"No names picked yet."}
+function count(){if(mode()==="all"){show(N);return}if(!S.length&&!Object.keys(I).length){show(0);return}out.textContent="Counting…";rpc("remembrance_count",{p_town:T,p_pick:pick()}).then(show).catch(function(){out.textContent=""})}
+function chips(){ch.innerHTML="";var any=false;S.forEach(function(s,i){any=true;chip("All "+s+" names",function(){S.splice(i,1)})});Object.keys(I).forEach(function(k){any=true;chip(I[k],function(){delete I[k]})});if(!any){var li=document.createElement("li");li.className="small muted";li.textContent="Nothing picked yet.";ch.appendChild(li)}count()}
+function chip(t,rm){var li=document.createElement("li"),b=document.createElement("button");li.textContent=t+" ";b.type="button";b.className="gl-x";b.textContent="Remove";b.onclick=function(){rm();chips();find()};li.appendChild(b);ch.appendChild(li)}
+on.addEventListener("change",function(){box.hidden=!on.checked;count()});
+w.querySelectorAll("[name=remmode]").forEach(function(r){r.addEventListener("change",function(){pk.hidden=mode()==="all";count()})});
+function add(){var i=document.getElementById("gl-rem-sur"),v=i.value.trim();if(v.length<2)return;if(S.map(function(x){return x.toLowerCase()}).indexOf(v.toLowerCase())<0)S.push(v);i.value="";chips()}
+document.getElementById("gl-rem-add").onclick=add;document.getElementById("gl-rem-sur").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();add()}});
+var tm;function find(){var q=document.getElementById("gl-rem-q").value.trim();clearTimeout(tm);if(q.length<2){res.innerHTML="";return}tm=setTimeout(function(){rpc("remembrance_search",{p_town:T,p_q:q}).then(function(a){res.innerHTML="";if(!a.length){var li=document.createElement("li");li.className="small muted";li.textContent="No one by that name.";res.appendChild(li);return}
+a.forEach(function(m){var li=document.createElement("li"),l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=!!I[m.id];var t=m.name+(m.born||m.died?" ("+(m.born||"?")+" – "+(m.died||"?")+")":"");c.onchange=function(){if(c.checked)I[m.id]=t;else delete I[m.id];chips()};l.className="bk-check";l.appendChild(c);l.appendChild(document.createTextNode(" "+t+(m.cemetery?", "+m.cemetery:"")));li.appendChild(l);res.appendChild(li)})})},300)}
+document.getElementById("gl-rem-q").addEventListener("input",find);
+window.glRem=function(){if(!on.checked)return null;var n=+(w.getAttribute("data-n")||0);if(!n)return{err:"Please pick some remembrance names, or untick that box."};if(n>1500)return{err:"Please pick 1,500 remembrance names or fewer."};return{pick:pick()}}})()</script>`;
 
 // Family add-ons on the order form. Each one is locked until the town already has something to print, and the buyer
 // must pick (connect) the exact tree or family history they want. The database re-checks every pick (accept_timeline_v2).
@@ -66,9 +89,20 @@ function addonsBlock(p) {
   const hs = hist.length
     ? `<div class="field"><label for="gl-hist">Family history pages</label><select id="gl-hist" name="history"><option value="">Don't add one</option>${hist.map((h) => `<option value="${esc(h)}">The ${esc(h)} family</option>`).join('')}</select></div>`
     : `<div class="field gl-off"><label>Family history pages</label><select disabled><option>Not available yet</option></select>${lock(`No family history has been sent in for ${name} yet. <a href="/${esc(p.town)}/family-history">Send one</a> and it unlocks here.`)}</div>`;
+  const pg = (n) => Math.max(1, Math.ceil(n / 150));
   const rm = rem > 0
-    ? `<label class="bk-check"><input type="checkbox" name="remembrance"> Add the remembrance pages (${rem.toLocaleString('en-CA')} names from ${name})</label>`
-    : `<label class="bk-check gl-off"><input type="checkbox" disabled> Add the remembrance pages</label>${lock(`No remembrance names are on file for ${name} yet.`)}`;
+    ? `<div class="gl-rem" id="gl-rem" data-town="${esc(p.town)}" data-total="${rem}"><label class="bk-check"><input type="checkbox" name="remembrance" id="gl-rem-on"> Add remembrance pages: ${REM_PRICE}, up to 1,500 names</label>
+<div id="gl-rem-box" class="stack" hidden>
+${rem <= 1500
+    ? `<label class="bk-check"><input type="radio" name="remmode" value="all" checked> All ${rem.toLocaleString('en-CA')} names from ${name} (about ${pg(rem)} pages)</label><label class="bk-check"><input type="radio" name="remmode" value="pick"> Only the names I pick</label>`
+    : `<p class="small"><b>${name} has ${rem.toLocaleString('en-CA')} names</b>, too many to print them all. Pick up to 1,500.</p><input type="hidden" name="remmode" value="pick">`}
+<div id="gl-rem-pick" class="stack"${rem <= 1500 ? ' hidden' : ''}>
+<div class="field"><label for="gl-rem-sur">Add a whole family by last name</label><div class="btns"><input type="text" id="gl-rem-sur" placeholder="e.g. Nixon"><button type="button" class="btn alt" id="gl-rem-add">Add family</button></div></div>
+<div class="field"><label for="gl-rem-q">Or find one person</label><input type="search" id="gl-rem-q" placeholder="Type a name"><ul class="gl-rem-list" id="gl-rem-res"></ul></div>
+<div><b>Picked</b><ul class="gl-rem-list" id="gl-rem-chips"><li class="small muted">Nothing picked yet.</li></ul></div>
+</div>
+<p class="small" id="gl-rem-n" role="status"></p></div></div>${REM_JS}`
+    : `<label class="bk-check gl-off"><input type="checkbox" disabled> Add remembrance pages</label>${lock(`No remembrance names are on file for ${name} yet.`)}`;
   return `<fieldset class="gl-addons"><legend>Add to your book (optional)</legend>
 <p class="small muted">You can only add what already exists on the site. Pick the exact one you want printed. Add-ons are paid for separately.</p>
 ${tree}${hs}${rm}</fieldset>`;
@@ -100,7 +134,7 @@ ${addonsBlock(p)}
 <a class="btn alt" data-k="tree" hidden href="https://buy.stripe.com/8x23cocXY9kp91Neyb2oE0i" rel="noopener">Pay for the family tree page · $9.99</a>
 <a class="btn alt" data-k="history" hidden href="https://buy.stripe.com/8x29AMaPQgMRem7ahV2oE0j" rel="noopener">Pay for the family history pages · $14.99</a>
 <a class="btn alt" data-k="both" hidden href="https://buy.stripe.com/bJe14gaPQ68d5PBgGj2oE0k" rel="noopener">Pay for the tree and history together · $19.99</a></div>
-<p class="small muted" data-k="rem" hidden>Remembrance pages: we'll email you the price before anything is charged.</p>
+${REM_LINK ? `<a class="btn alt" data-k="rem" hidden href="${esc(REM_LINK)}" rel="noopener">Pay for the remembrance pages · ${REM_PRICE}</a>` : `<p class="small muted" data-k="rem" hidden>Remembrance pages (${REM_PRICE}): we'll email you a payment link.</p>`}
 <p class="small muted">At checkout, type your town and the family name exactly as you picked it.</p></div>
 <p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p></div>
 ${ACCEPT_JS}</div>`;
