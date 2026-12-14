@@ -12,6 +12,7 @@ const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.searchParams.has('og')) return require('./_og')(res, String(url.searchParams.get('og')).toLowerCase());
   const slug = String(url.searchParams.get('slug') || '').toLowerCase();
   const isArchive = url.searchParams.get('sub') === 'archive';
   let towns = {};
@@ -59,7 +60,7 @@ module.exports = async (req, res) => {
   html = strip(html, /<title>[\s\S]*?<\/title>/i);
   html = strip(html, /<meta\s+name=["']description["'][^>]*>/gi);
   html = strip(html, /<link\s+rel=["']canonical["'][^>]*>/gi);
-  html = strip(html, /<meta\s+property=["']og:(title|description|url|type)["'][^>]*>/gi);
+  html = strip(html, /<meta\s+property=["']og:(title|description|url|type|image(:width|:height)?)["'][^>]*>/gi);
 
   const head = [
     `<title>${title}</title>`,
@@ -69,6 +70,10 @@ module.exports = async (req, res) => {
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${desc}">`,
     `<meta property="og:url" content="${canonical}">`,
+    `<meta property="og:image" content="${SITE}/og/${encodeURIComponent(slug)}.png">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
   ].join('\n');
 
   const charset = /<meta\s+charset=[^>]*>/i;

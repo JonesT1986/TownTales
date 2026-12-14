@@ -5,7 +5,7 @@
 //   /<town>/remembrance/<memorial>?certificate=1 → printable certificate for an honoured person
 //   /honour/thanks                               → where Stripe sends people after paying
 //   /donate/thanks                               → where Stripe sends people after a donation (kept here to stay under the function limit)
-const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
+const { SITE, SB, KEY, PROV, PROV_SLUG, esc, q, page, send, notFound, payNote } = require('./_shell');
 
 // Honour Pages switch on when HONOUR_PAYMENT_LINK (a Stripe Payment Link) is set in Vercel. Without it, no offer is shown anywhere.
 function honourCfg() {
@@ -119,6 +119,7 @@ function memForm(town, cems) {
 <div class="field"><label for="mf-rel">Your relationship to them</label><input type="text" id="mf-rel" name="rel" placeholder="e.g. Granddaughter"></div>
 </div>
 <div class="field"><label for="mf-email">Your email</label><input type="email" id="mf-email" name="email" required autocomplete="email"><span class="hint">Never shown. Only used if we have a question.</span></div>
+<label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="mf-err" role="alert"></p>
 <button class="btn" type="submit">Send for review</button>
 </form>
@@ -322,9 +323,28 @@ ${hasPhoto ? '' : `<div class="field"><label for="cp-file">A photo <span class="
 <div class="field"><label for="cp-rel">How are you related? <span class="hint">(optional)</span></label><input type="text" id="cp-rel" name="rel" maxlength="80" placeholder="e.g. granddaughter"></div></div>
 <div class="field"><label for="cp-email">Your email</label><input type="email" id="cp-email" name="email" required autocomplete="email"><span class="hint">Never shown. Only so we can reach you about this page.</span></div>
 <label class="hn-check"><input type="checkbox" name="ok" required> I'm family or knew ${fn}, and I have the right to share what I'm sending.</label>
+<label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="cp-err" role="alert"></p><button class="btn" type="submit">Send for review</button>
 <p class="small muted">We look at everything before it goes up, usually within a few days.${hasPhoto ? '' : ' Each person can have one free photo.'}</p>
 </form><div id="cp-done" role="status"></div></details>`;
+}
+
+// "Keep going" links under a memorial (Dec 8 2026): same last name, same cemetery. Never breaks the page.
+async function keepGoing(m, town, cem) {
+  const words = String(m.name || '').replace(/\([^)]*\)|"[^"]*"/g, ' ').replace(/,?\s+(jr|sr|ii|iii|iv)\.?$/i, '').trim().split(/\s+/);
+  const last = words.length > 1 ? words[words.length - 1].replace(/[^A-Za-zÀ-ÿ'-]/g, '') : '';
+  const base = `memorials?status=eq.published&id=neq.${encodeURIComponent(m.id)}&select=id,town,name,birth_date_label,death_date_label`;
+  const named = last.length > 1 ? `&name=ilike.${encodeURIComponent('* ' + last)}` : '';
+  const none = () => [];
+  const [here, near, away] = await Promise.all([
+    named ? q(`${base}&town=eq.${encodeURIComponent(town.slug)}${named}&order=name&limit=8`).catch(none) : [],
+    m.cemetery_id ? q(`${base}&cemetery_id=eq.${encodeURIComponent(m.cemetery_id)}&name=gt.${encodeURIComponent(m.name)}&order=name&limit=5`).catch(none) : [],
+    named ? q(`${base}&town=neq.${encodeURIComponent(town.slug)}${named}&order=has_content.desc&limit=6`, { timeout: 2500 }).catch(none) : [],
+  ]);
+  const townName = (s) => String(s).replace(/-[a-z]{2}$/, '').replace(/(^|-)([a-z])/g, (x, a, b) => (a ? ' ' : '') + b.toUpperCase());
+  const list = (title, rows, showTown) => rows.length ? `<h3>${esc(title)}</h3><ul>${rows.map((r) => `<li><a href="/${esc(r.town)}/remembrance/${encodeURIComponent(r.id)}">${esc(r.name)}</a>${showTown ? ` <span class="muted">${esc(townName(r.town))}</span>` : ''}</li>`).join('')}</ul>` : '';
+  const out = list(`Others named ${last} in ${town.name}`, here) + list(cem ? `Also at ${cem.name}` : 'Also in this cemetery', near) + list(`${last} in other towns`, away, true);
+  return out ? `<div class="rm-keep"><h2>Keep going</h2>${out}</div>` : '';
 }
 
 async function memorialPage(req, res, town, id, url) {
@@ -355,6 +375,7 @@ async function memorialPage(req, res, town, id, url) {
   contribs = contribs.filter((c) => c.kind === 'bio' || c.kind === 'family'); // only words count as content
   const hasContent = indexable(m, h, freePhotoRow, contribs);
   const bio = contribs.find((c) => c.kind === 'bio');
+  const more = await keepGoing(m, town, cem);
 
   const main = `<section class="wrap stack rm rm-person" style="padding-top:22px">
 ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembrance</a>`)}
@@ -372,10 +393,12 @@ ${m.note ? `<p class="rm-note">${esc(m.note)}</p>` : ''}
 ${srcHtml(m.source, m.source_url)}
 </div>
 <p class="small muted">Dates and places are shown exactly as the source records them.</p>
+${more}
 ${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg, videoCount: videos.length })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
 <div class="btns"><a class="btn${!h && cfg.link ? ' alt' : ''}" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
-<div class="rm-fix small"><p>Something wrong or missing? <a href="/#corrections">Tell us</a> and paste in this page's address:</p>
+<div class="rm-fix small"><div class="tt-r-row"><button type="button" class="btn sm alt" data-tt-report="${esc('Memorial: ' + m.name + ', ' + town.name)}" data-tt-town="${esc(town.slug)}" data-tt-link="${esc(pageUrl)}">Something wrong?</button></div>
+<noscript><p>Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></noscript>
 <div class="rm-copyrow"><code class="rm-url">${esc(pageUrl)}</code><button type="button" class="btn sm alt" data-copy-url="${esc(pageUrl)}">Copy address</button></div>
 <p class="rm-copied" role="status" aria-live="polite"></p></div>
 </section>`;
@@ -469,7 +492,7 @@ async function honourFormPage(req, res, town, id) {
     body = `${tg.status === 'pending' ? `<p class="notice info">We're still checking ${fn}'s record. Your Honour Page goes live together with it.</p>` : ''}
 <form class="formbox hn-form" data-tt-honourform data-mem="${esc(tg.id)}" data-link="${esc(cfg.link)}" novalidate>
 <div class="field"><label for="hn-story">${fn}'s story</label><textarea id="hn-story" name="story" maxlength="6000" rows="9" placeholder="Where they grew up, who they married, the work they did, what people remember about them."></textarea><span class="hint">Plain words are perfect. Leave a blank line between paragraphs.</span></div>
-<div class="field"><label for="hn-files">Photos <span class="hint">(up to 6)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
+<div class="field"><label for="hn-files">Photos <span class="hint">(up to 6)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple data-cam-max="6"><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
 <div class="field"><label for="hn-by">Placed by</label><input type="text" id="hn-by" name="by" maxlength="200" placeholder="e.g. The Anderson family"><span class="hint">Shown on the page as "Placed by …".</span></div>
 <div class="grid2">
 <div class="field"><label for="hn-name">Your name</label><input type="text" id="hn-name" name="name" required autocomplete="name"></div>
@@ -477,9 +500,11 @@ async function honourFormPage(req, res, town, id) {
 </div>
 <div class="field"><label for="hn-email">Your email</label><input type="email" id="hn-email" name="email" required autocomplete="email"><span class="hint">Never shown. For your receipt, and we'll email you when the page is live.</span></div>
 <label class="hn-check"><input type="checkbox" name="ok" required> I'm family (or have the family's blessing), and I have the right to share these photos and words.</label>
+<label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="small">Next you'll pay <b>${esc(cfg.price)}</b> securely with Stripe. A volunteer looks over every Honour Page before it goes live, usually within 2 days. If we can't publish it, you get a full refund.</p>
 <p class="err" id="hn-err" role="alert"></p>
 <button class="btn" type="submit">Continue to payment</button>
+${payNote('')}
 </form>`;
   }
   const main = `<section class="wrap stack rm rm-person" style="padding-top:22px">

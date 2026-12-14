@@ -1,3 +1,4 @@
+var TT_SHOWN = Date.now();
 /* TownTales add-ons (loaded on every page, after the app):
    1. Cemetery & Remembrance block on each town page (+ live search on /<town>/remembrance)
    2. Family "add someone" form (on /<town>/remembrance)
@@ -71,6 +72,7 @@
         p_note: v("note"), p_submitter_name: v("sname"), p_submitter_email: v("email"), p_relationship: v("rel"), p_attestation: v("src"),
       }).then(function (r) {
         if (!r || !r.ok) { err.textContent = (r && r.error) || "Couldn't send that. Please try again."; btn.disabled = false; btn.textContent = "Send for review"; return; }
+        if (window.ttConsent) window.ttConsent({ elements: { mkt: f.elements.mkt, email: f.elements.email } }, "memorial", f.getAttribute("data-town"));
         f.hidden = true;
         var hn = f.getAttribute("data-honour") && r.id ? '<div class="hn-offer hn-after"><p class="eyebrow">Want to do more?</p><h3>Give ' + esc(v("name")) + ' an Honour Page</h3><p>Add family photos and their life story to their page, with "Placed by" your family and a certificate to print. One time, no subscription.</p><div class="btns"><a class="btn" href="/' + encodeURIComponent(f.getAttribute("data-town")) + '/remembrance/' + encodeURIComponent(r.id) + '/honour">Add photos and their story</a></div></div>' : "";
         $("#mf-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We\'ve received ' + esc(v("name")) + '. A volunteer will look it over, usually within a few days, and then it will appear here as Community Memory with you named as the source.</p><p><a href="" data-act="mf-again">Add another person</a></p></div>' + hn;
@@ -110,16 +112,23 @@
       btn.disabled = true; btn.textContent = "Sending…";
       // Nov 27 2026: RM pages use the same form with data-rm; those go to rm_book_interest.
       var rmSlug = f.getAttribute("data-rm");
-      var row = { name: v("name").slice(0, 120), email: v("email").slice(0, 200).toLowerCase(), format: v("format"), copies: parseInt(v("copies"), 10) || 1, updates_ok: f.elements.updates.type === "hidden" ? true : !!f.elements.updates.checked };
+      var row = { name: v("name").slice(0, 120), email: v("email").slice(0, 200).toLowerCase(), format: "unsure", copies: 1, updates_ok: f.elements.updates.type === "hidden" ? true : !!f.elements.updates.checked };
       if (rmSlug) row.rm = rmSlug; else row.town = f.getAttribute("data-town");
+      // Dec 8 2026: one request, any number of each edition.
+      var kinds = [["qty_paperback", "softcover"], ["qty_hardcover", "hardcover"], ["qty_digital", "digital"]].filter(function (k) { return f.elements[k[0]] && +v(k[0]) > 0; });
+      if (kinds.length) {
+        row.format = kinds.length > 1 ? "both" : kinds[0][1];
+        row.copies = kinds.reduce(function (s, k) { row[k[0]] = +v(k[0]); return s + row[k[0]]; }, 0);
+      }
       fetch(SB + "/rest/v1/" + (rmSlug ? "rm_book_interest" : "book_interest"), { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }),
         body: JSON.stringify(row) })
         .then(function (r) {
           if (!r.ok) throw new Error("save");
+          if (window.ttConsent) window.ttConsent(f, "book request", row.town || row.rm);
           f.hidden = true;
           var share = f.getAttribute("data-share");
           $("#bk-done").innerHTML = f.getAttribute("data-waitlist")
-            ? '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you at <b>' + esc(v("email")) + '</b> when ' + (rmSlug ? "the RM\'s" : "this town\'s") + ' book is ready, with a link to look through it first.</p>' +
+            ? '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. ' + (rmSlug ? 'We\'ll email you at <b>' + esc(v("email")) + '</b> when the RM\'s book is ready to be printed.' : 'A confirmation is on its way to <b>' + esc(v("email")) + '</b>. We\'ll email you again when this town\'s book is ready to be printed.') + '</p>' +
               (share ? '<p>Know someone from here? The more people ask, the sooner the book gets built.</p><div class="btns"><a class="btn sm" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(location.href.split("#")[0]) + '" rel="noopener" target="_blank">Share on Facebook</a><a class="btn sm alt" href="mailto:?subject=' + encodeURIComponent("A history book about " + (document.title.split(",")[0] || "our town")) + "&body=" + share + '">Email a friend</a></div>' : "") + "</div>"
             : '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you the price and let you know when your copy is ready to order.</p></div>';
         })
@@ -156,7 +165,7 @@
     var view = $("#view"); if (!view || $("#tt-book", view)) return;
     var anchor = $("#history", view); if (!anchor) return;
     var put = function (html) {
-      if ($("#tt-book", view)) return;
+      if ($("#tt-book", view) || !anchor.parentNode) return; // page already changed
       var sec = document.createElement("section"); sec.className = "wrap"; sec.id = "tt-book";
       sec.innerHTML = '<div class="grow" style="max-width:none">' + html + "</div>";
       anchor.parentNode.insertBefore(sec, anchor);
@@ -167,7 +176,7 @@
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book">See the book</a><a class="btn alt" href="/' + esc(t.slug) + '/book#order">Buy a copy</a></div>');
     };
     var ask = function () {
-      put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Don\'t see ' + esc(tn) + '\'s book yet?</h2><p>Request it. When it\'s finished we\'ll email you a link to look through it, and you decide if you want a copy.</p>' +
+      put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Don\'t see ' + esc(tn) + '\'s book yet?</h2><p>Request it. You\'ll get an email confirming you\'re on the list, then another when it\'s ready to be printed.</p>' +
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book#request">Request the ' + esc(tn) + ' book</a></div>');
     };
     goalBar(t);
@@ -176,6 +185,16 @@
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) { rows && rows.length ? ready() : ask(); })
       .catch(function () { ask(); });
+  }
+
+  /* ---------- 10b: family histories on the town page ---------- */
+  function familyBlock(t) {
+    var view = $("#view"); if (!view || $("#tt-famhist", view)) return;
+    var anchor = $("#history", view); if (!anchor) return;
+    var tn = townName(), sec = document.createElement("section"); sec.className = "wrap"; sec.id = "tt-famhist";
+    sec.innerHTML = '<div class="grow" style="max-width:none"><p class="eyebrow">Family histories</p><h2>Is your family part of ' + esc(tn) + "'s story?</h2><p>Send your family's pages from an old history book, then let relatives add what's new or fix what's wrong.</p>" +
+      '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/family-history">Family histories of ' + esc(tn) + "</a></div></div>";
+    anchor.parentNode.insertBefore(sec, anchor);
   }
 
   /* ---------- 11: RM page forms (Nov 28 2026) ---------- */
@@ -216,7 +235,7 @@
       var err = $("#rh-err"), btn = f.querySelector('button[type="submit"]');
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       err.textContent = "";
-      if (v("website")) return;
+      if (v("hp_site") && Date.now() - TT_SHOWN < 3000) return;
       var both = f.elements.where && f.elements.where.value === "both";
       var towns = both ? $$('input[name="town"]:checked', f).map(function (c) { return c.value; }) : [];
       if (both && !towns.length) return (err.textContent = "Please tick at least one town, or choose just the RM page.");
@@ -281,7 +300,7 @@
       var err = $("#mp-err"), btn = f.querySelector('button[type="submit"]');
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       err.textContent = "";
-      if (v("website")) return;
+      if (v("hp_site") && Date.now() - TT_SHOWN < 3000) return;
       if (!v("title")) return (err.textContent = "Please tell us what the map is.");
       var link = v("link").replace(/\s+/g, "");
       if (link && !/^https?:\/\//i.test(link)) link = "https://" + link.replace(/^\/+/, "");
@@ -517,7 +536,7 @@
     return '<details class="cl-form"' + (location.hash.indexOf("clip") >= 0 || window.ttOpenClip ? " open" : "") + '><summary class="btn">Share a newspaper clipping</summary>' +
       '<form class="formbox" data-tt-clipform novalidate style="margin-top:14px">' +
       '<p>Take a clear photo of the clipping, flat and in good light. We\'ll type out the words so they can be searched. Everything is checked before it appears.</p>' +
-      '<div class="field"><label for="cl-file">Photo or scan of the clipping</label><input type="file" id="cl-file" name="file" accept="image/*"><div class="cl-prev" id="cl-prev"></div></div>' +
+      '<div class="field"><label for="cl-file">Photos or scans of the clipping</label><input type="file" id="cl-file" name="file" accept="image/*" multiple data-cam-max="12"><span class="hint">You can add up to 12 at once.</span><div class="cl-prev" id="cl-prev"></div></div>' +
       '<div class="grid2"><div class="field"><label for="cl-paper">Newspaper <span class="hint">(if you know it)</span></label><input type="text" id="cl-paper" name="paper" placeholder="e.g. the ' + esc(tn) + ' paper"></div>' +
       '<div class="field"><label for="cl-date">Date <span class="hint">(if you know it)</span></label><input type="text" id="cl-date" name="date" placeholder="e.g. June 1952"></div></div>' +
       '<div class="field"><label for="cl-desc">Who\'s in it, what it shows <span class="hint">(optional)</span></label><textarea id="cl-desc" name="desc"></textarea></div>' +
@@ -543,29 +562,48 @@
   function wireClipForm(root, slug) {
     var f = $("[data-tt-clipform]", root); if (!f) return;
     var fi = $("#cl-file", f);
-    fi.addEventListener("change", function () { var p = $("#cl-prev", f), x = fi.files[0]; p.innerHTML = x && /^image\//.test(x.type) ? '<img alt="Preview" src="' + URL.createObjectURL(x) + '">' : ""; });
+    var sent = []; // clippings already saved, so trying again doesn't send them twice
+    fi.addEventListener("change", function () {
+      var xs = Array.prototype.slice.call(fi.files);
+      $("#cl-prev", f).innerHTML = xs.filter(function (x) { return /^image\//.test(x.type); }).map(function (x) { return '<img alt="Preview" src="' + URL.createObjectURL(x) + '">'; }).join("");
+      fi.setAttribute("data-cam-max", Math.max(0, 12 - xs.length));
+    });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
-      var err = $("#cl-err", f), btn = f.querySelector('button[type="submit"]'), file = fi.files[0];
+      var err = $("#cl-err", f), btn = f.querySelector('button[type="submit"]'), files = Array.prototype.slice.call(fi.files);
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       err.textContent = "";
-      if (!file) return (err.textContent = "Please choose a photo of the clipping.");
-      if (!/^image\//.test(file.type)) return (err.textContent = "Please choose a photo (JPG or PNG).");
-      if (file.size > 30 * 1024 * 1024) return (err.textContent = "That photo is very large. Please choose a smaller one.");
+      if (!files.length) return (err.textContent = "Please choose a photo of the clipping.");
+      if (files.length > 12) return (err.textContent = "Please send up to 12 at a time. You can send more after.");
+      if (files.some(function (x) { return !/^image\//.test(x.type); })) return (err.textContent = "Please choose photos (JPG or PNG).");
+      if (files.some(function (x) { return x.size > 30 * 1024 * 1024; })) return (err.textContent = "One of those photos is very large. Please choose a smaller one.");
       if (!okEmail(v("email"))) return (err.textContent = v("email") ? "That email address doesn't look right." : "Please add your email. It's never shown.");
-      btn.disabled = true; btn.textContent = "Sending… please wait";
-      shrink(file).then(function (blob) {
-        if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("That photo is too large (15 MB maximum)."), { user: 1 });
-        var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
-        var path = slug + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
-        return fetch(SB + "/storage/v1/object/clippings/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
-          .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/clippings/" + path; });
-      }).then(function (imageUrl) {
-        return rpc("submit_clipping", { p_town: slug, p_image_url: imageUrl, p_paper_name: v("paper"), p_date_label: v("date"), p_description: v("desc"), p_submitter_name: v("name"), p_submitter_email: v("email") });
-      }).then(function (r) {
-        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+      btn.disabled = true;
+      function one(file) {
+        return shrink(file).then(function (blob) {
+          if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("That photo is too large (15 MB maximum)."), { user: 1 });
+          var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+          var path = slug + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+          return fetch(SB + "/storage/v1/object/clippings/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
+            .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/clippings/" + path; });
+        }).then(function (imageUrl) {
+          return rpc("submit_clipping", { p_town: slug, p_image_url: imageUrl, p_paper_name: v("paper"), p_date_label: v("date"), p_description: v("desc"), p_submitter_name: v("name"), p_submitter_email: v("email") });
+        }).then(function (r) {
+          if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+          sent.push(file);
+        });
+      }
+      var chain = Promise.resolve();
+      files.forEach(function (file, i) {
+        chain = chain.then(function () {
+          if (sent.indexOf(file) >= 0) return;
+          btn.textContent = files.length > 1 ? "Sending " + (i + 1) + " of " + files.length + "…" : "Sending… please wait";
+          return one(file);
+        });
+      });
+      chain.then(function () {
         f.hidden = true;
-        $("#cl-done", root).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>Your clipping is in. We\'ll type out the words and check it, then it will appear here with your name on it.</p></div>';
+        $("#cl-done", root).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>' + (files.length > 1 ? "Your " + files.length + " photos are in. We\'ll type out the words and check them, then they will appear here with your name on them." : "Your clipping is in. We\'ll type out the words and check it, then it will appear here with your name on it.") + '</p></div>';
       }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send the clipping"; });
     });
   }
@@ -581,10 +619,10 @@
     }
     fi.addEventListener("change", function () {
       Array.prototype.slice.call(fi.files).forEach(function (x) { if (/^image\//.test(x.type) && picked.length < 6) picked.push({ file: x, preview: URL.createObjectURL(x), caption: "" }); });
-      fi.value = ""; draw();
+      fi.value = ""; fi.setAttribute("data-cam-max", 6 - picked.length); draw();
     });
     prev.addEventListener("input", function (e) { var i = e.target.getAttribute("data-cap"); if (i != null) picked[+i].caption = e.target.value; });
-    prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); draw(); } });
+    prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); fi.setAttribute("data-cam-max", 6 - picked.length); draw(); } });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };
@@ -610,6 +648,7 @@
         return rpc("submit_honour", { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        if (window.ttConsent) window.ttConsent(f, "honour page");
         btn.textContent = "Opening secure payment…";
         location.href = f.getAttribute("data-link") + "?client_reference_id=" + encodeURIComponent(r.id) + "&prefilled_email=" + encodeURIComponent(v("email"));
       }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Continue to payment"; });
@@ -680,6 +719,7 @@
           p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source"), p_video_url: v("video") || null });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        if (window.ttConsent) window.ttConsent(f, "memorial page");
         f.hidden = true;
         var code = esc(r.code || "");
         $("#cp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We got it. A volunteer looks at everything before it goes up, usually within a few days.</p>' +
@@ -784,14 +824,16 @@
     var host = $("section", view); if (!host) return;
     var sec = document.createElement("section");
     sec.className = "wrap stack"; sec.id = "tt-adm";
-    sec.innerHTML = '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
+    sec.innerHTML = '<div class="stack" id="tt-wait"><h2>Waiting on books</h2><p class="muted">Everyone who asked for a book, by town. Private: never shown on the site.</p><div class="btns"><button class="btn sm alt" data-tt="wl-show">Refresh list</button></div><div id="bk-wl" class="stack"></div></div>' +
+      '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
       '<div class="tt-qgroups">' +
       '<div class="tt-qg"><h3>Archive review</h3><p class="small muted">Newspaper clippings, photos, stories and documents. Clippings go here, never to Remembrance.</p><div class="btns"><button class="btn sm" data-tt="cl-load">Clippings waiting</button><button class="btn sm alt" data-tt="cl-all">All clippings (incl. approved)</button></div></div>' +
       '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button><button class="btn sm alt" data-tt="pg-load">Biographies, family and videos</button></div></div>' +
-      '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Book waitlist</button></div></div>' +
+      '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Finished books</button></div></div>' +
       '</div><div id="tt-adm-out" class="stack"></div>';
     host.parentNode.insertBefore(sec, host.nextSibling);
     linksBlock(sec);
+    if (adminKey()) loadWaitlistRows($("#bk-wl", sec));
     sec.addEventListener("click", function (e) {
       var b = e.target.closest("[data-tt]"); if (!b) return;
       var a = b.getAttribute("data-tt"), out = $("#tt-adm-out", sec);
@@ -800,6 +842,7 @@
       if (a === "cl-all") return loadCl(out, true);
       if (a === "ct-load") return loadContacts(out);
       if (a === "wl-load") return loadWaitlist(out);
+      if (a === "wl-show") return loadWaitlistRows($("#bk-wl", sec));
       if (a === "mp-load") return loadMemPhotos(out);
       if (a === "mp-ok") return memPhotoDecide(b, out, true);
       if (a === "mp-no") return memPhotoDecide(b, out, false);
@@ -814,6 +857,12 @@
       if (a === "bk-unready") return bkUnready(b, out);
       if (a === "wl-copy") return wlCopy(b);
       if (a === "wl-del") return wlDel(b, out);
+      if (a === "wl-msg1" || a === "wl-msgall") return wlCompose(b, a === "wl-msgall");
+      if (a === "wl-msend" || a === "wl-mtest") return wlMsgSend(b, a === "wl-mtest");
+      if (a === "wl-mclose") { var c = b.closest(".wl-compose"); if (c) c.remove(); return; }
+      if (a === "wl-hist") return wlHistory(b);
+      if (a === "wl-save") return wlSave(b);
+      if (a === "wl-csv") return wlCsv();
       if (a === "cl-tx") return clipTx(b);
       if (a === "cl-tlform") return clipTlForm(b);
       if (a === "hn-load") return loadHn(out);
@@ -1083,27 +1132,155 @@
     bn("unready", { slug: b.getAttribute("data-slug") }).then(function () { loadWaitlist(out); }, function (e) { window.alert(e.message); });
   }
   function loadWaitlist(out) {
-    out.innerHTML = '<div id="bk-ctl"></div><div id="bk-wl"></div>';
+    out.innerHTML = '<div id="bk-ctl"></div>';
     bkPanel($("#bk-ctl", out), out);
-    loadWaitlistRows($("#bk-wl", out));
+    var w = $("#bk-wl"); if (w) loadWaitlistRows(w);
+  }
+  function wlTown(t) {
+    var rm = t.indexOf("rm/") === 0, p = (rm ? t.slice(3) : t).split("-"), pv = p.length > 1 && p[p.length - 1].length === 2 ? p.pop().toUpperCase() : "";
+    return (rm ? "RM of " : "") + p.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(" ") + (pv ? ", " + pv : "");
   }
   function loadWaitlistRows(out) {
     out.innerHTML = '<p class="muted">Loading…</p>';
     api("waitlist").then(function (r) {
-      var rows = r.waitlist || [], by = {}, order = [];
-      rows.forEach(function (w) { var t = w.town || "(no town)"; if (!by[t]) { by[t] = []; order.push(t); } by[t].push(w); });
+      var rows = r.waitlist || [], by = {}, order = [], people = {};
+      rows.forEach(function (w) { var t = w.town || "(no town)"; if (!by[t]) { by[t] = []; order.push(t); } by[t].push(w); people[String(w.email || w.id).toLowerCase()] = 1; });
       order.sort(function (x, y) { return by[y].length - by[x].length || x.localeCompare(y); });
-      out.innerHTML = order.length ? "<h3>Book waitlist: " + rows.length + " " + (rows.length === 1 ? "person" : "people") + " in " + order.length + (order.length === 1 ? " town" : " towns") + "</h3>" +
-        '<p class="small muted">People who asked for their town\'s book. You get an email alert when a town reaches 10. Private: never shown on the site.</p>' +
+      var n = Object.keys(people).length;
+      var fmt = { digital: "Digital", print: "Printed", softcover: "Paperback", hardcover: "Hardcover", both: "Mixed", unsure: "Not sure yet" };
+      out.innerHTML = order.length ? "<p><b>" + n + (n === 1 ? " person" : " people") + " · " + rows.length + (rows.length === 1 ? " request" : " requests") + " · " + order.length + (order.length === 1 ? " town" : " towns") + '</b> <button class="btn sm alt" data-tt="wl-hist">Emails I\'ve sent</button> <button class="btn sm alt" data-tt="wl-csv">Download spreadsheet</button></p><div class="wl-histbox"></div>' +
         order.map(function (t) {
           var list = by[t], copies = list.reduce(function (s, w) { return s + (Number(w.copies) || 1); }, 0), emails = list.map(function (w) { return w.email; }).filter(Boolean).join(", ");
-          return '<details class="qitem"' + (order.length === 1 ? " open" : "") + "><summary><b>" + esc(t) + "</b> · " + list.length + (list.length === 1 ? " person" : " people") + " · " + copies + (copies === 1 ? " copy" : " copies") + (list.length >= 10 ? ' <span class="pill ok">10+</span>' : " · " + (10 - list.length) + " to go") + "</summary>" +
-            '<div class="btns"><button class="btn sm alt" data-tt="wl-copy" data-emails="' + esc(emails) + '">Copy all emails</button></div>' +
-            '<div class="tt-ct"><table><thead><tr><th>Name</th><th>Email</th><th>Format</th><th>Copies</th><th>Date</th><th></th></tr></thead><tbody>' +
-            list.map(function (w) { return "<tr><td>" + esc(w.name || "—") + '</td><td><a href="mailto:' + esc(w.email) + '">' + esc(w.email) + "</a></td><td>" + esc(w.format || "") + "</td><td>" + esc(w.copies || 1) + "</td><td>" + esc(String(w.created_at || "").slice(0, 10)) + '</td><td><button class="btn sm alt" data-tt="wl-del" data-id="' + esc(w.id) + '">Remove</button></td></tr>'; }).join("") +
-            "</tbody></table></div></details>";
-        }).join("") : '<div class="empty">Nobody on the book waitlist yet.</div>';
-    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above.</p></div>"; });
+          return '<details class="qitem"><summary><b>' + esc(wlTown(t)) + "</b> · " + list.length + " waiting · " + copies + (copies === 1 ? " copy" : " copies") + '<span class="small muted" data-wlp="' + esc(t) + '"></span><span class="small" data-wlo="' + esc(t) + '"></span></summary>' +
+            list.map(function (w) {
+              return '<div style="border-top:1px solid var(--ink);padding:10px 0;overflow-wrap:anywhere"><p><b>' + esc(w.name || "—") + '</b><br><a href="mailto:' + esc(w.email) + '">' + esc(w.email) + '</a><br><span class="small muted"><span data-wlq="' + esc(w.id) + '">' + esc(fmt[w.format] || w.format || "") + "</span> · " + esc(w.copies || 1) + (Number(w.copies) > 1 ? " copies" : " copy") + " · asked " + esc(new Date(w.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })) + '</span><br><span class="small muted" data-wll="' + esc(w.id) + '"></span></p><div class="btns">' +
+                '<button class="btn sm" data-tt="wl-msg1" data-id="' + esc(w.id) + '" data-to="' + esc((w.name ? w.name + " <" + w.email + ">" : w.email)) + '">Contact</button>' +
+                '<button class="btn sm alt" data-tt="wl-del" data-id="' + esc(w.id) + '">Remove</button></div>' +
+                '<div class="wl-ex" data-id="' + esc(w.id) + '" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin-top:8px"><select data-wls aria-label="Order status" style="max-width:150px"><option value="">Not ordered</option><option value="ordered">Ordered</option><option value="paid">Paid</option></select>' +
+                '<textarea data-wln rows="2" placeholder="Notes (only you see these)" style="flex:1;min-width:180px"></textarea><button class="btn sm alt" data-tt="wl-save" data-id="' + esc(w.id) + '">Save</button></div></div>';
+            }).join("") +
+            '<div class="btns">' + '<button class="btn sm" data-tt="wl-msgall" data-slug="' + esc(t) + '" data-to="' + esc("Everyone waiting on " + wlTown(t) + " (" + list.length + ")") + '">Email everyone</button>' + '<button class="btn sm alt" data-tt="wl-copy" data-emails="' + esc(emails) + '">Copy all emails</button>' + (t.indexOf("rm/") === 0 ? "" : '<a class="btn sm alt" href="/' + esc(t) + '/book" target="_blank" rel="noopener">Book page</a>') + "</div></details>";
+        }).join("") : '<div class="empty">Nobody is waiting on a book yet.</div>';
+      WL.rows = rows; WL.qty = {}; WL.extra = {}; WL.by = by;
+      bn("wl-extra", {}).then(function (x) { WL.extra = x.extra || {}; wlPaint(out); }).catch(function () {});
+      bn("msg-history", {}).then(function (h) {
+        var L = h.last || {};
+        Object.keys(L).forEach(function (id) {
+          var el = out.querySelector('[data-wll="' + id + '"]'); if (!el) return;
+          el.textContent = "Last emailed " + new Date(L[id].at).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) + ": " + L[id].subject + (L[id].n > 1 ? " (" + L[id].n + " emails in all)" : "");
+        });
+      }).catch(function () {});
+      goalRpc("book_qty", { p_ids: rows.map(function (w) { return w.id; }) }).then(function (qs) {
+        (qs || []).forEach(function (q) {
+          var parts = [[q.qty_paperback, "paperback"], [q.qty_hardcover, "hardcover"], [q.qty_digital, "digital"]].filter(function (x) { return x[0] > 0; });
+          WL.qty[q.id] = q;
+          var el = parts.length && out.querySelector('[data-wlq="' + q.id + '"]');
+          if (el) el.textContent = parts.map(function (x) { return x[0] + " " + x[1]; }).join(", ");
+        });
+      }).catch(function () {});
+      order.forEach(function (t) {
+        if (t.indexOf("rm/") === 0) return;
+        goalRpc("book_progress", { p_town: t }).then(function (p) {
+          var el = $('[data-wlp="' + t + '"]', out), l = p && p.levels && p.levels[0];
+          if (el && l) el.textContent = " · " + Math.min(l.have, l.pages) + " of " + l.pages + " pages";
+        }).catch(function () {});
+      });
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + ". Check the admin key above, then tap Refresh list.</p></div>"; });
+  }
+  /* Dec 10 2026: write your own email to one person, or everyone waiting on a town. Sent from books@towntales.ca,
+     replies go to towntalesinfo@gmail.com. Unsubscribed and do-not-contact people are skipped by the server. */
+  var WL_STARTERS = {
+    update: ["An update on the {town} book", "Hi {first},\n\nThanks again for asking for the {town} history book. Here's where it stands:\n\n[Write your update here.]\n\nYou can see the book page any time here: {book_link}\n\nThank you,\nTravis"],
+    help: ["Help us finish the {town} book", "Hi {first},\n\nThe {town} book is coming together, and the best pages come from people who know the town.\n\nDo you have old photos, newspaper clippings, family stories or a copy of an old town history book? Even a phone photo of a picture on the wall helps. You can share it from the book page: {book_link}\n\nOr just reply to this email with what you have.\n\nThank you,\nTravis"],
+    thanks: ["Thank you for asking for the {town} book", "Hi {first},\n\nJust a quick note to say thank you for asking for the {town} book. Every request helps us get it finished and printed.\n\nIf you know anyone else from {town} who'd want a copy, please pass this link along: {book_link}\n\nThank you,\nTravis"]
+  };
+  function wlCompose(b, all) {
+    var host = all ? (b.closest("details") || b.parentNode) : b.parentNode.parentNode;
+    $$(".wl-compose", b.closest("#bk-wl") || document).forEach(function (x) { x.remove(); });
+    var box = document.createElement("div");
+    box.className = "formbox stack wl-compose"; box.style.cssText = "gap:8px;margin:10px 0;max-width:640px";
+    if (all) box.setAttribute("data-slug", b.getAttribute("data-slug")); else box.setAttribute("data-id", b.getAttribute("data-id"));
+    box.innerHTML = '<p><b>To:</b> ' + esc(b.getAttribute("data-to")) + '</p>' +
+      '<div class="field"><label>Start from</label><select data-wm="starter"><option value="">Blank</option><option value="update">Book update</option><option value="help">Ask for photos and stories</option><option value="thanks">Thank you</option></select></div>' +
+      '<div class="field"><label>Subject</label><input type="text" data-wm="subject" maxlength="200"></div>' +
+      '<div class="field"><label>Message</label><textarea data-wm="body" rows="9"></textarea></div>' +
+      '<p class="small muted">These fill in for each person: <b>{first}</b> first name, <b>{town}</b> town name, <b>{book_link}</b> link to the town\'s book page. A blank line starts a new paragraph. An unsubscribe link and your Facebook page are added at the bottom. Replies go to towntalesinfo@gmail.com.' + (all ? " People who unsubscribed are skipped. Over 80 people? Click Send again to send the next batch; nobody gets the same subject twice." : "") + '</p>' +
+      '<div class="btns"><button class="btn sm alt" data-tt="wl-mtest">Send a test to me</button><button class="btn sm" data-tt="wl-msend">' + (all ? "Send to everyone" : "Send") + '</button><button class="btn sm alt" data-tt="wl-mclose">Cancel</button></div><p class="tt-msg" role="status"></p>';
+    host.appendChild(box);
+    $('[data-wm="starter"]', box).addEventListener("change", function () {
+      var st = WL_STARTERS[this.value]; if (!st) return;
+      var su = $('[data-wm="subject"]', box), bo = $('[data-wm="body"]', box);
+      if ((su.value || bo.value) && !window.confirm("Replace what you've written?")) return;
+      su.value = st[0]; bo.value = st[1];
+    });
+    $('[data-wm="subject"]', box).focus();
+  }
+  function wlMsgSend(b, test) {
+    var box = b.closest(".wl-compose"), msg = $(".tt-msg", box);
+    var p = { subject: $('[data-wm="subject"]', box).value.trim(), body: $('[data-wm="body"]', box).value.trim() };
+    if (!p.subject || !p.body) return window.alert("Write a subject and a message first.");
+    if (/\[Write your update here\.\]/.test(p.body)) return window.alert("Replace [Write your update here.] with your update first.");
+    var slug = box.getAttribute("data-slug"), id = box.getAttribute("data-id");
+    if (slug) p.slug = slug; else p.ids = [id];
+    if (test) {
+      var saved = ""; try { saved = localStorage.getItem("tt-test-to") || ""; } catch (e) {}
+      var to = window.prompt("Send the test to which address?", saved || "towntalesinfo@gmail.com"); if (!to) return;
+      try { localStorage.setItem("tt-test-to", to); } catch (e) {}
+      p.test_to = to;
+    } else if (!window.confirm(slug ? "Send this email to everyone waiting on this town's book? This can't be undone." : "Send this email now?")) return;
+    b.disabled = true; msg.className = "tt-msg"; msg.textContent = test ? "Sending test…" : "Sending…";
+    bn("msg-send", p).then(function (r) {
+      b.disabled = false;
+      if (r.test) { msg.className = "tt-msg ok"; msg.textContent = "Test sent to " + p.test_to + ". Check that inbox (and spam)."; return; }
+      var t = "Sent " + r.sent + "." + (r.note ? " " + r.note : "") + (r.remaining ? " " + r.remaining + " left: click Send again for the next batch." : "");
+      if (r.skipped && r.skipped.length) t += " Skipped: " + r.skipped.join(", ") + ".";
+      if (r.failed && r.failed.length) t += " Failed: " + r.failed.join("; ");
+      msg.className = "tt-msg " + (r.failed && r.failed.length ? "err" : "ok"); msg.textContent = t;
+      if (!r.remaining && !(r.failed && r.failed.length) && r.sent) { b.textContent = "Sent"; b.disabled = true; }
+    }, function (e) { b.disabled = false; msg.className = "tt-msg err"; msg.textContent = e.message; });
+  }
+  /* Dec 10 2026: notes + Ordered/Paid per request, spreadsheet download. */
+  var WL = { rows: [], qty: {}, extra: {}, by: {} };
+  function wlPaint(out) {
+    $$(".wl-ex", out).forEach(function (el) {
+      var x = WL.extra[el.getAttribute("data-id")] || { note: "", status: "" };
+      $("[data-wls]", el).value = x.status; $("[data-wln]", el).value = x.note;
+    });
+    Object.keys(WL.by).forEach(function (t) {
+      var o = 0, p = 0; WL.by[t].forEach(function (w) { var s = (WL.extra[w.id] || {}).status; if (s === "ordered") o++; if (s === "paid") p++; });
+      var el = out.querySelector('[data-wlo="' + t + '"]'); if (el) el.textContent = (o || p) ? " · " + [o ? o + " ordered" : "", p ? p + " paid" : ""].filter(Boolean).join(", ") : "";
+    });
+  }
+  function wlSave(b) {
+    var box = b.closest(".wl-ex"), id = b.getAttribute("data-id");
+    var p = { id: id, note: $("[data-wln]", box).value, status: $("[data-wls]", box).value };
+    b.disabled = true; b.textContent = "Saving…";
+    bn("wl-set", p).then(function () {
+      WL.extra[id] = { note: p.note, status: p.status }; b.disabled = false; b.textContent = "Saved";
+      setTimeout(function () { b.textContent = "Save"; }, 1500); wlPaint(b.closest("#bk-wl") || document);
+    }, function (e) { b.disabled = false; b.textContent = "Save"; window.alert(e.message); });
+  }
+  function wlCsv() {
+    var cell = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [["Town", "Name", "Email", "Paperback", "Hardcover", "Digital", "Copies", "Format", "Status", "Notes", "Asked on", "OK to email"].join(",")];
+    WL.rows.forEach(function (w) {
+      var q = WL.qty[w.id] || {}, x = WL.extra[w.id] || {};
+      lines.push([wlTown(w.town || ""), w.name, w.email, q.qty_paperback || "", q.qty_hardcover || "", q.qty_digital || "", w.copies || 1, w.format, x.status || "", x.note || "", String(w.created_at || "").slice(0, 10), w.updates_ok === false ? "no" : "yes"].map(cell).join(","));
+    });
+    var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "TownTales book waitlist " + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function wlHistory(b) {
+    var box = $(".wl-histbox", b.closest("#bk-wl") || document); if (!box) return;
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="muted">Loading…</p>';
+    bn("msg-history", {}).then(function (h) {
+      var m = h.messages || [];
+      box.innerHTML = m.length ? m.map(function (x) {
+        return '<details class="qitem"><summary>' + esc(new Date(x.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })) + " · <b>" + esc(x.subject) + "</b> · " + esc(x.town ? wlTown(x.town) : "") + " · sent to " + x.sent + (x.sent === 1 ? " person" : " people") + '</summary><p style="white-space:pre-wrap">' + esc(x.body) + "</p></details>";
+      }).join("") : '<p class="small muted">You haven\'t sent any emails from here yet.</p>';
+    }).catch(function (e) { box.innerHTML = '<p class="small">' + esc(e.message) + "</p>"; });
   }
   function wlCopy(b) {
     var t = b.getAttribute("data-emails") || "";
@@ -1200,7 +1377,7 @@
       list = (list || []).filter(function (p) { return p && p.levels; });
       if (!list.length || !sec.isConnected) return;
       var box = document.createElement("div"); box.className = "grow"; box.style.cssText = "max-width:none;margin-bottom:18px";
-      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Towns closest to a book</h2><p>64 pages makes a book, 76 allows hardcover and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
+      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Towns closest to a book</h2><p>64 pages makes a book (paperback or hardcover) and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:10px">' + list.map(function (p) {
           var n = goalNext(p);
           return '<a href="/' + encodeURIComponent(p.town) + '/book#goals" style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);background:var(--card);padding:12px;text-decoration:none;color:var(--ink)"><b style="font:900 1.35rem/1 var(--display);text-transform:uppercase">' + esc(p.name) + "</b>" + goalMeter(n.have, n.pages) +
@@ -1397,7 +1574,7 @@
       var h = (location.hash || "").slice(1);
       if (h === "admin" || h.indexOf("admin/") === 0) return adminBlock();
       var t = currentTown(); if (!t) { homeBooksBlock(); return recentBlock(); }
-      if (t.archive) clipBlock(t); else { rmLink(t); rmBlock(t); teamsBlock(t); bookBlock(t); }
+      if (t.archive) clipBlock(t); else { rmLink(t); rmBlock(t); teamsBlock(t); bookBlock(t); familyBlock(t); }
     } catch (e) { if (window.console) console.error("towntales-extra", e); }
   }
   function boot() {

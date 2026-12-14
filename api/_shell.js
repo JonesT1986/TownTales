@@ -9,7 +9,7 @@ const SB = 'https://zpqwrzsgpwwjrlbnfynn.supabase.co';
 const KEY = 'sb_publishable_j_Vw3H_ebMP7WL4uZwRowQ_u-DX37QU'; // public key, same as api/_towns.js; RLS limits what it can read
 const PROV = { SK: 'Saskatchewan', MB: 'Manitoba', AB: 'Alberta', BC: 'British Columbia', ON: 'Ontario', QC: 'Quebec', NB: 'New Brunswick', NS: 'Nova Scotia', PE: 'Prince Edward Island', NL: 'Newfoundland and Labrador', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
 const PROV_SLUG = Object.fromEntries(Object.entries(PROV).map(([c, n]) => [c, n.toLowerCase().replace(/ /g, '-')]));
-const ASSET_V = '26';
+const ASSET_V = '41';
 
 const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const jsonLd = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
@@ -69,6 +69,11 @@ function shellParts() {
 
 // Build a complete page. `main` is trusted HTML (callers escape their data).
 // `robots` (e.g. 'index,follow') writes that robots tag as given; otherwise `noindex` adds a plain noindex.
+// Shown under pay buttons (Dec 8 2026).
+// Dec 10 2026: made a bold green box so it stands out (Travis).
+const secureBox = (extra = '') => `<div class="tt-pay" role="note" style="max-width:640px;margin:16px 0;padding:14px 16px;border:2px solid #1a7f37;border-radius:12px;background:#e8f6ec;color:#0f3d1f;display:flex;gap:12px;align-items:flex-start;box-shadow:0 2px 6px rgba(26,127,55,.15)"><span aria-hidden="true" style="font-size:1.9em;line-height:1">🔒</span><div><div style="font-weight:800;font-size:1.12em;color:#1a7f37">Secure checkout by Stripe</div><div style="margin-top:4px;font-weight:600">Your card details go straight to Stripe. TownTales never sees or stores your card number.</div>${extra}</div></div>`;
+const payNote = (extra) => secureBox(`<div style="margin-top:6px;font-size:.9em">${extra ? extra + ' ' : ''}Questions? <a href="mailto:towntalesinfo@gmail.com">towntalesinfo@gmail.com</a></div>`);
+
 function page({ title, desc, canonical, main, ld = [], noindex = false, robots = '', navKey = 'towns' }) {
   const p = shellParts();
   if (!p) return null;
@@ -88,11 +93,14 @@ function page({ title, desc, canonical, main, ld = [], noindex = false, robots =
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
     canonical ? `<meta property="og:url" content="${esc(canonical)}">` : '',
+    // Share picture: the first part of the address is the town; anything else gets the general card.
+    `<meta property="og:image" content="${SITE}/og/${((String(canonical || '').replace(SITE, '').match(/^\/([a-z0-9-]+)/) || [])[1]) || 'home'}.png">`,
+    '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">',
     `<link rel="stylesheet" href="/towntales-extra.css?v=${ASSET_V}">`,
     ld.map(jsonLd).join(''),
   ].filter(Boolean).join('\n');
   return `${p.head}\n${metas}\n</head>\n<body>\n${header}\n<main id="view">${main}</main>\n${p.footer}\n` +
-    `<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=5" defer></script>\n</body>\n</html>\n`;
+    `<script src="/towntales-camera.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-extra.js?v=${ASSET_V}" defer></script>\n<script src="/towntales-follow.js?v=6" defer></script>\n<script src="/towntales-report.js?v=1" defer></script>\n</body>\n</html>\n`;
 }
 
 function send(res, status, html, cache = 'public, s-maxage=3600, stale-while-revalidate=86400') {
@@ -110,4 +118,4 @@ function notFound(res, msg) {
   send(res, 404, html || 'Not found');
 }
 
-module.exports = { SITE, SB, KEY, PROV, PROV_SLUG, ASSET_V, esc, jsonLd, q, page, send, notFound, fixLinks };
+module.exports = { SITE, SB, KEY, PROV, PROV_SLUG, ASSET_V, esc, jsonLd, q, page, send, notFound, fixLinks, payNote, secureBox };

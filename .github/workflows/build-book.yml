@@ -1,0 +1,64 @@
+# Builds a town's history book (print PDFs + watermarked preview pages) and stores it in the private
+# Supabase "books" bucket at <slug>/r<revision>[-<family>]/.
+# Run it by hand (Actions > Build town book > Run workflow), or the site can trigger it later with a
+# repository_dispatch event of type "build-book" and the same fields in client_payload.
+# Needs two repository secrets: SUPABASE_URL and SUPABASE_SERVICE_KEY.
+name: Build town book
+on:
+  workflow_dispatch:
+    inputs:
+      slug: { description: "Town address, e.g. delisle-sk", required: true }
+      family: { description: "Family tree address to add (optional)", required: false, default: "" }
+      allow_living: { description: "Buyer confirmed permission to print living people", type: boolean, default: false }
+  repository_dispatch:
+    types: [build-book]
+
+concurrency:
+  group: build-book-${{ github.event.inputs.slug || github.event.client_payload.slug }}-${{ github.event.inputs.family || github.event.client_payload.family }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SLUG: ${{ github.event.inputs.slug || github.event.client_payload.slug }}
+      FAMILY: ${{ github.event.inputs.family || github.event.client_payload.family }}
+      ALLOW_LIVING: ${{ github.event.inputs.allow_living || github.event.client_payload.allow_living }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      TT_FONTS: ${{ github.workspace }}/fonts
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check input
+        run: |
+          echo "$SLUG" | grep -Eq '^[a-z0-9-]{2,80}$' || { echo "Bad town address"; exit 1; }
+          [ -z "$FAMILY" ] || echo "$FAMILY" | grep -Eq '^[a-z0-9-]{2,80}$' || { echo "Bad family address"; exit 1; }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install tools and fonts
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils libpango-1.0-0 libpangoft2-1.0-0 > /dev/null
+          pip install -q weasyprint pypdf pillow
+          mkdir -p fonts/anton fonts/crimsontext ~/.fonts
+          base=https://raw.githubusercontent.com/google/fonts/main/ofl
+          curl -sfL -o fonts/anton/Anton-Regular.ttf $base/anton/Anton-Regular.ttf
+          for f in Regular Italic SemiBold SemiBoldItalic Bold BoldItalic; do curl -sfL -o fonts/crimsontext/CrimsonText-$f.ttf $base/crimsontext/CrimsonText-$f.ttf; done
+          cp fonts/*/*.ttf ~/.fonts/ && fc-cache -f > /dev/null
+      - name: Build
+        working-directory: book-source/builder
+        run: |
+          args="$SLUG --out out"
+          [ -n "$FAMILY" ] && args="$args --family $FAMILY"
+          [ "$ALLOW_LIVING" = "true" ] && args="$args --allow-living"
+          python3 build_town.py $args 2>&1 | grep -v -i "warning"
+      - name: Upload to private storage
+        working-directory: book-source/builder/out
+        run: |
+          find . -type f | sed 's|^\./||' | while read -r f; do
+            case "$f" in *.pdf) t=application/pdf;; *.jpg) t=image/jpeg;; *.json) t=application/json;; *) continue;; esac
+            curl -sf -X POST "$SUPABASE_URL/storage/v1/object/books/$f" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" -H "apikey: $SUPABASE_SERVICE_KEY" \
+              -H "Content-Type: $t" -H "x-upsert: true" --data-binary "@$f" > /dev/null || { echo "Upload failed: $f"; exit 1; }
+          done
+          echo "Stored:"; find . -name manifest.json -exec sh -c 'python3 -c "import json,sys;m=json.load(open(sys.argv[1]));print(m[\"slug\"],\"rev\",m[\"revision\"],m[\"pages\"],\"pages, goal met:\",m[\"meets_goal\"])" {}' \;

@@ -2,14 +2,17 @@
 // Also swaps the Donate page's "Send us a note" (which went to Corrections) for a real donation form.
 // town.js is left untouched; if anything here fails the page is served as before.
 const town = require('./town');
-const TAG = '<script src="/api/fam?v=4" defer></script>';
-const DONORS_TAG = '<script src="/towntales-donors.js?v=2" defer></script>';
-const COMMUNITY_TAG = '<script src="/towntales-community.js?v=1" defer></script>';
-const EXTRA_TAG = '<script src="/towntales-extra.js?v=33" defer></script>';
-const ADMIN_TAG = '<script src="/towntales-admin.js?v=10" defer></script>\n<script src="/towntales-ai.js?v=2" defer></script>';
+const { secureBox } = require('./_shell');
+const TAG = '<script src="/api/fam?v=5" defer></script>';
+const DONORS_TAG = '<script src="/towntales-donors.js?v=3" defer></script>';
+const COMMUNITY_TAG = '<script src="/towntales-community.js?v=3" defer></script>';
+const EXTRA_TAG = '<script src="/towntales-extra.js?v=41" defer></script>';
+const CAMERA_TAG = '<script src="/towntales-camera.js?v=1" defer></script>';
+const ADMIN_TAG = '<script src="/towntales-admin.js?v=15" defer></script>\n<script src="/towntales-ai.js?v=4" defer></script>\n<script src="/towntales-hub.js?v=3" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
-const FOLLOW_TAG = '<script src="/towntales-follow.js?v=5" defer></script>';
-const MORE_TAG = '<script src="/towntales-more.js?v=3" defer></script>';
+const FOLLOW_TAG = '<script src="/towntales-follow.js?v=6" defer></script>';
+const MORE_TAG = '<script src="/towntales-more.js?v=7" defer></script>';
+const REPORT_TAG = '<script src="/towntales-report.js?v=1" defer></script>\n<script src="/towntales-explore.js?v=1" defer></script>';
 
 // Donate buttons switch on when DONATE_LINK_ONCE and/or DONATE_LINK_MONTHLY (Stripe Payment Links) are set in Vercel.
 // With neither set, the Donate page keeps its "tell us how you'd like to help" form exactly as before.
@@ -43,6 +46,7 @@ function donateNotice() {
   return '<div class="notice info" style="max-width:780px"><b>Every gift helps keep this going.</b>' +
     '<p>You pay securely through Stripe, and Stripe emails you a receipt. TownTales is not a registered charity, so donations are not tax-deductible.</p></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:24px;max-width:780px;margin:16px 0">' + onceBlock + monthlyBlock + '</div>' +
+    secureBox() +
     '<p style="max-width:780px"><b>Prefer another way, or want to sponsor a town?</b> Tell us below and we\'ll email you the details.</p>';
 }
 
@@ -90,12 +94,15 @@ module.exports = async (req, res) => {
         if (!body.includes('/family.js') && !body.includes('/api/fam')) body = body.replace('</body>', TAG + '\n</body>');
         // Remembrance, clippings and admin review add-ons (towntales-extra.js). Loaded after the app; it never blocks it.
         if (!body.includes('/towntales-extra.js')) body = body.replace('</body>', EXTRA_TAG + '\n</body>');
+        if (!body.includes('/towntales-camera.js')) body = body.replace('</body>', CAMERA_TAG + '\n</body>');
         // Admin review queue, problem reports and email deep links (towntales-admin.js). Only acts on #admin.
         if (!body.includes('/towntales-admin.js')) body = body.replace('</body>', ADMIN_TAG + '\n</body>');
         // Milestone birthdays: banner + gold on the town page, badges on town lists, homepage list (towntales-milestones.js).
         if (!body.includes('/towntales-milestones.js')) body = body.replace('</body>', MS_TAG + '\n</body>');
         // Nov 26 2026: place markers, timeline 5-per-year, New/community tags, clipping links (towntales-more.js).
         if (!body.includes('/towntales-more.js')) body = body.replace('</body>', MORE_TAG + '\n</body>');
+        // "Something wrong?" report form on timeline entries (towntales-report.js).
+        if (!body.includes('/towntales-report.js')) body = body.replace('</body>', REPORT_TAG + '\n</body>');
         // Donors: town "Friends of" block, town-aware donate links, admin approval (towntales-donors.js).
         if (!body.includes('/towntales-donors.js')) body = body.replace('</body>', DONORS_TAG + '\n</body>');
         // Community books: town page block and admin approval (towntales-community.js).

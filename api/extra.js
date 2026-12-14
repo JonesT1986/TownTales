@@ -7,7 +7,9 @@
 //   ?kind=rm           → /rm and /rm/<slug>         (_rm.js)
 //   ?kind=donors       → /donors                    (_donors.js)
 //   ?kind=milestones   → /milestones                (_milestones-page.js)
+//   ?kind=history      → /family-history            (_family-history.js)
 //   ?kind=sample       → /sample-book               (_sample-book.js)
+//   ?kind=help|review  → /help, /review/<token>     (_help.js)
 const PAGES = {
   boot: () => require('./_boot'),
   book: () => require('./_book'),
@@ -17,8 +19,11 @@ const PAGES = {
   rm: () => require('./_rm'),
   donors: () => require('./_donors'),
   community: () => require('./_community'),
+  history: () => require('./_family-history'),
   milestones: () => require('./_milestones-page'),
   sample: () => require('./_sample-book'),
+  help: () => require('./_help'),
+  review: () => require('./_help'),
 };
 module.exports = (req, res) => {
   const kind = new URL(req.url, 'http://localhost').searchParams.get('kind');

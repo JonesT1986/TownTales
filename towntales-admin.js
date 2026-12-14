@@ -12,7 +12,7 @@
   var T = window.TTapp; if (!T || !T.P || !T.P.admin) return;
   var A = T.A, P = T.P, live = T.live, DB = T.DB, route = T.route, town = T.town, esc = T.esc, KINDS = T.KINDS, pending = T.pending, LIVE = T.LIVE, loadedTowns = T.loadedTowns;
 
-  var qf = { town: "", src: "", sel: new Set() };
+  var qf = { town: "", src: "", sel: new Set() }, editing = "";
   var rf = { show: "open", data: null, err: "" };
   var settings = null, settingsErr = false, focusMiss = "";
 
@@ -77,6 +77,20 @@
     return '<p>' + rmCov.rms.length + " RMs loaded." + (empty ? " " + empty + " have no places, maps or first owners yet." : "") + '</p><div style="overflow:auto"><table class="tbl"><thead><tr><th>RM</th><th>Towns</th><th>Places</th><th>Maps</th><th>First owners</th><th>History intro</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   };
 
+  /* ---------- edit a waiting item (Dec 8 2026) ---------- */
+  function editBox(i) {
+    var f = function (id, label, val, tag, hint) {
+      return '<div class="field"><label for="tta-e-' + id + '">' + label + "</label>" + (tag === "ta"
+        ? '<textarea id="tta-e-' + id + '" rows="7">' + esc(val || "") + "</textarea>" : '<input id="tta-e-' + id + '" value="' + esc(val || "") + '">') +
+        (hint ? '<p class="small muted">' + hint + "</p>" : "") + "</div>";
+    };
+    return '<div class="qitem" id="tta-item-' + esc(i.id) + '"><div class="top"><h3>Edit before publishing</h3></div>' + qimg(i) +
+      f("title", "Title", i.title) + f("date", "Date (when it happened)", i.date_label, "", 'For example "1922", "June 1937" or "1950s". The year places it on the timeline.') +
+      f("body", "Story / what it shows", i.body, "ta") + f("source", "Source", i.source) +
+      '<div class="btns"><button class="btn sm" data-tta="edit-save" data-id="' + esc(i.id) + '">Save</button>' +
+      '<button class="btn sm alt" data-tta="edit-cancel">Cancel</button></div><p class="tt-msg" id="tta-emsg" role="status"></p></div>';
+  }
+
   /* ---------- review queue ---------- */
   A.queue = function () {
     if (LIVE && !T.queueLoaded) {
@@ -120,19 +134,20 @@
     var townLabel = qf.town ? townName(qf.town) : "";
     var bar = '<div class="tta-bar"><label class="tta-check"><input type="checkbox" data-tta="all"' + (shown.length && selShown === shown.length ? " checked" : "") + "> Select all " + shown.length + " shown</label>" +
       '<div class="btns"><button class="btn sm" data-tta="pub-sel"' + (selShown ? "" : " disabled") + ">Approve selected (" + selShown + ")</button>" +
-      '<button class="btn sm alt" data-tta="dec-sel"' + (selShown ? "" : " disabled") + ">Decline selected</button>" +
+      '<button class="btn sm alt" data-tta="dec-sel"' + (selShown ? "" : " disabled") + ">Trash selected</button>" +
       (qf.town ? '<button class="btn sm" data-tta="pub-town">Approve all ' + shown.length + " for " + esc(townLabel) + "</button>" : "") + "</div>" +
       (qf.town ? "" : '<p class="small muted">Pick a town to get an "Approve all for this town" button.</p>') +
       '<p class="tt-msg" id="tta-msg" role="status"></p></div>';
 
     var list = shown.map(function (i) {
       var s = srcOf(i);
+      if (editing === i.id) return editBox(i);
       return '<div class="qitem" id="tta-item-' + esc(i.id) + '"><div class="top"><label class="tta-check tta-pick"><input type="checkbox" data-tta="pick" data-id="' + esc(i.id) + '"' + (qf.sel.has(i.id) ? " checked" : "") + '><span class="sr">Select</span></label><h3>' + esc(i.title) + "</h3><span>" +
-        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span>" + (i.batch_code ? ' <button type="button" class="pill" data-tta="pick-batch" data-code="' + esc(i.batch_code) + '" title="Tick everything sent together with this one">Batch ' + esc(i.batch_code) + " (tick all)</button>" : "") + "</span></div>" +
+        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span>" + (i.batch_code ? ' <button type="button" class="pill" data-tta="pick-batch" data-code="' + esc(i.batch_code) + '" title="Tick everything sent together with this one">Batch ' + esc(i.batch_code) + " (tick all)</button>" : "") + (i.contact_ok ? ' <span class="pill">OK to contact</span>' : "") + "</span></div>" +
         qimg(i) + "<p>" + esc(i.body) + "</p>" +
         '<dl class="kv"><dt>When</dt><dd>' + esc(i.date_label || "—") + "</dd><dt>Source</dt><dd>" + esc(i.source || "—") +
         (i.source_url ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener">open page</a>' : "") + "</dd><dt>From</dt><dd>" + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "</dd></dl>" +
-        '<div class="btns"><button class="btn sm" data-act="approve" data-id="' + esc(i.id) + '">Publish</button><button class="btn sm alt" data-act="decline" data-id="' + esc(i.id) + '">Decline</button></div></div>';
+        '<div class="btns"><button class="btn sm" data-act="approve" data-id="' + esc(i.id) + '">Publish</button>' + (LIVE ? '<button class="btn sm alt" data-tta="edit" data-id="' + esc(i.id) + '">Edit</button>' : "") + '<button class="btn sm alt" data-act="decline" data-id="' + esc(i.id) + '">Trash</button></div></div>';
     }).join("");
 
     applyFocus("item-");
@@ -142,7 +157,7 @@
 
   function bulk(ids, status, label) {
     if (!ids.length) return;
-    if (status === "declined" && !confirm("Decline " + plural(ids.length, "item") + "? They won't be published.")) return;
+    if (status === "declined" && !confirm("Are you sure you want to trash " + plural(ids.length, "item") + "? They won't be published.")) return;
     var bs = document.querySelectorAll("[data-tta^=pub],[data-tta^=dec]"); bs.forEach(function (b) { b.disabled = true; });
     msg((status === "published" ? "Publishing " : "Declining ") + plural(ids.length, "item") + "…", true);
     var job = LIVE ? live.api("moderate-bulk", { ids: ids, status: status })
@@ -175,11 +190,12 @@
     var open = rf.data.filter(function (r) { return !r.done; }).length;
     var head = '<div class="tta-bar"><label class="tta-check"><input type="checkbox" data-tta="rep-all"' + (rf.show === "all" ? " checked" : "") + "> Show resolved reports too</label>" +
       '<p class="small muted">' + (open ? plural(open, "open report") + ". Only open reports appear in the morning email." : "No open reports.") + '</p><p class="tt-msg" id="tta-msg" role="status"></p></div>';
-    var list = rf.data.length ? rf.data.map(function (r) {
+    var urgent = function (r) { return !r.done && String(r.what || "").indexOf("URGENT:") === 0; };
+    var list = rf.data.length ? rf.data.slice().sort(function (a, b) { return urgent(b) - urgent(a); }).map(function (r) {
       var when = new Date(r.created_at).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" });
       var res = r.resolved_at ? new Date(r.resolved_at).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) : "";
       return '<div class="qitem' + (r.done ? " tta-done" : "") + '" id="tta-report-' + esc(r.id) + '"><div class="top"><h3>' + esc(r.what || "(no subject)") + "</h3><span>" +
-        (r.done ? '<span class="pill doc">Resolved ' + esc(res) + "</span>" : '<span class="pill new">Open</span>') + "</span></div>" +
+        (r.done ? '<span class="pill doc">Resolved ' + esc(res) + "</span>" : (urgent(r) ? '<span class="pill new" style="background:#8A2D14;color:#fff">Urgent</span> ' : "") + '<span class="pill new">Open</span>') + "</span></div>" +
         '<p class="tta-text">' + esc(r.text) + "</p>" +
         '<dl class="kv">' + (r.town ? "<dt>Town</dt><dd>" + esc(r.town) + "</dd>" : "") + '<dt>From</dt><dd>' + esc(r.name || "(no name)") + (r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</dd><dt>Sent</dt><dd>" + esc(when) + "</dd></dl>" +
         '<div class="btns">' + (r.done ? '<button class="btn sm alt" data-tta="rep-reopen" data-id="' + esc(r.id) + '">Reopen</button>' : '<button class="btn sm" data-tta="rep-resolve" data-id="' + esc(r.id) + '">Resolve</button>') +
@@ -388,6 +404,21 @@
     if (a === "pub-town") {
       if (!confirm("Publish all " + plural(shown.length, "item") + " for " + townName(qf.town) + (qf.src ? " (" + SRC[qf.src] + " only)" : "") + "?")) return;
       return bulk(shown.map(function (i) { return i.id; }), "published", "Published {n} for " + townName(qf.town) + ".");
+    }
+    if (a === "edit") { editing = id; route(); var box = document.getElementById("tta-item-" + id); if (box) box.scrollIntoView({ block: "start" }); return; }
+    if (a === "edit-cancel") { editing = ""; route(); return; }
+    if (a === "edit-save") {
+      var v = function (k) { var e = document.getElementById("tta-e-" + k); return e ? e.value : ""; };
+      var em = function (t, ok) { var m = document.getElementById("tta-emsg"); if (m) { m.textContent = t; m.className = "tt-msg " + (ok ? "ok" : "err"); } };
+      if (!v("title").trim()) { em("Give it a title first."); return; }
+      b.disabled = true; em("Saving…", true);
+      fetch("https://zpqwrzsgpwwjrlbnfynn.supabase.co/functions/v1/admin-edit", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": sessionStorage.getItem("tt-admin") || "" },
+        body: JSON.stringify({ id: id, fields: { title: v("title"), date_label: v("date"), body: v("body"), source: v("source") } }) })
+        .then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error(((function () { try { return JSON.parse(t).error; } catch (e) { return ""; } })()) || t); return JSON.parse(t); }); }).then(function (r) {
+        T.S.items = T.S.items.map(function (x) { return x.id === id ? Object.assign({}, x, r.item) : x; });
+        editing = ""; route(); setTimeout(function () { msg("Saved. Press Publish when you're ready.", true); }, 50);
+      }, function (e) { b.disabled = false; em("That didn't work: " + e.message); });
+      return;
     }
     if (a === "rep-resolve" || a === "rep-reopen") {
       b.disabled = true;
