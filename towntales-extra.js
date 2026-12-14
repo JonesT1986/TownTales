@@ -628,7 +628,9 @@ var TT_SHOWN = Date.now();
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };
       var err = $("#hn-err", f), btn = f.querySelector('button[type="submit"]'), mem = f.getAttribute("data-mem");
       err.textContent = "";
-      if (!v("story") && !picked.length) return (err.textContent = "Please add their story or at least one photo.");
+      var vids = ["video1", "video2", "video3"].map(v).filter(Boolean);
+      if (!v("story") && !picked.length && !vids.length) return (err.textContent = "Please add their story, a photo or a video link.");
+      for (var vi = 0; vi < vids.length; vi++) if (!/^https?:\/\/[^\s\/?#@]+\.[a-z]{2,}([:\/?#]\S*)?$/i.test(vids[vi])) return (err.textContent = "Please paste the full video link, starting with https://");
       if (!v("name")) return (err.textContent = "Please enter your name.");
       if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
       if (!f.elements.ok.checked) return (err.textContent = "Please tick the box to confirm you can share these.");
@@ -645,6 +647,11 @@ var TT_SHOWN = Date.now();
         });
       });
       chain.then(function () {
+        if (!vids.length) return null;
+        return rpc("submit_honour_videos", { p_memorial_id: mem, p_urls: vids, p_name: v("name"), p_email: v("email"), p_relation: v("rel") }).then(function (r) {
+          if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save the video links."), { user: 1 });
+        });
+      }).then(function () {
         return rpc("submit_honour", { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
