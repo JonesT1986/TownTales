@@ -37,7 +37,8 @@ const CSS = `<style>
 .gl-list li{display:flex;gap:10px}.gl-list li::before{content:"○";color:var(--red);font-weight:700}.gl-list li.ok::before{content:"✓";color:var(--ok)}
 .gl-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .gl-lv div{border:2px solid var(--rule);padding:12px}.gl-lv div.ok{border-color:var(--ok);background:#EEF3EA}.gl-lv b{display:block;font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
-.gl-vote{border-top:3px dashed var(--ink);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.gl-now{font-size:2rem;color:var(--red)}.gl-steps{margin:0;padding-left:1.4em;font-size:1.1rem}.gl-steps li{margin:4px 0}.gl-go{font-size:1.2rem;padding:14px 28px}#gl-buy .btn{font-size:1.15rem}
+.gl-vote{border-top:3px dashed var(--ink);padding-top:14px;scroll-margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .gl-addons{border:2px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.gl-addons legend{font-weight:700;padding:0 6px}.gl-off{opacity:.55}.gl-off select,.gl-off input{cursor:not-allowed}.gl-lock{margin:0}.gl-rem-list{list-style:none;padding:0;margin:4px 0;max-height:260px;overflow:auto}.gl-rem-list li{margin:3px 0}.gl-x{margin-left:6px;font-size:.85em;padding:1px 8px;cursor:pointer}
 .gl-warn{border:3px solid #B00020;background:#FDECEC;color:#B00020;padding:14px 16px}.gl-warn ul{margin:6px 0 0;padding-left:20px}.gl-warn li{margin:4px 0}.gl-warn-check{color:#B00020;font-weight:700}
 </style>`;
@@ -52,7 +53,7 @@ if(!f.elements.name.value.trim()||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(f.eleme
 m.textContent="Saving…";var ad={};if(f.elements.tree&&f.elements.tree.value)ad.tree=f.elements.tree.value;if(f.elements.history&&f.elements.history.value)ad.history=f.elements.history.value;if(window.glRem){var rr=window.glRem();if(rr&&rr.err){m.textContent=rr.err;return}if(rr)ad.remembrance=rr.pick}
 fetch("${SB}/rest/v1/rpc/accept_timeline_v2",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value,p_addons:ad})})
 .then(function(r){return r.json()}).then(function(j){if(!j.ok){m.textContent=j.error||"Couldn't save that. Please try again.";return}
-m.textContent="Accepted. Pick your edition below.";var ab=document.getElementById("gl-addbuy");if(ab){var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var all=ab.querySelectorAll("[data-k]");for(var i=0;i<all.length;i++)all[i].hidden=all[i].getAttribute("data-k")!==k&&!(ad.remembrance&&all[i].getAttribute("data-k")==="rem");ab.hidden=!(k||ad.remembrance)}var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
+m.textContent="Done. Now press the button below to pay for your book.";var ab=document.getElementById("gl-addbuy");if(ab){var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var all=ab.querySelectorAll("[data-k]");for(var i=0;i<all.length;i++)all[i].hidden=all[i].getAttribute("data-k")!==k&&!(ad.remembrance&&all[i].getAttribute("data-k")==="rem");ab.hidden=!(k||ad.remembrance)}var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
 
 
 // Remembrance picker: all names (towns up to 1,500) or pick by family name / person. 150 names ≈ 1 page. The database re-counts on submit.
@@ -113,8 +114,9 @@ function acceptBlock(p, eds) {
   const name = esc(p.name), have = (p.levels[0] && p.levels[0].have) || 0, full = (p.levels[0] && p.levels[0].pages) || 64;
   const prices = eds.map((e) => `${esc(e.name.toLowerCase())} ${esc(e.price || '')}`.trim()).join(', ');
   const buy = eds.length ? eds.map((e) => `<a class="btn" href="${esc(e.url)}" rel="noopener">Buy the ${esc(e.name.toLowerCase())}${e.price ? ' · ' + esc(e.price) : ''}</a>`).join('') : '';
-  return `<div class="gl-vote" id="accept"><h3>Want it now? Accept the timeline and print</h3>
-<p>You don't have to wait for the goal. You can order ${name}'s book as it is today.</p>
+  return `<div class="gl-vote" id="accept"><h3 class="gl-now">Buy the ${name} book now</h3>
+<p>You don't have to wait for the full book. You can buy ${name}'s book as it is today. It only takes 3 steps:</p>
+<ol class="gl-steps"><li>Read the red box below.</li><li>Type your name and email, and tick the box.</li><li>Press <b>Continue to payment</b>, then pick your book.</li></ol>
 <div class="gl-warn"><p><b>Please read before you pay. This is what you are paying for:</b></p><ul>
 <li>Only what is on ${name}'s timeline and archive <b>today</b> will be printed: about <b>${have} pages</b>${have < full ? `, not the full ${full}-page book` : ''}.</li>
 <li>Anything added after you order will <b>not</b> be in your copy.</li>
@@ -128,7 +130,7 @@ ${have < 24 ? '<li>The printer needs at least 24 pages for a printed copy, so on
 <div class="field"><label for="gl-email">Your email</label><input type="email" id="gl-email" name="email" autocomplete="email"><span class="hint">Never shown. Use the same email when you pay.</span></div></div>
 ${addonsBlock(p)}
 <label class="bk-check gl-warn-check"><input type="checkbox" name="ok"> I understand I'm buying the ${name} book exactly as it is today, about ${have} pages, and that history added later won't be in my copy.</label>
-<div class="btns"><button class="btn" type="submit">Accept the timeline</button><a class="btn alt" href="/#upload">Add more history first</a></div>
+<div class="btns"><button class="btn gl-go" type="submit">Continue to payment</button><a class="btn alt" href="/#upload">Add more history first</a></div>
 <p class="msg" id="gl-msg" role="status"></p></form>
 <div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><div id="gl-addbuy" class="stack" hidden><p><b>Your add-ons</b></p><div class="btns">
 <a class="btn alt" data-k="tree" hidden href="https://buy.stripe.com/8x23cocXY9kp91Neyb2oE0i" rel="noopener">Pay for the family tree page · $9.99</a>
