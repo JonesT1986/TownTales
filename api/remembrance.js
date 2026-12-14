@@ -247,8 +247,8 @@ function honourOffer(m, town, cfg) {
   return `<aside class="hn-offer" id="honour">
 <p class="eyebrow">Honour Page</p>
 <h2>Tell ${fn}'s story</h2>
-<p>Add photos and a life story to this page, with a line saying your family placed it. It stays at this address for good, and you get a certificate to print and frame.</p>
-<ul class="hn-list"><li>Up to 6 family photos</li><li>Their life story, in your words</li><li>"Placed by" your family</li><li>A printable certificate</li></ul>
+<p>Add photos, videos and a life story to this page, with a line saying your family placed it. It stays at this address for good, and you get a certificate to print and frame.</p>
+<ul class="hn-list"><li>Up to 6 family photos</li><li>Up to 3 videos (YouTube or Vimeo links)</li><li>Their life story, in your words</li><li>"Placed by" your family</li><li>A printable certificate</li></ul>
 <p><b>${esc(cfg.price)}, one time.</b> No subscription. It also helps keep TownTales free for every town.</p>
 <div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour ${fn}</a></div>
 </aside>`;
@@ -493,6 +493,11 @@ async function honourFormPage(req, res, town, id) {
 <form class="formbox hn-form" data-tt-honourform data-mem="${esc(tg.id)}" data-link="${esc(cfg.link)}" novalidate>
 <div class="field"><label for="hn-story">${fn}'s story</label><textarea id="hn-story" name="story" maxlength="6000" rows="9" placeholder="Where they grew up, who they married, the work they did, what people remember about them."></textarea><span class="hint">Plain words are perfect. Leave a blank line between paragraphs.</span></div>
 <div class="field"><label for="hn-files">Photos <span class="hint">(up to 6)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple data-cam-max="6"><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
+<div class="field"><label for="hn-v1">Videos <span class="hint">(optional, up to 3)</span></label>
+<input type="url" id="hn-v1" name="video1" inputmode="url" placeholder="Paste a YouTube or Vimeo link">
+<input type="url" name="video2" inputmode="url" placeholder="Another video link (optional)" aria-label="Second video link">
+<input type="url" name="video3" inputmode="url" placeholder="Another video link (optional)" aria-label="Third video link">
+<span class="hint">Have a video on your phone? Open the YouTube app, upload it and choose <b>Unlisted</b> (only people with the link can see it). Then tap <b>Share</b>, <b>Copy link</b>, and paste it here. Videos are checked by a volunteer before they show.</span></div>
 <div class="field"><label for="hn-by">Placed by</label><input type="text" id="hn-by" name="by" maxlength="200" placeholder="e.g. The Anderson family"><span class="hint">Shown on the page as "Placed by …".</span></div>
 <div class="grid2">
 <div class="field"><label for="hn-name">Your name</label><input type="text" id="hn-name" name="name" required autocomplete="name"></div>
@@ -512,7 +517,7 @@ ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembra
 <p class="eyebrow">Honour Page</p>
 <h1>Honour ${esc(tg.name)}</h1>
 ${d ? `<p class="rm-dates">${esc(d)}</p>` : ''}
-<p class="lede">Add photos and their life story to ${fn}'s permanent page on TownTales, with a certificate to print for the family.</p>
+<p class="lede">Add photos, videos and their life story to ${fn}'s permanent page on TownTales, with a certificate to print for the family.</p>
 ${body}
 <p><a href="${back}">← Back</a></p>
 </section>`;
