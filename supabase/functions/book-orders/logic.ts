@@ -1,5 +1,5 @@
 // book-orders (Dec 14 2026): records PAID book orders from Stripe so they show on the admin Orders tab.
-// It only writes one row per paid checkout. It sends no email and prints nothing.
+// It writes one row per paid checkout, then emails the buyer a confirmation and sends Travis a short notice (once per new order). It prints nothing.
 // deno-lint-ignore-file no-explicit-any
 import { adminMail, confirmationMail, sendMail } from "./mail.ts";
 
@@ -36,6 +36,9 @@ export function orderRow(s: any, accept: any | null) {
   let copies = Number(md.copies) || 1;
   const unit = Number(md.price_cents);
   if (!md.copies && unit > 0 && Number.isFinite(s.amount_subtotal)) copies = Math.max(1, Math.round(s.amount_subtotal / unit));
+  // "Hardcover with notes pages": the book was short, so the buyer chose lined Notes and Memories pages to reach the printer's minimum.
+  const np = Math.floor(Number(md.notes_pages));
+  const notes = Number.isFinite(np) && np >= 1 && np <= 200 ? np : 0;
   const emails = accept && Array.isArray(accept.digital_emails) && accept.digital_emails.length ? accept.digital_emails : null;
   return {
     stripe_session_id: str(s.id, 200),
@@ -48,7 +51,7 @@ export function orderRow(s: any, accept: any | null) {
     email: str(cust.email || accept?.email, 200) || null,
     phone: str(cust.phone, 60) || null,
     ship: ship ? { name: str(ship.name, 200), ...addr(ship.address) } : null,
-    addons: accept?.addons ?? null,
+    addons: notes ? { ...(accept?.addons ?? {}), notes_pages: notes } : (accept?.addons ?? null),
     send_to: emails,
     amount_cents: Number.isFinite(s.amount_total) ? s.amount_total : null,
     currency: str(s.currency, 10) || null,

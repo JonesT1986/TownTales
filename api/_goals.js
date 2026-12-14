@@ -52,6 +52,8 @@ const cents = (s) => { const m = String(s || '').replace(/,/g, '').match(/(\d+)(
 function printNote(have, eds) {
   const has = (k) => eds.some((e) => e.key === k);
   if (has('paperback') && has('hardcover')) return '';
+  const nt = eds.find((e) => e.key === 'hardcover-notes');
+  if (nt) return `<b>A printed copy needs at least 24 pages.</b> This book has about <b>${have}</b>. To print it anyway, choose <b>${esc(nt.name)}</b>: we add ${nt.notes} lined Notes and Memories pages at the back, blank pages for your family's own writing, to reach 24. It costs the same as any hardcover (${esc(nt.price)}). The paperback needs 32 pages and is not available yet. The digital edition (a PDF we email to you) is also available.`;
   const short = (n) => `${n - have} more page${n - have === 1 ? '' : 's'}`;
   if (!has('hardcover')) return have >= 24 ? '' : `<b>A printed copy is not available yet.</b> The printer needs at least <b>24 pages</b> for a hardcover and <b>32 pages</b> for a paperback. This book has about <b>${have}</b>, so it is ${short(24)} short for a hardcover. The digital edition (a PDF we email to you) is available now.`;
   return have >= 32 ? '' : `<b>The paperback is not available yet.</b> The printer needs at least <b>32 pages</b> for a paperback. This book has about <b>${have}</b>, so it is ${short(32)} short. The hardcover and digital editions are available now.`;
@@ -59,7 +61,7 @@ function printNote(have, eds) {
 function oneCheckout(eds, have) {
   return `<div id="gl-buy" class="stack gl-one" hidden><p class="gl-step4"><b>Last step: pick your book and pay once</b></p>
 ${printNote(have, eds) ? `<p class="gl-pnote">${printNote(have, eds)}</p>` : ''}
-<div class="stack">${eds.map((e, i) => `<label class="bk-check gl-ed"><input type="radio" name="gl-ed" value="${esc(e.key)}" data-c="${cents(e.price)}" data-n="${esc(e.name)}"${i === 0 ? ' checked' : ''}> <b>${esc(e.name)}</b> · ${esc(e.price)}</label>`).join('')}</div>
+<div class="stack">${eds.map((e, i) => `<label class="bk-check gl-ed"><input type="radio" name="gl-ed" value="${esc(e.key)}" data-c="${cents(e.price)}" data-n="${esc(e.name)}"${i === 0 ? ' checked' : ''}> <b>${esc(e.name)}</b> · ${esc(e.price)}${e.notes ? `<span class="small muted"> (${have} history pages + ${e.notes} notes pages = 24 pages)</span>` : ''}</label>`).join('')}</div>
 <div id="gl-dig" class="stack gl-dig" hidden><label for="gl-dn"><b>How many digital copies?</b> Each person gets their own copy by email.</label>
 <select id="gl-dn" style="max-width:120px">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option>${n}</option>`).join('')}</select>
 <div id="gl-dmails" class="stack"></div></div>
