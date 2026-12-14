@@ -516,9 +516,11 @@ async function earlyCheckout(res, url) {
     const digital = edition === 'digital';
     const items = [{ quantity: 1, price_data: { currency: 'cad', unit_amount: toCents(ed.price), product_data: { name: `${town.name}: a TownTales history (${ed.name.toLowerCase()})`, description: `The book as it is today, about ${acc.pages} pages. ${digital ? 'A PDF, emailed to you.' : 'Printed to order. Free shipping in Canada.'}` } } }];
     const a = acc.addons || {};
+    // Digital books: nothing is printed, so every add-on is $5 (Travis, Dec 14 2026). Tree + history = 2 add-ons.
+    const ap = (k) => (digital ? (k === 'both' ? 1000 : 500) : ADDON_PRICE[k][0]);
     const fam = a.tree && a.history ? 'both' : a.tree ? 'tree' : a.history ? 'history' : '';
-    if (fam) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ADDON_PRICE[fam][0], product_data: { name: ADDON_PRICE[fam][1], description: a.history ? `The ${a.history} family` : 'Added to your book' } } });
-    if (a.remembrance) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ADDON_PRICE.rem[0], product_data: { name: ADDON_PRICE.rem[1], description: `${Number(a.remembrance.count || 0).toLocaleString('en-CA')} names from ${town.name}` } } });
+    if (fam) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap(fam), product_data: { name: ADDON_PRICE[fam][1], description: a.history ? `The ${a.history} family` : 'Added to your book' } } });
+    if (a.remembrance) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap('rem'), product_data: { name: ADDON_PRICE.rem[1], description: `${Number(a.remembrance.count || 0).toLocaleString('en-CA')} names from ${town.name}` } } });
     const base = {
       mode: 'payment', client_reference_id: ('book_' + slug + '_early_' + edition).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200), customer_email: acc.email,
       success_url: SITE + '/books/thanks' + (digital ? '?e=digital' : ''), cancel_url: SITE + '/' + slug + '/book#accept', line_items: items,
