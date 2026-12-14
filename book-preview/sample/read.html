@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Read the Wapella sample book | TownTales</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#1E2930;color:#f3ead6;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:#141c21}
+header a{color:#f3ead6}header b{font-size:1.02em}
+select,button{font:inherit;border-radius:8px;border:1px solid #5b6770;background:#26343d;color:#f3ead6;padding:7px 12px}
+button{cursor:pointer}button:disabled{opacity:.35;cursor:default}
+main{flex:1;display:flex;align-items:center;justify-content:center;gap:0;min-height:0;padding:12px;perspective:1800px;touch-action:pan-y}
+.pg{height:100%;max-height:calc(100vh - 150px);width:auto;max-width:50%;object-fit:contain;background:#fffdf7;box-shadow:0 8px 30px rgba(0,0,0,.55);transition:opacity .28s,transform .28s;-webkit-user-drag:none;pointer-events:auto}
+.pg.l{transform-origin:right center}.pg.r{transform-origin:left center}
+.pg.out{opacity:0}.pg.l.out{transform:rotateY(35deg)}.pg.r.out{transform:rotateY(-35deg)}
+.pg.hide{visibility:hidden}
+@media(max-width:800px){.pg{max-width:100%;max-height:calc(100vh - 170px)}.two{display:none}}
+footer{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 14px 14px;flex-wrap:wrap}
+input[type=range]{flex:1;min-width:140px;max-width:460px}
+.cta{text-align:center;padding:0 14px 14px;font-size:.95em}.cta a{color:#ffcf8a}
+@media print{body{display:none}}
+</style></head><body oncontextmenu="return false">
+<header><span><a href="/sample-book">&larr; Back</a> &nbsp; <b>Wapella: sample history book</b></span>
+<span><select id="toc" aria-label="Jump to chapter"></select></span></header>
+<main id="stage"><img class="pg l" id="a" alt="" draggable="false"><img class="pg r two" id="b" alt="" draggable="false"></main>
+<footer><button id="prev">&larr; Back</button><input type="range" id="sl" min="1" value="1" aria-label="Page"><span id="lbl"></span><button id="next">Next &rarr;</button></footer>
+<p class="cta">A sample with a made-up family. <a href="/#towns">Find your town</a> to ask for its book.</p>
+<script>
+(function(){
+var D='/book-preview/sample/full/',B,N,two=false,cur=1;
+var a=document.getElementById('a'),b=document.getElementById('b'),sl=document.getElementById('sl'),lbl=document.getElementById('lbl'),toc=document.getElementById('toc'),pv=document.getElementById('prev'),nx=document.getElementById('next');
+function src(p){return p>=1&&p<=N?D+'p'+String(p).padStart(3,'0')+'.jpg':''}
+function isTwo(){return window.innerWidth>800}
+function lay(){two=isTwo();b.style.display=two?'':'none';go(cur,true)}
+function pair(p){ // returns [left,right]
+  if(!two)return[p,0];
+  if(p<=1)return[0,1];
+  var l=p%2===0?p:p-1;return[l,l+1<=N?l+1:0];
+}
+function set(img,p){if(p){img.src=src(p);img.alt='Page '+p;img.classList.remove('hide')}else{img.removeAttribute('src');img.classList.add('hide')}}
+function go(p,quick){
+  p=Math.max(1,Math.min(N,p));var pr=pair(p);cur=pr[0]||pr[1];
+  var imgs=[a,b];
+  if(!quick){imgs.forEach(function(i){i.classList.add('out')})}
+  setTimeout(function(){
+    if(two){set(a,pr[0]);set(b,pr[1])}else{set(a,pr[0])}
+    imgs.forEach(function(i){i.classList.remove('out')});
+  },quick?0:230);
+  sl.value=cur;lbl.textContent=(two&&pr[0]&&pr[1]?pr[0]+'–'+pr[1]:cur)+' of '+N;
+  pv.disabled=cur<=1;nx.disabled=(two?(pr[1]||pr[0]):cur)>=N;
+  for(var i=0;i<toc.options.length;i++){if(+toc.options[i].value<=cur)toc.selectedIndex=i}
+  var pre=two?[pr[1]+1,pr[1]+2]:[cur+1];pre.forEach(function(q){if(q>=1&&q<=N){new Image().src=src(q)}});
+}
+function step(d){var pr=pair(cur);go(d>0?((two?(pr[1]||pr[0]):cur)+1):(two?(pr[0]||pr[1])-1:cur-1))}
+pv.onclick=function(){step(-1)};nx.onclick=function(){step(1)};
+sl.oninput=function(){go(+sl.value)};toc.onchange=function(){go(+toc.value)};
+document.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='PageDown')step(1);if(e.key==='ArrowLeft'||e.key==='PageUp')step(-1)});
+var sx=null;document.getElementById('stage').addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
+document.getElementById('stage').addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>45)step(dx<0?1:-1)});
+document.addEventListener('dragstart',function(e){e.preventDefault()});
+window.addEventListener('resize',function(){if(isTwo()!==two)lay()});
+fetch(D+'book.json').then(function(r){return r.json()}).then(function(j){
+  B=j;N=j.pages;sl.max=N;
+  toc.innerHTML=[{title:'Cover',page:1}].concat(j.chapters).map(function(c){return'<option value="'+c.page+'">'+c.title+'</option>'}).join('');
+  var h=parseInt((location.hash||'').replace('#',''),10);cur=h>=1&&h<=N?h:1;lay();
+});
+})();
+</script></body></html>
