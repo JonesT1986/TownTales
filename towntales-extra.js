@@ -100,6 +100,7 @@ var TT_SHOWN = Date.now();
   }
 
   /* ---------- town book request (DRAFT, Wapella only) → existing book_interest table ---------- */
+  var BOOK_READY = {}; // slugs whose finished book exists (town_books): the top button then goes to #order
   var PULLED_BOOKS = {}; // add a slug here to hide a finished book
   function wireBookForm(f) {
     f.addEventListener("submit", function (ev) {
@@ -156,7 +157,7 @@ var TT_SHOWN = Date.now();
       sec.innerHTML = '<div style="border:3px solid var(--ink);background:var(--card);box-shadow:5px 5px 0 var(--wheat);padding:16px 18px;margin-top:14px;display:flex;flex-direction:column;gap:10px">' +
         '<b style="font:900 1.5rem/1.1 var(--display);text-transform:uppercase">' + esc(p.name) + "'s book: " + n.have + " of " + n.pages + " pages</b>" + goalMeter(n.have, n.pages) +
         "<span>" + (p.mainStreet ? "✓ Old Main Street photo found" : "<b>Wanted: an old Main Street photo</b> for the cover") + " · " + p.photos + " of " + n.photos + " photos</span>" +
-        '<div class="btns">' + (p.votingOpen ? '<a class="btn" href="' + url + '#vote">Vote to print · ' + Math.min(p.yes, 5) + ' of 5</a>' : '<a class="btn" href="#upload">Add to the book</a>') +
+        '<div class="btns"><a class="btn" id="tt-buy" href="' + url + (BOOK_READY[t.slug] ? "#order" : "#accept") + '" style="font-size:1.15rem">' + (BOOK_READY[t.slug] ? "Buy the book" : "Buy the book now") + '</a>' + (p.votingOpen ? '<a class="btn alt" href="' + url + '#vote">Vote to print · ' + Math.min(p.yes, 5) + ' of 5</a>' : '<a class="btn alt" href="#upload">Add to the book</a>') +
         '<a class="btn alt" href="' + url + '#goals">See what\'s needed</a></div></div>';
       sec.hidden = false;
     }).catch(function () {});
@@ -183,7 +184,7 @@ var TT_SHOWN = Date.now();
     if (PULLED_BOOKS[t.slug]) return ask();
     fetch(SB + "/rest/v1/town_books?slug=eq." + encodeURIComponent(t.slug) + "&select=slug", { headers: H() })
       .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (rows) { rows && rows.length ? ready() : ask(); })
+      .then(function (rows) { if (rows && rows.length) { BOOK_READY[t.slug] = true; var b = $("#tt-buy"); if (b) { b.href = "/" + encodeURIComponent(t.slug) + "/book#order"; b.textContent = "Buy the book"; } } rows && rows.length ? ready() : ask(); })
       .catch(function () { ask(); });
   }
 
