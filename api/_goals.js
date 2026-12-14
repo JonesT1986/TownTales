@@ -37,7 +37,7 @@ const CSS = `<style>
 .gl-list li{display:flex;gap:10px}.gl-list li::before{content:"○";color:var(--red);font-weight:700}.gl-list li.ok::before{content:"✓";color:var(--ok)}
 .gl-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .gl-lv div{border:2px solid var(--rule);padding:12px}.gl-lv div.ok{border-color:var(--ok);background:#EEF3EA}.gl-lv b{display:block;font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
-.gl-sum{border-collapse:collapse;max-width:420px;font-size:1.1rem}.gl-sum td{padding:6px 10px;border-bottom:1px solid var(--rule)}.gl-sum td:last-child{text-align:right}.gl-ed{font-size:1.1rem}.gl-step4{font-size:1.25rem}
+.gl-sum{border-collapse:collapse;max-width:420px;font-size:1.1rem}.gl-sum td{padding:6px 10px;border-bottom:1px solid var(--rule)}.gl-sum td:last-child{text-align:right}.gl-ed{font-size:1.1rem}.gl-step4{font-size:1.25rem}.gl-pnote{border:2px solid #B00020;background:#FDECEC;padding:10px 12px;font-size:1.1rem;margin:0}
 .gl-now{font-size:2rem;color:var(--red)}.gl-steps{margin:0;padding-left:1.4em;font-size:1.1rem}.gl-steps li{margin:4px 0}.gl-go{font-size:1.2rem;padding:14px 28px}#gl-buy .btn{font-size:1.15rem}
 .gl-vote{border-top:3px dashed var(--ink);padding-top:14px;scroll-margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .gl-addons{border:2px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.gl-addons legend{font-weight:700;padding:0 6px}.gl-off{opacity:.55}.gl-off select,.gl-off input{cursor:not-allowed}.gl-lock{margin:0}.gl-rem-list{list-style:none;padding:0;margin:4px 0;max-height:260px;overflow:auto}.gl-rem-list li{margin:3px 0}.gl-x{margin-left:6px;font-size:.85em;padding:1px 8px;cursor:pointer}
@@ -48,8 +48,17 @@ const CSS = `<style>
 // The page only shows the total; /books/checkout?a=<accept id> rebuilds the order and prices on the server.
 const ONE = /^(sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(String(process.env.STRIPE_SECRET_KEY || '').trim());
 const cents = (s) => { const m = String(s || '').replace(/,/g, '').match(/(\d+)(?:\.(\d{1,2}))?/); return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : 0; };
-function oneCheckout(eds) {
+// Plain notice about the printer's page minimums (Lulu: hardcover 24, paperback 32). Empty when every printed edition is offered.
+function printNote(have, eds) {
+  const has = (k) => eds.some((e) => e.key === k);
+  if (has('paperback') && has('hardcover')) return '';
+  const short = (n) => `${n - have} more page${n - have === 1 ? '' : 's'}`;
+  if (!has('hardcover')) return have >= 24 ? '' : `<b>A printed copy is not available yet.</b> The printer needs at least <b>24 pages</b> for a hardcover and <b>32 pages</b> for a paperback. This book has about <b>${have}</b>, so it is ${short(24)} short for a hardcover. The digital edition (a PDF we email to you) is available now.`;
+  return have >= 32 ? '' : `<b>The paperback is not available yet.</b> The printer needs at least <b>32 pages</b> for a paperback. This book has about <b>${have}</b>, so it is ${short(32)} short. The hardcover and digital editions are available now.`;
+}
+function oneCheckout(eds, have) {
   return `<div id="gl-buy" class="stack gl-one" hidden><p class="gl-step4"><b>Last step: pick your book and pay once</b></p>
+${printNote(have, eds) ? `<p class="gl-pnote">${printNote(have, eds)}</p>` : ''}
 <div class="stack">${eds.map((e, i) => `<label class="bk-check gl-ed"><input type="radio" name="gl-ed" value="${esc(e.key)}" data-c="${cents(e.price)}" data-n="${esc(e.name)}"${i === 0 ? ' checked' : ''}> <b>${esc(e.name)}</b> · ${esc(e.price)}</label>`).join('')}</div>
 <div id="gl-dig" class="stack gl-dig" hidden><label for="gl-dn"><b>How many digital copies?</b> Each person gets their own copy by email.</label>
 <select id="gl-dn" style="max-width:120px">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option>${n}</option>`).join('')}</select>
@@ -154,7 +163,7 @@ function acceptBlock(p, eds) {
 <li>The book may be short, with gaps, and some chapters may be thin or missing.</li>
 ${prices ? `<li>You pay the regular price no matter how many pages it has: ${prices}.</li>` : ''}
 <li>As more history comes in, you can come back and order an updated copy any time.</li>
-${!eds.some((e) => e.key === 'paperback' || e.key === 'hardcover') ? '<li>The printer needs at least 24 pages for a printed copy, so only the digital edition is offered for now.</li>' : !eds.some((e) => e.key === 'paperback') ? '<li>The printer needs at least 32 pages for a paperback, so only the hardcover and digital editions are offered for now.</li>' : ''}
+${printNote(have, eds) ? `<li>${printNote(have, eds)}</li>` : ''}
 </ul></div>
 <form id="gl-acc" data-town="${esc(p.town)}"${p.demo ? ' data-demo="1"' : ''} class="stack" novalidate>
 <div class="grid2"><div class="field"><label for="gl-name">Your name</label><input type="text" id="gl-name" name="name" autocomplete="name"></div>
@@ -163,7 +172,7 @@ ${addonsBlock(p)}
 <label class="bk-check gl-warn-check"><input type="checkbox" name="ok"> I understand I'm buying the ${name} book exactly as it is today, about ${have} pages, and that history added later won't be in my copy.</label>
 <div class="btns"><button class="btn gl-go" type="submit">Continue to payment</button><a class="btn alt" href="/#upload">Add more history first</a></div>
 <p class="msg" id="gl-msg" role="status"></p></form>
-${ONE && eds.length ? oneCheckout(eds) : `<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><div id="gl-addbuy" class="stack" hidden><p><b>Your add-ons</b></p><div class="btns">
+${ONE && eds.length ? oneCheckout(eds, have) : `<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><div id="gl-addbuy" class="stack" hidden><p><b>Your add-ons</b></p><div class="btns">
 <a class="btn alt" data-k="tree" hidden href="https://buy.stripe.com/8x23cocXY9kp91Neyb2oE0i" rel="noopener">Pay for the family tree page · $9.99</a>
 <a class="btn alt" data-k="history" hidden href="https://buy.stripe.com/8x29AMaPQgMRem7ahV2oE0j" rel="noopener">Pay for the family history pages · $14.99</a>
 <a class="btn alt" data-k="both" hidden href="https://buy.stripe.com/bJe14gaPQ68d5PBgGj2oE0k" rel="noopener">Pay for the tree and history together · $19.99</a></div>
