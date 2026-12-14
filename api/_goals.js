@@ -37,23 +37,45 @@ const CSS = `<style>
 .gl-list li{display:flex;gap:10px}.gl-list li::before{content:"○";color:var(--red);font-weight:700}.gl-list li.ok::before{content:"✓";color:var(--ok)}
 .gl-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .gl-lv div{border:2px solid var(--rule);padding:12px}.gl-lv div.ok{border-color:var(--ok);background:#EEF3EA}.gl-lv b{display:block;font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
+.gl-sum{border-collapse:collapse;max-width:420px;font-size:1.1rem}.gl-sum td{padding:6px 10px;border-bottom:1px solid var(--rule)}.gl-sum td:last-child{text-align:right}.gl-ed{font-size:1.1rem}.gl-step4{font-size:1.25rem}
 .gl-now{font-size:2rem;color:var(--red)}.gl-steps{margin:0;padding-left:1.4em;font-size:1.1rem}.gl-steps li{margin:4px 0}.gl-go{font-size:1.2rem;padding:14px 28px}#gl-buy .btn{font-size:1.15rem}
 .gl-vote{border-top:3px dashed var(--ink);padding-top:14px;scroll-margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .gl-addons{border:2px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.gl-addons legend{font-weight:700;padding:0 6px}.gl-off{opacity:.55}.gl-off select,.gl-off input{cursor:not-allowed}.gl-lock{margin:0}.gl-rem-list{list-style:none;padding:0;margin:4px 0;max-height:260px;overflow:auto}.gl-rem-list li{margin:3px 0}.gl-x{margin-left:6px;font-size:.85em;padding:1px 8px;cursor:pointer}
 .gl-warn{border:3px solid #B00020;background:#FDECEC;color:#B00020;padding:14px 16px}.gl-warn ul{margin:6px 0 0;padding-left:20px}.gl-warn li{margin:4px 0}.gl-warn-check{color:#B00020;font-weight:700}
 </style>`;
 
+// One checkout (needs STRIPE_SECRET_KEY): pick the book, see every add-on and the total, pay once on Stripe.
+// The page only shows the total; /books/checkout?a=<accept id> rebuilds the order and prices on the server.
+const ONE = /^(sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(String(process.env.STRIPE_SECRET_KEY || '').trim());
+const cents = (s) => { const m = String(s || '').replace(/,/g, '').match(/(\d+)(?:\.(\d{1,2}))?/); return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : 0; };
+function oneCheckout(eds) {
+  return `<div id="gl-buy" class="stack gl-one" hidden><p class="gl-step4"><b>Last step: pick your book and pay once</b></p>
+<div class="stack">${eds.map((e, i) => `<label class="bk-check gl-ed"><input type="radio" name="gl-ed" value="${esc(e.key)}" data-c="${cents(e.price)}" data-n="${esc(e.name)}"${i === 0 ? ' checked' : ''}> <b>${esc(e.name)}</b> · ${esc(e.price)}</label>`).join('')}</div>
+<table class="gl-sum"><tbody id="gl-sum"></tbody></table>
+<a class="btn gl-go" id="gl-pay" href="#">Pay now</a>
+<p class="small muted">You pay once, on a secure Stripe page. ${eds.some((e) => e.key !== 'digital') ? 'Printed books: allow 4 to 6 weeks. Free shipping anywhere in Canada.' : ''}</p></div>`;
+}
+const ONE_JS = `function glOne(id,ad){var box=document.getElementById("gl-buy");if(!box||!box.classList.contains("gl-one"))return false;
+var P={tree:[999,"Family tree page"],history:[1499,"Family history pages"],both:[1999,"Family tree + history pages"],rem:[1299,"Remembrance pages"]};
+var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var sum=document.getElementById("gl-sum"),pay=document.getElementById("gl-pay");
+function m(c){return "$"+(c/100).toFixed(2)}
+function row(a,b,bold){var tr=document.createElement("tr"),x=document.createElement("td"),y=document.createElement("td");x.textContent=a;y.textContent=b;if(bold){x.style.fontWeight=y.style.fontWeight="700"}tr.appendChild(x);tr.appendChild(y);sum.appendChild(tr)}
+function draw(){var r=box.querySelector("[name=gl-ed]:checked");if(!r)return;var t=+r.getAttribute("data-c");sum.innerHTML="";row(r.getAttribute("data-n"),m(t));
+if(k){row(P[k][1],m(P[k][0]));t+=P[k][0]}if(ad.remembrance){row(P.rem[1],m(P.rem[0]));t+=P.rem[0]}row("Total",m(t),1);
+pay.textContent="Pay "+m(t)+" now";pay.href="/books/checkout?a="+encodeURIComponent(id)+"&edition="+encodeURIComponent(r.value)}
+box.querySelectorAll("[name=gl-ed]").forEach(function(r){r.addEventListener("change",draw)});draw();box.hidden=false;box.scrollIntoView({behavior:"smooth",block:"center"});return true}`;
+
 // Dec 10 2026: "Accept the timeline" replaces the 5-vote. Anyone can order the book as it is today, after reading a
 // red warning and ticking that they understand. Saved with accept_timeline() (table book_accepts), then the buy
 // buttons appear. Each order's Stripe reference ends in _early so it's clear the buyer accepted today's timeline.
-const ACCEPT_JS = `<script>(function(){var f=document.getElementById("gl-acc");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var m=document.getElementById("gl-msg");
+const ACCEPT_JS = `<script>${ONE_JS}(function(){var f=document.getElementById("gl-acc");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var m=document.getElementById("gl-msg");
 if(f.getAttribute("data-demo")){m.textContent="This is an example only. Nothing was saved.";return}
 if(!f.elements.ok.checked){m.textContent="Please tick the box to show you've read the warning.";return}
 if(!f.elements.name.value.trim()||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(f.elements.email.value.trim())){m.textContent="Please add your name and a real email.";return}
 m.textContent="Saving…";var ad={};if(f.elements.tree&&f.elements.tree.value)ad.tree=f.elements.tree.value;if(f.elements.history&&f.elements.history.value)ad.history=f.elements.history.value;if(window.glRem){var rr=window.glRem();if(rr&&rr.err){m.textContent=rr.err;return}if(rr)ad.remembrance=rr.pick}
 fetch("${SB}/rest/v1/rpc/accept_timeline_v2",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value,p_addons:ad})})
 .then(function(r){return r.json()}).then(function(j){if(!j.ok){m.textContent=j.error||"Couldn't save that. Please try again.";return}
-m.textContent="Done. Now press the button below to pay for your book.";var ab=document.getElementById("gl-addbuy");if(ab){var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var all=ab.querySelectorAll("[data-k]");for(var i=0;i<all.length;i++)all[i].hidden=all[i].getAttribute("data-k")!==k&&!(ad.remembrance&&all[i].getAttribute("data-k")==="rem");ab.hidden=!(k||ad.remembrance)}var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
+if(j.id&&glOne(j.id,ad)){m.textContent="Done. Now pick your book below and pay.";return}m.textContent="Done. Now press the button below to pay for your book.";var ab=document.getElementById("gl-addbuy");if(ab){var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var all=ab.querySelectorAll("[data-k]");for(var i=0;i<all.length;i++)all[i].hidden=all[i].getAttribute("data-k")!==k&&!(ad.remembrance&&all[i].getAttribute("data-k")==="rem");ab.hidden=!(k||ad.remembrance)}var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
 
 
 // Remembrance picker: all names (towns up to 1,500) or pick by family name / person. 150 names ≈ 1 page. The database re-counts on submit.
@@ -116,14 +138,14 @@ function acceptBlock(p, eds) {
   const buy = eds.length ? eds.map((e) => `<a class="btn" href="${esc(e.url)}" rel="noopener">Buy the ${esc(e.name.toLowerCase())}${e.price ? ' · ' + esc(e.price) : ''}</a>`).join('') : '';
   return `<div class="gl-vote" id="accept"><h3 class="gl-now">Buy the ${name} book now</h3>
 <p>You don't have to wait for the full book. You can buy ${name}'s book as it is today. It only takes 3 steps:</p>
-<ol class="gl-steps"><li>Read the red box below.</li><li>Type your name and email, and tick the box.</li><li>Press <b>Continue to payment</b>, then pick your book.</li></ol>
+<ol class="gl-steps"><li>Read the red box below.</li><li>Type your name and email, and tick the box.</li><li>Press <b>Continue to payment</b>, then pick your book and pay.</li></ol>
 <div class="gl-warn"><p><b>Please read before you pay. This is what you are paying for:</b></p><ul>
 <li>Only what is on ${name}'s timeline and archive <b>today</b> will be printed: about <b>${have} pages</b>${have < full ? `, not the full ${full}-page book` : ''}.</li>
 <li>Anything added after you order will <b>not</b> be in your copy.</li>
 <li>The book may be short, with gaps, and some chapters may be thin or missing.</li>
 ${prices ? `<li>You pay the regular price no matter how many pages it has: ${prices}.</li>` : ''}
 <li>As more history comes in, you can come back and order an updated copy any time.</li>
-${have < 24 ? '<li>The printer needs at least 24 pages for a printed copy, so only the digital edition is offered for now.</li>' : have < 75 ? '<li>The printer needs at least 75 pages for a hardcover, so it is not offered yet.</li>' : ''}
+${!eds.some((e) => e.key === 'paperback' || e.key === 'hardcover') ? '<li>The printer needs at least 24 pages for a printed copy, so only the digital edition is offered for now.</li>' : !eds.some((e) => e.key === 'paperback') ? '<li>The printer needs at least 32 pages for a paperback, so only the hardcover and digital editions are offered for now.</li>' : ''}
 </ul></div>
 <form id="gl-acc" data-town="${esc(p.town)}"${p.demo ? ' data-demo="1"' : ''} class="stack" novalidate>
 <div class="grid2"><div class="field"><label for="gl-name">Your name</label><input type="text" id="gl-name" name="name" autocomplete="name"></div>
@@ -132,13 +154,13 @@ ${addonsBlock(p)}
 <label class="bk-check gl-warn-check"><input type="checkbox" name="ok"> I understand I'm buying the ${name} book exactly as it is today, about ${have} pages, and that history added later won't be in my copy.</label>
 <div class="btns"><button class="btn gl-go" type="submit">Continue to payment</button><a class="btn alt" href="/#upload">Add more history first</a></div>
 <p class="msg" id="gl-msg" role="status"></p></form>
-<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><div id="gl-addbuy" class="stack" hidden><p><b>Your add-ons</b></p><div class="btns">
+${ONE && eds.length ? oneCheckout(eds) : `<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><div id="gl-addbuy" class="stack" hidden><p><b>Your add-ons</b></p><div class="btns">
 <a class="btn alt" data-k="tree" hidden href="https://buy.stripe.com/8x23cocXY9kp91Neyb2oE0i" rel="noopener">Pay for the family tree page · $9.99</a>
 <a class="btn alt" data-k="history" hidden href="https://buy.stripe.com/8x29AMaPQgMRem7ahV2oE0j" rel="noopener">Pay for the family history pages · $14.99</a>
 <a class="btn alt" data-k="both" hidden href="https://buy.stripe.com/bJe14gaPQ68d5PBgGj2oE0k" rel="noopener">Pay for the tree and history together · $19.99</a></div>
 ${REM_LINK ? `<a class="btn alt" data-k="rem" hidden href="${esc(REM_LINK)}" rel="noopener">Pay for the remembrance pages · ${REM_PRICE}</a>` : `<p class="small muted" data-k="rem" hidden>Remembrance pages (${REM_PRICE}): we'll email you a payment link.</p>`}
 <p class="small muted">At checkout, type your town and the family name exactly as you picked it.</p></div>
-${eds.some((e) => !/digital/i.test(e.name)) ? '<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>' : ''}</div>
+${eds.some((e) => !/digital/i.test(e.name)) ? '<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>' : ''}</div>`}
 ${ACCEPT_JS}</div>`;
 }
 
