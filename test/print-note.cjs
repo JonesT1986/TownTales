@@ -1,0 +1,23 @@
+// Checks the page-minimum notice on the order form. Run: node test/print-note.cjs
+const fs = require('fs'), path = require('path'), assert = require('assert'), Module = require('module');
+const file = path.join(__dirname, '../api/_goals.js');
+const m = new Module(file, null); m.filename = file; m.paths = Module._nodeModulePaths(path.dirname(file));
+m._compile(fs.readFileSync(file, 'utf8') + '\nmodule.exports.__t = { printNote, oneCheckout };', file);
+const { printNote, oneCheckout } = m.exports.__t;
+const ed = (key, price) => ({ key, name: key[0].toUpperCase() + key.slice(1), price });
+const plain = (h) => h.replace(/<[^>]+>/g, '');
+const all = [ed('paperback', '$44.99'), ed('hardcover', '$69.99'), ed('digital', '$19.99')];
+assert.equal(printNote(40, all), '', 'nothing shown when both printed editions are offered');
+const dig = [ed('digital', '$19.99')];
+let t = plain(printNote(17, dig));
+assert(/A printed copy is not available yet/.test(t) && /24 pages/.test(t) && /32 pages/.test(t) && /about 17/.test(t) && /7 more pages short for a hardcover/.test(t) && /digital edition/.test(t), t);
+t = plain(printNote(23, dig)); assert(/1 more page short/.test(t) && !/1 more pages/.test(t), t);
+t = plain(printNote(28, [ed('hardcover', '$69.99'), ed('digital', '$19.99')]));
+assert(/paperback is not available yet/.test(t) && /32 pages/.test(t) && /about 28/.test(t) && /4 more pages short/.test(t) && /hardcover and digital/.test(t), t);
+assert.equal(printNote(68, dig), '', 'plenty of pages but printing not switched on: say nothing');
+assert.equal(printNote(40, [ed('hardcover', '$69.99'), ed('digital', '$19.99')]), '', 'no false "short" notice');
+const html = oneCheckout(dig, 17);
+assert(/gl-pnote/.test(html) && /A printed copy is not available yet/.test(html), 'last step shows the notice');
+assert(html.indexOf('gl-pnote') < html.indexOf('gl-ed'), 'notice comes before the edition choice');
+assert(!/gl-pnote/.test(oneCheckout(all, 40)), 'no notice when everything is available');
+console.log('print-minimum notice: all checks passed');
