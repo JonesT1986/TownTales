@@ -149,19 +149,24 @@ function form(obj, prefix = '', out = []) {
 async function checkoutUrl({ town, townName, edition, qte, site }, fetchFn = fetch) {
   const ed = EDITIONS[edition];
   const ref = ('book_' + town).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200);
-  const body = new URLSearchParams(form({
+  const base = {
     mode: 'payment', client_reference_id: ref,
     success_url: site + '/books/thanks', cancel_url: site + '/' + town + '/book',
     line_items: [{ quantity: 1, adjustable_quantity: { enabled: 'true', minimum: 1, maximum: 10 },
-      price_data: { currency: 'cad', unit_amount: qte.priceCents, product_data: { name: `${townName}: a TownTales history (${ed.name.toLowerCase()})`, description: `${qte.pages} pages, printed to order. Free shipping in Canada.` } } }],
+      price_data: { currency: 'cad', unit_amount: qte.priceCents, product_data: { tax_code: 'txcd_99999999', name: `${townName}: a TownTales history (${ed.name.toLowerCase()})`, description: `${qte.pages} pages, printed to order. Free shipping in Canada.` } } }],
     shipping_address_collection: { allowed_countries: ['CA'] },
     phone_number_collection: { enabled: 'true' },
     metadata: { town, edition, pages: qte.pages, pod_package_id: qte.pod, lulu_cost_cents: qte.costCents, price_cents: qte.priceCents, worst_destination: qte.worst },
-  }));
-  const r = await fetchFn('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + String(process.env.STRIPE_SECRET_KEY).trim(), 'Content-Type': 'application/x-www-form-urlencoded' }, body,
-  });
-  const j = await r.json().catch(() => ({}));
+  };
+  const post = async (b) => {
+    const r = await fetchFn('https://api.stripe.com/v1/checkout/sessions', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + String(process.env.STRIPE_SECRET_KEY).trim(), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form(b)),
+    });
+    return { r, j: await r.json().catch(() => ({})) };
+  };
+  // Tax on (Dec 14 2026), same as the order-form checkout: if Stripe refuses, sell without it rather than lose the order.
+  let { r, j } = await post({ ...base, automatic_tax: { enabled: 'true' } });
+  if (!r.ok || !j.url) { console.error('book checkout tax', String((j.error && j.error.message) || '').slice(0, 200)); ({ r, j } = await post(base)); }
   if (!r.ok || !j.url) throw new Error('Stripe: ' + ((j.error && j.error.message) || r.status));
   return j.url;
 }
