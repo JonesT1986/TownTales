@@ -136,7 +136,7 @@ ${addonsBlock(p)}
 <a class="btn alt" data-k="both" hidden href="https://buy.stripe.com/bJe14gaPQ68d5PBgGj2oE0k" rel="noopener">Pay for the tree and history together · $19.99</a></div>
 ${REM_LINK ? `<a class="btn alt" data-k="rem" hidden href="${esc(REM_LINK)}" rel="noopener">Pay for the remembrance pages · ${REM_PRICE}</a>` : `<p class="small muted" data-k="rem" hidden>Remembrance pages (${REM_PRICE}): we'll email you a payment link.</p>`}
 <p class="small muted">At checkout, type your town and the family name exactly as you picked it.</p></div>
-<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p></div>
+${eds.some((e) => !/digital/i.test(e.name)) ? '<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>' : '<p class="small muted">The digital edition is emailed to you once it is built.</p>'}</div>
 ${ACCEPT_JS}</div>`;
 }
 
