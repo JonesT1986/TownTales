@@ -8,7 +8,11 @@ async function rpc(fn, args) {
   if (!r.ok) throw new Error(fn + ' ' + r.status);
   return r.json();
 }
-const progressFor = (slug) => rpc('book_progress', { p_town: slug }).then((p) => (p && p.levels ? p : null)).catch(() => null);
+const progressFor = async (slug) => {
+  const p = await rpc('book_progress', { p_town: slug }).then((x) => (x && x.levels ? x : null)).catch(() => null);
+  if (p) p.addons = await rpc('book_addons', { p_town: slug }).catch(() => null); // what this town already has to print (trees, family histories, remembrance names)
+  return p;
+};
 
 // Made-up numbers so the vote can be looked at before any town qualifies. Never shown on the live site.
 const DEMOS = { vote: { pages: 68, photos: 22, chapters: 6, yes: 2 }, lastcall: { pages: 71, photos: 24, chapters: 6, yes: 5 }, big: { pages: 124, photos: 63, chapters: 8, yes: 5 } };
@@ -34,6 +38,7 @@ const CSS = `<style>
 .gl-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .gl-lv div{border:2px solid var(--rule);padding:12px}.gl-lv div.ok{border-color:var(--ok);background:#EEF3EA}.gl-lv b{display:block;font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
 .gl-vote{border-top:3px dashed var(--ink);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.gl-addons{border:2px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.gl-addons legend{font-weight:700;padding:0 6px}.gl-off{opacity:.55}.gl-off select,.gl-off input{cursor:not-allowed}.gl-lock{margin:0}
 .gl-warn{border:3px solid #B00020;background:#FDECEC;color:#B00020;padding:14px 16px}.gl-warn ul{margin:6px 0 0;padding-left:20px}.gl-warn li{margin:4px 0}.gl-warn-check{color:#B00020;font-weight:700}
 </style>`;
 
@@ -44,9 +49,30 @@ const ACCEPT_JS = `<script>(function(){var f=document.getElementById("gl-acc");i
 if(f.getAttribute("data-demo")){m.textContent="This is an example only. Nothing was saved.";return}
 if(!f.elements.ok.checked){m.textContent="Please tick the box to show you've read the warning.";return}
 if(!f.elements.name.value.trim()||!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(f.elements.email.value.trim())){m.textContent="Please add your name and a real email.";return}
-m.textContent="Saving…";fetch("${SB}/rest/v1/rpc/accept_timeline",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value})})
+m.textContent="Saving…";var ad={};if(f.elements.tree&&f.elements.tree.value)ad.tree=f.elements.tree.value;if(f.elements.history&&f.elements.history.value)ad.history=f.elements.history.value;if(f.elements.remembrance&&f.elements.remembrance.checked)ad.remembrance=true;
+fetch("${SB}/rest/v1/rpc/accept_timeline_v2",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_town:f.getAttribute("data-town"),p_name:f.elements.name.value,p_email:f.elements.email.value,p_addons:ad})})
 .then(function(r){return r.json()}).then(function(j){if(!j.ok){m.textContent=j.error||"Couldn't save that. Please try again.";return}
-m.textContent="Accepted. Pick your edition below.";var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
+m.textContent="Accepted. Pick your edition below.";var ab=document.getElementById("gl-addbuy");if(ab){var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var all=ab.querySelectorAll("[data-k]");for(var i=0;i<all.length;i++)all[i].hidden=all[i].getAttribute("data-k")!==k&&!(ad.remembrance&&all[i].getAttribute("data-k")==="rem");ab.hidden=!(k||ad.remembrance)}var b=document.getElementById("gl-buy");b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}).catch(function(){m.textContent="Couldn't send that just now. Please try again in a minute."})})})()</script>`;
+
+// Family add-ons on the order form. Each one is locked until the town already has something to print, and the buyer
+// must pick (connect) the exact tree or family history they want. The database re-checks every pick (accept_timeline_v2).
+function addonsBlock(p) {
+  const a = p.addons || {}, name = esc(p.name);
+  const trees = Array.isArray(a.trees) ? a.trees : [], hist = Array.isArray(a.histories) ? a.histories : [], rem = Number(a.remembrance) || 0;
+  const lock = (t) => `<p class="small muted gl-lock">${t}</p>`;
+  const tree = trees.length
+    ? `<div class="field"><label for="gl-tree">Family tree page</label><select id="gl-tree" name="tree"><option value="">Don't add one</option>${trees.map((t) => `<option value="${esc(t.id)}">${esc(t.title || 'Family tree')}</option>`).join('')}</select></div>`
+    : `<div class="field gl-off"><label>Family tree page</label><select disabled><option>Not available yet</option></select>${lock(`No family tree has been built for ${name} yet. <a href="/#families">Build one</a> and it unlocks here.`)}</div>`;
+  const hs = hist.length
+    ? `<div class="field"><label for="gl-hist">Family history pages</label><select id="gl-hist" name="history"><option value="">Don't add one</option>${hist.map((h) => `<option value="${esc(h)}">The ${esc(h)} family</option>`).join('')}</select></div>`
+    : `<div class="field gl-off"><label>Family history pages</label><select disabled><option>Not available yet</option></select>${lock(`No family history has been sent in for ${name} yet. <a href="/${esc(p.town)}/family-history">Send one</a> and it unlocks here.`)}</div>`;
+  const rm = rem > 0
+    ? `<label class="bk-check"><input type="checkbox" name="remembrance"> Add the remembrance pages (${rem.toLocaleString('en-CA')} names from ${name})</label>`
+    : `<label class="bk-check gl-off"><input type="checkbox" disabled> Add the remembrance pages</label>${lock(`No remembrance names are on file for ${name} yet.`)}`;
+  return `<fieldset class="gl-addons"><legend>Add to your book (optional)</legend>
+<p class="small muted">You can only add what already exists on the site. Pick the exact one you want printed. Add-ons are paid for separately.</p>
+${tree}${hs}${rm}</fieldset>`;
+}
 
 function acceptBlock(p, eds) {
   eds = eds || [];
@@ -66,10 +92,17 @@ ${have < 32 ? '<li>Printed copies need at least 32 pages, so only the digital ed
 <form id="gl-acc" data-town="${esc(p.town)}"${p.demo ? ' data-demo="1"' : ''} class="stack" novalidate>
 <div class="grid2"><div class="field"><label for="gl-name">Your name</label><input type="text" id="gl-name" name="name" autocomplete="name"></div>
 <div class="field"><label for="gl-email">Your email</label><input type="email" id="gl-email" name="email" autocomplete="email"><span class="hint">Never shown. Use the same email when you pay.</span></div></div>
+${addonsBlock(p)}
 <label class="bk-check gl-warn-check"><input type="checkbox" name="ok"> I understand I'm buying the ${name} book exactly as it is today, about ${have} pages, and that history added later won't be in my copy.</label>
 <div class="btns"><button class="btn" type="submit">Accept the timeline</button><a class="btn alt" href="/#upload">Add more history first</a></div>
 <p class="msg" id="gl-msg" role="status"></p></form>
-<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p></div>
+<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><div id="gl-addbuy" class="stack" hidden><p><b>Your add-ons</b></p><div class="btns">
+<a class="btn alt" data-k="tree" hidden href="https://buy.stripe.com/8x23cocXY9kp91Neyb2oE0i" rel="noopener">Pay for the family tree page · $9.99</a>
+<a class="btn alt" data-k="history" hidden href="https://buy.stripe.com/8x29AMaPQgMRem7ahV2oE0j" rel="noopener">Pay for the family history pages · $14.99</a>
+<a class="btn alt" data-k="both" hidden href="https://buy.stripe.com/bJe14gaPQ68d5PBgGj2oE0k" rel="noopener">Pay for the tree and history together · $19.99</a></div>
+<p class="small muted" data-k="rem" hidden>Remembrance pages: we'll email you the price before anything is charged.</p>
+<p class="small muted">At checkout, type your town and the family name exactly as you picked it.</p></div>
+<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p></div>
 ${ACCEPT_JS}</div>`;
 }
 
