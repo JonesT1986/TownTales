@@ -51,8 +51,11 @@ const cents = (s) => { const m = String(s || '').replace(/,/g, '').match(/(\d+)(
 function oneCheckout(eds) {
   return `<div id="gl-buy" class="stack gl-one" hidden><p class="gl-step4"><b>Last step: pick your book and pay once</b></p>
 <div class="stack">${eds.map((e, i) => `<label class="bk-check gl-ed"><input type="radio" name="gl-ed" value="${esc(e.key)}" data-c="${cents(e.price)}" data-n="${esc(e.name)}"${i === 0 ? ' checked' : ''}> <b>${esc(e.name)}</b> · ${esc(e.price)}</label>`).join('')}</div>
+<div id="gl-dig" class="stack gl-dig" hidden><label for="gl-dn"><b>How many digital copies?</b> Each person gets their own copy by email.</label>
+<select id="gl-dn" style="max-width:120px">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option>${n}</option>`).join('')}</select>
+<div id="gl-dmails" class="stack"></div></div>
 <table class="gl-sum"><tbody id="gl-sum"></tbody></table>
-<a class="btn gl-go" id="gl-pay" href="#">Pay now</a>
+<a class="btn gl-go" id="gl-pay" href="#">Pay now</a><p class="msg" id="gl-dmsg" role="status"></p>
 <p class="small muted">You pay once, on a secure Stripe page. ${eds.some((e) => e.key !== 'digital') ? 'Printed books: allow 4 to 6 weeks. Free shipping anywhere in Canada.' : ''}</p></div>`;
 }
 const ONE_JS = `function glOne(id,ad){var box=document.getElementById("gl-buy");if(!box||!box.classList.contains("gl-one"))return false;
@@ -60,9 +63,15 @@ var P={tree:[999,"Family tree page"],history:[1499,"Family history pages"],both:
 var k=ad.tree&&ad.history?"both":ad.tree?"tree":ad.history?"history":"";var sum=document.getElementById("gl-sum"),pay=document.getElementById("gl-pay");
 function m(c){return "$"+(c/100).toFixed(2)}
 function row(a,b,bold){var tr=document.createElement("tr"),x=document.createElement("td"),y=document.createElement("td");x.textContent=a;y.textContent=b;if(bold){x.style.fontWeight=y.style.fontWeight="700"}tr.appendChild(x);tr.appendChild(y);sum.appendChild(tr)}
-function draw(){var r=box.querySelector("[name=gl-ed]:checked");if(!r)return;var t=+r.getAttribute("data-c"),dg=r.value==="digital";function ap(x){return dg?(x==="both"?1000:500):P[x][0]}sum.innerHTML="";row(r.getAttribute("data-n"),m(t));
+var dig=document.getElementById("gl-dig"),dn=document.getElementById("gl-dn"),dm=document.getElementById("gl-dmails"),me=(document.getElementById("gl-email")||{}).value||"";
+function mails(){var n=+dn.value,have=dm.querySelectorAll("input");for(var i=have.length;i<n;i++){var w=document.createElement("div");w.className="field";var l=document.createElement("label"),x=document.createElement("input");x.type="email";x.id="gl-dm"+i;l.setAttribute("for",x.id);l.textContent=i===0?"Email for copy 1 (you)":"Email for copy "+(i+1);if(i===0)x.value=me;w.appendChild(l);w.appendChild(x);dm.appendChild(w)}while(dm.children.length>n)dm.removeChild(dm.lastChild)}
+dn.addEventListener("change",function(){mails();draw()});
+function draw(){var r=box.querySelector("[name=gl-ed]:checked");if(!r)return;var dg=r.value==="digital",q=dg?+dn.value:1,t=+r.getAttribute("data-c")*q;dig.hidden=!dg;if(dg)mails();function ap(x){return dg?(x==="both"?1000:500):P[x][0]}sum.innerHTML="";row(r.getAttribute("data-n")+(q>1?" × "+q:""),m(t));
 if(k){row(P[k][1],m(ap(k)));t+=ap(k)}if(ad.remembrance){row(P.rem[1],m(ap("rem")));t+=ap("rem")}if(dg&&(k||ad.remembrance))row("(Add-ons are $5 each with the digital edition)","");row("Total",m(t),1);
 pay.textContent="Pay "+m(t)+" now";pay.href="/books/checkout?a="+encodeURIComponent(id)+"&edition="+encodeURIComponent(r.value)}
+pay.addEventListener("click",function(e){var r=box.querySelector("[name=gl-ed]:checked");if(!r||r.value!=="digital")return;e.preventDefault();var list=[].map.call(dm.querySelectorAll("input"),function(x){return x.value.trim()}),bad=list.filter(function(x){return !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(x)});var msg=document.getElementById("gl-dmsg");
+if(bad.length){msg.textContent="Please fill in a real email for every copy.";return}msg.textContent="One moment…";var go=pay.href;
+fetch("${SB}/rest/v1/rpc/accept_set_emails",{method:"POST",headers:{apikey:"${KEY}",Authorization:"Bearer ${KEY}","Content-Type":"application/json"},body:JSON.stringify({p_id:id,p_emails:list})}).then(function(x){return x.json()}).then(function(j){if(!j.ok){msg.textContent=j.error||"Couldn't save the emails.";return}location.href=go}).catch(function(){msg.textContent="Couldn't save the emails. Please try again."})});
 box.querySelectorAll("[name=gl-ed]").forEach(function(r){r.addEventListener("change",draw)});draw();box.hidden=false;box.scrollIntoView({behavior:"smooth",block:"center"});return true}`;
 
 // Dec 10 2026: "Accept the timeline" replaces the 5-vote. Anyone can order the book as it is today, after reading a
@@ -114,7 +123,7 @@ function addonsBlock(p) {
     : `<div class="field gl-off"><label>Family history pages</label><select disabled><option>Not available yet</option></select>${lock(`No family history has been sent in for ${name} yet. <a href="/${esc(p.town)}/family-history">Send one</a> and it unlocks here.`)}</div>`;
   const pg = (n) => Math.max(1, Math.ceil(n / 150));
   const rm = rem > 0
-    ? `<div class="gl-rem" id="gl-rem" data-town="${esc(p.town)}" data-total="${rem}"><label class="bk-check"><input type="checkbox" name="remembrance" id="gl-rem-on"> Add remembrance pages: ${REM_PRICE}, up to 1,500 names</label>
+    ? `<div class="gl-rem" id="gl-rem" data-town="${esc(p.town)}" data-total="${rem}"><label class="bk-check"><input type="checkbox" name="remembrance" id="gl-rem-on"> Add remembrance pages: ${REM_PRICE} ($5 with the digital edition), up to 1,500 names</label>
 <div id="gl-rem-box" class="stack" hidden>
 ${rem <= 1500
     ? `<label class="bk-check"><input type="radio" name="remmode" value="all" checked> All ${rem.toLocaleString('en-CA')} names from ${name} (about ${pg(rem)} pages)</label><label class="bk-check"><input type="radio" name="remmode" value="pick"> Only the names I pick</label>`
@@ -127,7 +136,7 @@ ${rem <= 1500
 <p class="small" id="gl-rem-n" role="status"></p></div></div>${REM_JS}`
     : `<label class="bk-check gl-off"><input type="checkbox" disabled> Add remembrance pages</label>${lock(`No remembrance names are on file for ${name} yet.`)}`;
   return `<fieldset class="gl-addons"><legend>Add to your book (optional)</legend>
-<p class="small muted">You can only add what already exists on the site. Pick the exact one you want printed. Add-ons are paid for separately.</p>
+<p class="small muted">You can only add what already exists on the site. Pick the exact one you want in your book. Add-ons are added to your total. With the digital edition, every add-on is $5.</p>
 ${tree}${hs}${rm}</fieldset>`;
 }
 
