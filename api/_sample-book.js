@@ -24,7 +24,7 @@ const main = `${CSS}<section class="wrap stack" style="padding-top:28px">
 <div class="stack">
 <h1>What a TownTales book looks like</h1>
 <p class="lede">A real town history book is 60 to 90 pages: written chapters, photographs and postcards, a source for every fact, a Roll of Remembrance with every name, and, if you choose, your own family's tree and stories. This is a sample, built from Wapella, Saskatchewan.</p>
-<div class="btns"><a class="btn" href="/#towns">Find your town</a><a class="btn alt" href="/wapella-sk/book">See the Wapella book</a></div>
+<div class="btns"><a class="btn" href="/sample-book/read">Read the whole sample book</a><a class="btn alt" href="/#towns">Find your town</a></div>
 </div></div>
 <p class="sb-note"><b>About the family in this sample.</b> The Lindgren family is made up. We added it only to show what family pages look like. In a real book these pages hold your own family's tree and the stories and photographs you share. People still living show by first name only.</p>
 <p class="small muted">Pages are low-resolution previews with a TownTales watermark. Some photographs are still marked "photograph to come" in this sample.</p>
@@ -51,6 +51,10 @@ ${fig('p071.jpg', 'A family story page, with a photograph, a caption and who sha
 ${fig('p072.jpg', 'More family stories, one page each')}
 ${fig('p075.jpg', 'The Family Register lists every person by generation')}
 </div>
+
+<h2>Read the whole thing</h2>
+<p>All 90 pages, from the cover to the last page. Turn the pages like a real book.</p>
+<div class="btns"><a class="btn" href="/sample-book/read">Read the whole sample book</a></div>
 
 <h2>Want one for your town or family?</h2>
 <p>Every town's book is built from the history people share on TownTales. The more that's shared, the fuller the book. You can add a photograph, a story or your family tree today.</p>
