@@ -8,7 +8,7 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:s
 header a{color:#f3ead6}header b{font-size:1.02em}
 select,button{font:inherit;border-radius:8px;border:1px solid #5b6770;background:#26343d;color:#f3ead6;padding:7px 12px}
 button{cursor:pointer}button:disabled{opacity:.35;cursor:default}
-main{flex:1;display:flex;align-items:center;justify-content:center;gap:0;min-height:0;padding:12px;perspective:1800px;touch-action:pan-y}
+main{flex:1;display:flex;align-items:center;justify-content:center;gap:0;min-height:0;padding:12px;perspective:1800px;touch-action:none}
 .pg{cursor:zoom-in}
 #zoom{position:fixed;inset:0;z-index:20;background:#141c21;display:none;flex-direction:column}
 #zoom.on{display:flex}
@@ -16,6 +16,11 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:0;min-hei
 #zscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;text-align:center}
 #zimg{display:block;margin:0 auto;max-width:none;background:#fffdf7;cursor:grab;-webkit-user-drag:none}
 .hint{font-size:.85em;opacity:.75}
+#tip{display:flex;justify-content:center;padding:8px 12px 0}
+#tip span{background:#FFD34D;color:#1E2930;font-weight:800;font-size:1.08em;padding:9px 18px;border-radius:999px;box-shadow:0 0 0 3px rgba(255,211,77,.35);animation:tp 1.6s ease-in-out infinite;cursor:pointer}
+@keyframes tp{50%{box-shadow:0 0 0 9px rgba(255,211,77,0);transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){#tip span{animation:none}}
+
 .pg{height:100%;max-height:calc(100vh - 150px);width:auto;max-width:50%;object-fit:contain;background:#fffdf7;box-shadow:0 8px 30px rgba(0,0,0,.55);transition:opacity .28s,transform .28s;-webkit-user-drag:none;pointer-events:auto}
 .pg.l{transform-origin:right center}.pg.r{transform-origin:left center}
 .pg.out{opacity:0}.pg.l.out{transform:rotateY(35deg)}.pg.r.out{transform:rotateY(-35deg)}
@@ -28,10 +33,11 @@ input[type=range]{flex:1;min-width:140px;max-width:460px}
 </style></head><body oncontextmenu="return false">
 <header><span><a href="/sample-book">&larr; Back</a> &nbsp; <b>Wapella: sample history book</b></span>
 <span><select id="toc" aria-label="Jump to chapter"></select></span></header>
+<div id="tip"><span id="tipb">&#128070; Tap the book to zoom in and read it</span></div>
 <main id="stage"><img class="pg l" id="a" alt="" draggable="false"><img class="pg r two" id="b" alt="" draggable="false"></main>
 <div id="zoom" role="dialog" aria-label="Zoomed page"><div id="zbar"><button id="zclose">&times; Close</button><span id="zlbl" class="hint"></span><span><button id="zout" aria-label="Zoom out">&minus;</button> <button id="zin" aria-label="Zoom in">+</button></span></div><div id="zscroll"><img id="zimg" alt="" draggable="false"></div><div id="zbar2" style="display:flex;justify-content:space-between;padding:8px 12px;background:#0d1317"><button id="zprev">&larr; Page</button><span class="hint">Drag or pinch to move around</span><button id="znext">Page &rarr;</button></div></div>
 <footer><button id="prev">&larr; Back</button><input type="range" id="sl" min="1" value="1" aria-label="Page"><span id="lbl"></span><button id="next">Next &rarr;</button></footer>
-<p class="cta"><b>Tap any page to zoom in and read it.</b><br>A sample with a made-up family. <a href="/#towns">Find your town</a> to ask for its book.</p>
+<p class="cta">A sample with a made-up family. <a href="/#towns">Find your town</a> to ask for its book.</p>
 <script>
 (function(){
 var D='/book-preview/sample/full/',B,N,two=false,cur=1;
@@ -81,6 +87,8 @@ window.addEventListener('mouseup',function(){dg=null;zi.style.cursor='grab'});
 zs.addEventListener('wheel',function(e){if(e.ctrlKey){e.preventDefault();zl=Math.max(.6,Math.min(3.5,zl*(e.deltaY<0?1.1:0.9)));zfit()}},{passive:false});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')zm.classList.remove('on')});
 window.addEventListener('resize',function(){if(zm.classList.contains('on'))zfit()});
+document.getElementById('tipb').onclick=function(){var pr=pair(cur);zopen(two?(pr[0]||pr[1]):cur)};
+document.getElementById('stage').addEventListener('touchstart',function(e){if(e.touches.length>1){e.preventDefault();sx=null;var pr=pair(cur);zopen(two?(pr[0]||pr[1]):cur)}},{passive:false});
 fetch(D+'book.json').then(function(r){return r.json()}).then(function(j){
   B=j;N=j.pages;sl.max=N;
   toc.innerHTML=[{title:'Cover',page:1}].concat(j.chapters).map(function(c){return'<option value="'+c.page+'">'+c.title+'</option>'}).join('');
