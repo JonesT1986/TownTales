@@ -33,7 +33,7 @@ export function confirmationMail(o: any, townName: string, treeTitle: string | n
   const pages = o.pages ? `, about ${o.pages} pages` : "";
   const next = digital
     ? `We check your book over by hand, then email the PDF to ${to.length > 1 ? "each address above" : "the address above"}.`
-    : "We check your book over by hand, then send it to the printer. Printed books are made after you order and take 4 to 6 weeks to arrive. Shipping in Canada is free. If yours arrives damaged or misprinted, we replace it free.";
+    : "We check your book over by hand, then send it to the printer. Printed books are made after you order and take 4 to 6 weeks to arrive. Shipping in Canada is free. To cancel or change your order, reply to this email before it goes to print. If there is a problem with your copy, reply with photos within 14 days of delivery.";
   const rows: [string, string[]][] = [["Book", [`${townName}: a TownTales history. ${ed}${pages}`]]];
   if (lines.length) rows.push(["Also in your book", lines]);
   if (digital) rows.push(["PDF will be emailed to", to]);

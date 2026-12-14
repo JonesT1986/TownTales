@@ -32,7 +32,8 @@ await t('a new paid order sends the buyer one confirmation and Travis one notice
   const [b, a] = w.sent;
   assert.deepEqual(b.to, ['pat@x.ca']); assert.equal(b.from, 'TownTales <books@towntales.ca>'); assert.equal(b.reply_to, 'towntalesinfo@gmail.com'); assert.equal(b.auth, 'Bearer rk');
   assert.deepEqual(a.to, ['towntalesinfo@gmail.com']); assert.equal(w.patches.length, 1); assert.ok(w.patches[0].confirm_sent_at);
-  for (const need of ['Hi Pat', 'Wapella', 'Paperback', 'The Nixon Tree', 'Nixon family', '1,304 names', '1 Main St', 'S0G 4Z0', '$117.96 CAD', 'about 34 pages', '4 to 6 weeks', 'as it stands today', 'Reply to this email'.toLowerCase().replace('reply to this email', 'reply to this email')]) assert.ok((b.text + b.html).toLowerCase().includes(need.toLowerCase()), 'missing: ' + need);
+  for (const need of ['Hi Pat', 'Wapella', 'Paperback', 'The Nixon Tree', 'Nixon family', '1,304 names', '1 Main St', 'S0G 4Z0', '$117.96 CAD', 'about 34 pages', '4 to 6 weeks', 'before it goes to print', 'photos within 14 days of delivery', 'as it stands today', 'Reply to this email'.toLowerCase().replace('reply to this email', 'reply to this email')]) assert.ok((b.text + b.html).toLowerCase().includes(need.toLowerCase()), 'missing: ' + need);
+  assert.ok(!/replace it free|we replace/i.test(b.text + b.html), 'no replacement promise in the email');
   fs.mkdirSync('/tmp/mail-preview', { recursive: true }); fs.writeFileSync('/tmp/mail-preview/paperback.html', b.html); fs.writeFileSync('/tmp/mail-preview/paperback.txt', `Subject: ${b.subject}\n\n${b.text}`); fs.writeFileSync('/tmp/mail-preview/admin.txt', `Subject: ${a.subject}\n\n${a.text}`);
 });
 await t('the same Stripe event twice sends nothing the second time', async () => {
