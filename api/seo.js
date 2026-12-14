@@ -50,6 +50,22 @@ async function q(path, all) {
   }
 }
 
+// The full town list is the same for every page, so keep it for 5 minutes. If the database is failing,
+// keep using the old copy, and wait 15 seconds before asking again.
+let townList = { at: 0, rows: null };
+let townFailedAt = 0;
+async function allTowns() {
+  if (townList.rows && Date.now() - townList.at < 5 * 60 * 1000) return townList.rows;
+  if (Date.now() - townFailedAt >= 15 * 1000) {
+    try {
+      townList = { at: Date.now(), rows: await q('towns?select=slug,name,prov,est&hidden=eq.false&order=name.asc,slug.asc', true) };
+      return townList.rows;
+    } catch (e) { townFailedAt = Date.now(); }
+  }
+  if (townList.rows) return townList.rows;
+  throw new Error('towns unavailable');
+}
+
 // Run page.js against a capturing response so we can edit its HTML.
 function capture(req) {
   return new Promise((resolve, reject) => {
@@ -172,13 +188,14 @@ module.exports = async (req, res) => {
     return page(req, res); // never make things worse
   }
   let html = out.body;
+  let dataFailed = false;
   try {
     const isHtml = String(out.headers['content-type'] || '').includes('text/html');
     if (out.statusCode === 200 && isHtml && html.includes('<main id="view"></main>')) {
       const url = new URL(req.url, 'http://localhost');
       const slug = String(url.searchParams.get('slug') || '').toLowerCase();
       const archive = url.searchParams.get('sub') === 'archive';
-      const towns = await q('towns?select=slug,name,prov,est&hidden=eq.false&order=name.asc,slug.asc', true);
+      const towns = await allTowns();
       const msYear = MS.yearNow();
       const inject = [];
       let main = '';
@@ -247,10 +264,13 @@ module.exports = async (req, res) => {
     }
   } catch (e) {
     html = out.body; // data fetch failed: serve the original page unchanged
+    dataFailed = true;
   }
   res.statusCode = out.statusCode;
   for (const [k, v] of Object.entries(out.headers)) {
     if (k !== 'content-length') res.setHeader(k, v);
   }
+  // Don't let the network keep the plain fallback page for an hour.
+  if (dataFailed) res.setHeader('Cache-Control', 'public, s-maxage=60');
   res.end(html);
 };
