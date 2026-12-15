@@ -601,6 +601,7 @@
       personForm(id); // Move tool too: a drag moves the box, a tap opens it
     }, (path, locked) => {
       if (ED.connect) return note("Tap a person who is already on the tree, or press Cancel.", true);
+      if (ED.tool === "arrow" || ED.tool === "partner" || ED.tool === "erase") return note("That box is empty, so there is nothing to connect yet. Press Add box (or switch the tool off and tap it to fill it in).", false);
       if (!path) return personForm(null, { rel: "root" });
       if (locked) return note("Fill the box underneath first. The tree grows from the bottom up.");
       // walk up from the bottom box to the person this empty box is a parent of
