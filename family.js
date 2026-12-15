@@ -185,6 +185,7 @@
       if (r === "families") await pageList(seq);
       else if (r === "fam-login") pageLogin();
       else if (r === "fam-reset") pageReset();
+      else if (r.startsWith("fam-join-")) await pageJoin(seq, r.slice(9));
       else if (r.startsWith("fam-new")) await pageNew(seq, r.split("~")[1] || "");
       else if (r.startsWith("fam-edit-")) await pageEdit(seq, r.slice(9));
       else await pageTree(seq, r.slice(4));
@@ -200,10 +201,12 @@
   }
   async function pageList(seq) {
     document.title = "Family trees · TownTales";
-    const [{ data, error }, mine] = await Promise.all([
+    const [{ data, error }, mine, helping] = await Promise.all([
       sb.rpc("family_list", { p_town: null, p_q: null }),
       user ? sb.rpc("family_mine") : Promise.resolve({ data: [] }),
+      user ? sb.rpc("family_helping").then((r) => r, () => ({ data: [] })) : Promise.resolve({ data: [] }),
     ]);
+    const helps = (helping && Array.isArray(helping.data) && helping.data) || [];
     if (error) throw error;
     if (seq !== renderSeq) return;
     const my = (mine && mine.data) || [];
@@ -212,6 +215,7 @@
       <div class="btns">${user ? `<a class="btn" href="#fam-new">Build a family tree</a><button class="btn alt sm" id="fam-out" type="button">Sign out</button>` : `<a class="btn" href="#fam-login">Sign in to build a tree</a>`}</div></div>
       ${user ? `<div class="fam-home formbox" style="max-width:620px;gap:10px"><h2 style="font-size:1.3rem">Your home town</h2><p class="small">Pick your home town and the train on the front page will stop there whenever you visit while signed in.</p><div class="fam-home-row"><select id="fam-home" aria-label="Your home town"><option value="">Loading towns…</option></select><button class="btn sm" id="fam-home-save" type="button">Save</button></div><p class="small" id="fam-home-msg" role="status"></p></div>` : ""}
       ${my.length ? `<div class="stack" style="gap:10px"><h2>Your trees</h2><div class="fam-plist">${my.map((t) => `<div class="fam-prow"><div class="who"><b>${esc(t.title)}</b><span class="small muted">${t.status === "published" ? "Published" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View</a><a class="btn sm" href="#fam-edit-${esc(t.slug)}">Edit</a></div></div>`).join("")}</div></div>` : ""}
+      ${helps.length ? `<div class="stack" style="gap:10px"><h2>Trees you help with</h2><div class="fam-plist">${helps.map((h) => `<div class="fam-prow"><div class="who"><b>${esc(h.title)}</b><span class="small muted">Built by ${esc(h.owner_name || "a family member")}. Your changes are sent to them to accept.</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(h.slug)}">Open</a></div></div>`).join("")}</div></div>` : ""}
       ${my.length || !TT() ? "" : `<div class="stack" style="gap:10px"><h2>Your tree starts at the bottom</h2><p class="small muted">Fill in yourself, then your parents, and watch it grow. Fifteen boxes are ready for you.</p><div class="fam-chart"><a href="${user ? "#fam-new" : "#fam-login"}" aria-label="Start your family tree" id="ft-teaser">${TT().screen({ people: [], unions: [] }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/, "$1").replace(/ (tabindex='0'|role='button'|data-slot='[01]*'|aria-label='[^']*')/g, "").replace("class='ft-svg'", "class='ft-svg' style='width:100%;max-width:720px;height:auto'")}</a></div></div>`}
       <div class="stack" style="gap:12px"><h2>All family trees</h2>
       <div class="field" style="max-width:480px"><label for="fam-q">Search by family name or tree</label><input type="text" id="fam-q" placeholder="e.g. Henderson"></div>
@@ -390,6 +394,7 @@
       ${parents.length ? `<div class="fam-rel"><b>Parents:</b>${parents.map(chip).join("")}</div>` : ""}
       ${sp.length ? `<div class="fam-rel"><b>Spouse${sp.length > 1 ? "s" : ""}:</b>${sp.map((x) => chip(x.q) + (x.label ? `<span class="small muted">${esc(x.label)}</span>` : "")).join("")}</div>` : ""}
       ${kids.length ? `<div class="fam-rel"><b>Children:</b>${kids.map(chip).join("")}</div>` : ""}
+      ${t.helper ? `<div class="btns"><button type="button" class="btn sm" data-sg="edit">Suggest a change</button><button type="button" class="btn alt sm" data-sg="remove">Suggest removing</button></div>` : ""}
     </div>`;
   }
   // Wires the picture: zoom, print, and tapping a box. onPick(personId) and onSlot(path) replace the story pop-up when editing.
@@ -404,6 +409,7 @@
       slot.scrollTop = 0;
       slot.onclick = (e) => { if (e.target === slot || e.target.closest("[data-close]")) close(); };
       $$("[data-go]", slot).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
+      $$("[data-sg]", slot).forEach((b) => (b.onclick = () => suggestForm(t, b.dataset.sg, id)));
     };
     const tap = (el) => {
       if (el.hasAttribute("data-pid")) return pick(el.getAttribute("data-pid"));
@@ -430,8 +436,9 @@
 
   /* ---------- tree page ---------- */
   async function pageTree(seq, slug) {
-    const [{ data: t, error }, { data: photos }] = await Promise.all([sb.rpc("family_get", { p_slug: slug }), sb.rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] }))]);
+    const [{ data: t0, error }, { data: photos }, hv] = await Promise.all([sb.rpc("family_get", { p_slug: slug }), sb.rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] })), user ? sb.rpc("family_helper_view", { p_slug: slug }).then((r) => r, () => ({ data: null })) : Promise.resolve({ data: null })]);
     if (error) throw error;
+    const t = (hv && hv.data) || t0; // helpers see the whole tree, including living people
     if (seq !== renderSeq) return;
     if (t) t.photos = Array.isArray(photos) ? photos : [];
     if (!t) { paint(`<section class="wrap stack" style="padding:40px 16px"><h1>Tree not found</h1><p class="muted">It may have been removed or made private.</p><p><a href="#families">See all family trees</a></p></section>`); return; }
@@ -443,6 +450,7 @@
       <div class="btns">${t.mine ? `<a class="btn" href="#fam-edit-${esc(t.slug)}">Edit this tree</a>` : ""}<button class="btn alt sm" type="button" id="fam-share">Copy link</button></div></div>
       ${t.intro ? `<p class="lede" style="white-space:pre-wrap">${esc(t.intro)}</p>` : ""}
       ${t.towns.length ? `<div class="fam-rel"><b>Connected towns:</b>${t.towns.map((w) => `<a class="fam-chip" href="/${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</a>`).join("")}</div>` : ""}
+      ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button></div></div>` : ""}
       <p class="small muted">Tap anyone in the tree to see their story.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
       <div id="fam-detail-slot" class="ft-modal"></div>
@@ -451,6 +459,7 @@
     </section>`);
     const root = view();
     const pick = wireChart(t, root);
+    const sgAdd = $("#fam-sg-add", root); if (sgAdd) sgAdd.onclick = () => suggestForm(t, "add", "");
     $$("#fam-photos [data-go]", root).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
     $("#fam-share").onclick = async () => { try { await navigator.clipboard.writeText(link); $("#fam-share").textContent = "Link copied"; } catch (e) { prompt("Copy this link:", link); } };
   }
@@ -523,11 +532,12 @@
     await loadEdPhotos();
     document.title = "Editing " + t.title + " · TownTales";
     drawEditor();
+    wireHelpers();
   }
   async function reloadTree(keepOpen) {
     const { data, error } = await sb.rpc("family_get", { p_slug: ED.t.slug });
     if (error) throw error;
-    ED.t = data; await loadEdPhotos(); drawEditor(keepOpen);
+    ED.t = data; await loadEdPhotos(); drawEditor(keepOpen); wireHelpers();
   }
   async function loadEdPhotos() {
     const { data } = await sb.rpc("family_photos_get", { p_slug: ED.t.slug });
@@ -555,6 +565,7 @@
         </form>
         ${(t.photos || []).length ? `<div class="fam-gal fam-gal-edit" style="margin-top:16px">${t.photos.map((f) => `<figure><img src="${esc(f.url)}" alt="" loading="lazy"><figcaption>${esc(f.caption || "")}${f.year ? ` (${esc(f.year)})` : ""}<br><button type="button" class="btn sm alt" data-delphoto="${esc(f.id)}">Remove</button></figcaption></figure>`).join("")}</div>` : ""}
       </details>
+      <details class="formbox" id="fe-helpers"><summary><b>Helpers and suggested changes</b> <span class="small muted" id="fe-helpers-count"></span></summary><div id="fe-helpers-body" class="stack" style="gap:14px;margin-top:16px"><p class="muted small">Loading…</p></div></details>
       <details class="formbox" id="fe-settings"><summary><b>Tree settings: name, about, towns, privacy</b></summary>
         <form id="fe-tf" class="stack" style="gap:16px;margin-top:16px" novalidate>
           <div class="field"><label for="ft-title">Tree name</label><input type="text" id="ft-title" maxlength="120" value="${esc(t.title)}"></div>
@@ -977,6 +988,110 @@
   }
 
   /* ---------- boot ---------- */
+  /* ---------- helpers: invite relatives, they suggest, the builder accepts ---------- */
+  const HELPER_WAIT = "The builder is emailed about 5 hours after your first suggestion, in one email, so you can keep adding people without sending them lots of messages.";
+  const FIELD_NAMES = { given: "First name", surname: "Last name", maiden: "Maiden name", sex: "Sex", born_label: "Born", born_place: "Birthplace", died_label: "Died", died_place: "Place of death", living: "Living", bio: "Story", parent1: "Parent", parent2: "Parent" };
+
+  async function pageJoin(seq, token) {
+    document.title = "Join a family tree · TownTales";
+    if (!/^[0-9a-f-]{36}$/i.test(token)) { paint(`<section class="wrap stack" style="padding:40px 16px"><h1>This invitation link isn't right</h1><p class="muted">Please open the link from your email again.</p></section>`); return; }
+    if (!user) return needLogin("#fam-join-" + token);
+    const { data, error } = await sb.rpc("family_join", { p_token: token });
+    if (error) throw error;
+    if (seq !== renderSeq) return;
+    if (!data || !data.ok) { paint(`<section class="wrap stack" style="padding:40px 16px;gap:12px"><h1>We couldn't open that invitation</h1><p class="muted">${esc((data && data.error) || "Please try again.")}</p><p><a href="#families">Back to family trees</a></p></section>`); return; }
+    location.hash = "fam-" + data.slug;
+  }
+
+  function suggestForm(t, kind, pid) {
+    const slot = $("#fam-detail-slot"); if (!slot) return;
+    const me = kind === "add" ? null : t.people.find((q) => q.id === pid) || {};
+    const others = t.people.filter((q) => q.id !== pid);
+    const opt = (sel) => `<option value="">Not in this tree / unknown</option>` + others.map((q) => `<option value="${esc(q.id)}"${sel === q.id ? " selected" : ""}>${esc(fullName(q))}${q.born_year ? " (" + q.born_year + ")" : ""}</option>`).join("");
+    const v = (k) => esc(me && me[k] != null ? me[k] : "");
+    const heading = kind === "add" ? "Suggest adding a person" : kind === "remove" ? "Suggest removing " + fullName(me) : "Suggest a change to " + fullName(me);
+    const body = kind === "remove" ? `<p>${esc(t.owner_name || "The builder")} will be asked whether to remove <b>${esc(fullName(me))}</b> from the tree.</p>` : `
+      <div class="grid2"><div class="field"><label for="sg-given">First name</label><input id="sg-given" maxlength="80" value="${v("given")}"></div><div class="field"><label for="sg-surname">Last name</label><input id="sg-surname" maxlength="80" value="${v("surname")}"></div></div>
+      <div class="grid2"><div class="field"><label for="sg-maiden">Maiden name</label><input id="sg-maiden" maxlength="80" value="${v("maiden")}"></div><div class="field"><label for="sg-sex">Sex</label><select id="sg-sex">${["", "F", "M", "X"].map((x) => `<option value="${x}"${(me && me.sex || "") === x ? " selected" : ""}>${x === "" ? "Not said" : x === "F" ? "Female" : x === "M" ? "Male" : "Another"}</option>`).join("")}</select></div></div>
+      <div class="grid2"><div class="field"><label for="sg-born">Born</label><input id="sg-born" maxlength="40" placeholder="e.g. 12 March 1901" value="${v("born_label")}"></div><div class="field"><label for="sg-bplace">Birthplace</label><input id="sg-bplace" maxlength="120" value="${v("born_place")}"></div></div>
+      <div class="grid2"><div class="field"><label for="sg-died">Died</label><input id="sg-died" maxlength="40" value="${v("died_label")}"></div><div class="field"><label for="sg-dplace">Place of death</label><input id="sg-dplace" maxlength="120" value="${v("died_place")}"></div></div>
+      <label class="bk-check"><input type="checkbox" id="sg-living"${me && me.living ? " checked" : ""}> This person is living <span class="small muted">(their details stay private on the public tree)</span></label>
+      <div class="grid2"><div class="field"><label for="sg-p1">Parent</label><select id="sg-p1">${opt(me && me.parent1)}</select></div><div class="field"><label for="sg-p2">Other parent</label><select id="sg-p2">${opt(me && me.parent2)}</select></div></div>
+      <div class="field"><label for="sg-bio">Their story <span class="muted small">(please no addresses, phone numbers or health details about living people)</span></label><textarea id="sg-bio" rows="5" maxlength="2000">${v("bio")}</textarea></div>`;
+    slot.innerHTML = `<form class="formbox stack" id="sg-form" style="gap:14px;background:var(--card,#fff)" novalidate><h2 style="font-size:1.3rem">${esc(heading)}</h2>${body}
+      <p class="small muted">${esc((t.owner_name || "The builder") + " will review this. " + HELPER_WAIT)}</p>
+      <p class="fam-err" id="sg-err" hidden></p><div class="btns"><button class="btn" type="submit">Send suggestion</button><button class="btn alt" type="button" data-close>Cancel</button></div></form>`;
+    slot.onclick = (e) => { if (e.target === slot || e.target.closest("[data-close]")) slot.innerHTML = ""; };
+    $("#sg-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const err = $("#sg-err"), btn = e.submitter || $("#sg-form button[type=submit]"); err.hidden = true;
+      let data = {};
+      if (kind !== "remove") {
+        const g = (id) => $("#" + id).value.trim();
+        const all = { given: g("sg-given"), surname: g("sg-surname"), maiden: g("sg-maiden"), sex: g("sg-sex"), born_label: g("sg-born"), born_year: yearOf(g("sg-born")), born_place: g("sg-bplace"),
+          died_label: g("sg-died"), died_year: yearOf(g("sg-died")), died_place: g("sg-dplace"), living: $("#sg-living").checked, bio: g("sg-bio"), parent1: $("#sg-p1").value || null, parent2: $("#sg-p2").value || null };
+        if (kind === "add") { if (!all.given) { err.textContent = "Please give a first name."; err.hidden = false; return; } data = all; }
+        else for (const k of Object.keys(all)) { if (k === "born_year" || k === "died_year") continue; const old = me[k] == null ? (k === "living" ? false : "") : me[k]; if (String(all[k] == null ? "" : all[k]) !== String(old)) { data[k] = all[k]; if (k === "born_label") data.born_year = all.born_year; if (k === "died_label") data.died_year = all.died_year; } }
+        if (kind === "edit" && !Object.keys(data).length) { err.textContent = "You haven't changed anything yet."; err.hidden = false; return; }
+      }
+      btn.disabled = true;
+      const { data: r, error } = await sb.rpc("family_suggest", { p_tree: t.id, p_kind: kind, p_person: pid || null, p_data: data });
+      btn.disabled = false;
+      if (error || !r || !r.ok) { err.textContent = (r && r.error) || "Couldn't send that. Please try again."; err.hidden = false; return; }
+      slot.innerHTML = `<div class="formbox stack" style="gap:12px;background:var(--card,#fff)"><h2 style="font-size:1.3rem">Sent. Thank you.</h2><p>${esc(t.owner_name || "The builder")} will review it. You can keep adding more.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn" type="button" data-close>Done</button></div></div>`;
+    };
+  }
+
+  // Owner side: invite helpers and review what they suggested.
+  async function wireHelpers() {
+    const box = $("#fe-helpers-body"); if (!box || !ED || !ED.t || !ED.t.id) return;
+    const tid = ED.t.id;
+    const [h, s] = await Promise.all([sb.rpc("family_helpers_list", { p_tree: tid }), sb.rpc("family_suggestions_list", { p_tree: tid })]);
+    if (h.error) { const d = $("#fe-helpers"); if (d) d.remove(); return; } // helper feature not switched on in the database yet
+    const helpers = (h.data || []), sug = (s.data || []);
+    if (!$("#fe-helpers-body")) return;
+    const cnt = $("#fe-helpers-count"); if (cnt) cnt.textContent = sug.length ? `${sug.length} waiting for you` : helpers.length ? `${helpers.length} helper${helpers.length === 1 ? "" : "s"}` : "";
+    if (sug.length) { const d = $("#fe-helpers"); if (d) d.open = true; }
+    const what = (x) => {
+      const d = x.data || {}, b = x.before || {};
+      if (x.kind === "remove") return `<b>${esc(x.by || "Someone")}</b> suggests removing <b>${esc(x.person_name || "a person")}</b>.`;
+      if (x.kind === "add") return `<b>${esc(x.by || "Someone")}</b> suggests adding <b>${esc([d.given, d.surname].filter(Boolean).join(" "))}</b>${d.born_label ? `, born ${esc(d.born_label)}` : ""}${d.bio ? `<br><span class="small muted">${esc(d.bio.slice(0, 200))}${d.bio.length > 200 ? "…" : ""}</span>` : ""}`;
+      const rows = Object.keys(d).filter((k) => FIELD_NAMES[k] && !/_year$/.test(k)).map((k) => {
+        const val = (o) => k === "living" ? (o ? "Yes" : "No") : (k === "parent1" || k === "parent2") ? (ED.t.people.find((q) => q.id === o) ? fullName(ED.t.people.find((q) => q.id === o)) : "(none)") : (o == null || o === "" ? "(empty)" : String(o));
+        return `<li><span class="muted">${esc(FIELD_NAMES[k])}:</span> ${esc(val(b[k]).slice(0, 120))} &rarr; <b>${esc(val(d[k]).slice(0, 300))}</b></li>`; }).join("");
+      return `<b>${esc(x.by || "Someone")}</b> suggests changing <b>${esc(x.person_name || "a person")}</b>:<ul class="small" style="margin:6px 0 0 18px">${rows}</ul>`;
+    };
+    box.innerHTML = `
+      <div class="stack" style="gap:10px"><b>Suggested changes${sug.length ? ` (${sug.length})` : ""}</b>
+        ${sug.length ? sug.map((x) => `<div class="fam-prow" style="align-items:flex-start"><div class="who"><div>${what(x)}</div></div><div class="btns"><button class="btn sm" type="button" data-sd="${esc(x.id)}" data-a="1">Accept</button><button class="btn alt sm" type="button" data-sd="${esc(x.id)}" data-a="0">Decline</button></div></div>`).join("") : `<p class="small muted">Nothing waiting. When a helper suggests something, you'll get an email about 5 hours after the first suggestion, so they can add several people first. Nothing changes in your tree until you accept.</p>`}
+        <p class="fam-err" id="fh-err" hidden></p></div>
+      <div class="stack" style="gap:10px"><b>Helpers</b>
+        <p class="small muted">Relatives you invite can see the whole tree (including people marked as living) and suggest changes. You accept or decline each one. Only you can delete the tree or change its settings.</p>
+        ${helpers.length ? `<div class="fam-plist">${helpers.map((x) => `<div class="fam-prow"><div class="who"><b>${esc(x.email)}</b><span class="small muted">${x.joined ? "Joined" : "Invited, hasn't opened the link yet"}</span></div><div class="btns"><button class="btn alt sm" type="button" data-hr="${esc(x.id)}">Remove</button></div></div>`).join("")}</div>` : ""}
+        <form id="fh-inv" class="grid2" novalidate><div class="field"><label for="fh-email">Invite a relative by email</label><input type="email" id="fh-email" maxlength="200" placeholder="cousin@example.com"></div><div class="btns" style="align-self:end"><button class="btn sm" type="submit">Send invitation</button></div></form>
+        <p class="small muted" id="fh-msg" role="status"></p></div>`;
+    const err = (m) => { const e = $("#fh-err"); if (e) { e.textContent = m; e.hidden = !m; } };
+    $$("[data-sd]", box).forEach((b) => (b.onclick = async () => {
+      b.disabled = true; err("");
+      const { data, error } = await sb.rpc("family_suggestion_decide", { p_id: b.dataset.sd, p_accept: b.dataset.a === "1" });
+      if (error || !data || !data.ok) { err((data && data.error) || "Couldn't save that. Please try again."); b.disabled = false; return; }
+      if (b.dataset.a === "1") reloadTree(); else wireHelpers();
+    }));
+    $$("[data-hr]", box).forEach((b) => (b.onclick = async () => {
+      if (!confirm("Remove this helper? Their suggestions still waiting will be declined.")) return;
+      await sb.rpc("family_helper_remove", { p_id: b.dataset.hr }); wireHelpers();
+    }));
+    $("#fh-inv").onsubmit = async (e) => {
+      e.preventDefault();
+      const m = $("#fh-msg"), em = $("#fh-email").value.trim();
+      if (!em) { m.textContent = "Please type an email address."; return; }
+      m.textContent = "Sending…";
+      const { data, error } = await sb.rpc("family_invite", { p_tree: tid, p_email: em });
+      if (error || !data || !data.ok) { m.textContent = (data && data.error) || "Couldn't send that. Please try again."; return; }
+      await wireHelpers(); const m2 = $("#fh-msg"); if (m2) m2.textContent = "Invitation saved. They'll get an email within about 10 minutes.";
+    };
+  }
+
   function boot() {
     addStyle(); addNav();
     const v = view(); if (!v) return;
