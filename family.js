@@ -78,20 +78,22 @@
 .fam-towns{display:flex;flex-wrap:wrap;gap:6px}
 .fam-fine{font-size:.86rem;line-height:1.5;color:var(--ink-2);border-left:3px solid var(--wheat);padding:8px 12px;background:var(--sunk);border-radius:2px;max-width:70ch}
 .fam-fine b{color:var(--ink)}
-.fam-chart{overflow-x:auto;background:var(--card);border:2px solid var(--ink);border-radius:2px;-webkit-overflow-scrolling:touch}
-.fam-gens{position:relative;display:inline-flex;flex-direction:column;gap:56px;padding:22px;min-width:100%}
-.fam-row{display:flex;gap:26px;justify-content:flex-start;align-items:flex-start;position:relative;z-index:1}
-.fam-row>:first-child{margin-left:auto}.fam-row>:last-child{margin-right:auto}
-.fam-unit{display:flex;gap:4px;align-items:center}
-.fam-ring{font:700 .9rem var(--hand);color:var(--red);padding:0 2px}
-.fam-node{width:168px;min-height:74px;background:#FFFEFA;border:2px solid var(--ink);border-radius:3px;padding:8px 10px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;gap:8px;align-items:center}
-.fam-node:hover,.fam-node.on{border-color:var(--red);box-shadow:0 0 0 3px rgba(180,81,44,.18)}
-.fam-node.priv{background:var(--sunk);border-style:dashed}
-.fam-node img{width:40px;height:40px;object-fit:cover;border-radius:2px;flex:none}
-.fam-node b{display:block;font-size:.95rem;line-height:1.2}
-.fam-node span{display:block;font:400 .78rem/1.3 var(--hand);color:var(--ink-2);margin-top:3px}
-.fam-lines{position:absolute;inset:0;z-index:0;pointer-events:none}
-.fam-lines path{fill:none;stroke:var(--ink-2);stroke-width:1.6}
+.fam-chart{overflow:auto;max-height:78vh;background:linear-gradient(#eaf3f4,#fbf6ea 70%);border:2px solid var(--ink);border-radius:2px;-webkit-overflow-scrolling:touch;text-align:center}
+.ft-svg{display:inline-block;vertical-align:bottom;max-width:none;text-align:left}
+.ft-svg [data-pid],.ft-svg [data-slot]{cursor:pointer}
+.ft-svg [data-pid]:hover rect,.ft-svg [data-pid]:focus rect,.ft-svg [data-slot]:hover rect,.ft-svg [data-slot]:focus rect{stroke:var(--red);stroke-width:4}
+.ft-svg .ft-slot.locked:hover rect{stroke:#7a5a3c;stroke-width:1.8}
+.ft-svg [data-pid].on rect{stroke:var(--red);stroke-width:4}
+.ft-svg .ft-slot.start rect{animation:ft-pulse 1.6s ease-in-out infinite}
+@keyframes ft-pulse{50%{stroke-width:7}}
+@media (prefers-reduced-motion:reduce){.ft-svg .ft-slot.start rect{animation:none}}
+.ft-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ft-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:2px dashed var(--rule);border-radius:2px;padding:10px 12px}
+.ft-note{position:fixed;left:8px;right:8px;bottom:12px;z-index:1200;background:var(--ink);color:var(--paper);border-radius:4px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;font-weight:700}
+.ft-modal:not(:empty){position:fixed;inset:0;z-index:1100;background:rgba(20,26,30,.6);overflow:auto;padding:16px 12px 40px;-webkit-overflow-scrolling:touch}
+.ft-modal>*{max-width:760px;margin:0 auto!important}
+#ft-print{display:none}
+@media print{body.ft-printing>*:not(#ft-print){display:none!important}body.ft-printing #ft-print{display:block}#ft-print svg{display:block;width:100%;height:auto;max-height:10.4in;page-break-after:always;break-after:page}#ft-print svg:last-child{page-break-after:auto;break-after:auto}@page{size:letter portrait;margin:.25in}}
 .fam-detail{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .fam-detail img{max-width:260px;border:2px solid var(--ink)}
 .fam-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:14px}
@@ -115,7 +117,7 @@
 .fam-check input{width:22px;height:22px;margin-top:3px;flex:none}
 .fam-tabs{display:flex;gap:8px;flex-wrap:wrap}
 .fam-town-block{margin-top:36px;margin-bottom:36px}
-@media (max-width:600px){.fam-node{width:140px}.fam-row{gap:14px}.formbox{padding:18px}}
+@media (max-width:600px){.formbox{padding:18px}}
 `;
   function addStyle() { if ($("#fam-css")) return; const s = document.createElement("style"); s.id = "fam-css"; s.textContent = css; document.head.appendChild(s); }
 
@@ -197,6 +199,7 @@
       <div class="btns">${user ? `<a class="btn" href="#fam-new">Build a family tree</a><button class="btn alt sm" id="fam-out" type="button">Sign out</button>` : `<a class="btn" href="#fam-login">Sign in to build a tree</a>`}</div></div>
       ${user ? `<div class="fam-home formbox" style="max-width:620px;gap:10px"><h2 style="font-size:1.3rem">Your home town</h2><p class="small">Pick your home town and the train on the front page will stop there whenever you visit while signed in.</p><div class="fam-home-row"><select id="fam-home" aria-label="Your home town"><option value="">Loading towns…</option></select><button class="btn sm" id="fam-home-save" type="button">Save</button></div><p class="small" id="fam-home-msg" role="status"></p></div>` : ""}
       ${my.length ? `<div class="stack" style="gap:10px"><h2>Your trees</h2><div class="fam-plist">${my.map((t) => `<div class="fam-prow"><div class="who"><b>${esc(t.title)}</b><span class="small muted">${t.status === "published" ? "Published" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View</a><a class="btn sm" href="#fam-edit-${esc(t.slug)}">Edit</a></div></div>`).join("")}</div></div>` : ""}
+      ${my.length || !TT() ? "" : `<div class="stack" style="gap:10px"><h2>Your tree starts at the bottom</h2><p class="small muted">Fill in yourself, then your parents, and watch it grow. Fifteen boxes are ready for you.</p><div class="fam-chart"><a href="${user ? "#fam-new" : "#fam-login"}" aria-label="Start your family tree" id="ft-teaser">${TT().screen({ people: [], unions: [] }, { edit: true }).svg.replace(/ (width|height)='[0-9.]+'/g, "").replace(/ (tabindex='0'|role='button'|data-slot='[01]*'|aria-label='[^']*')/g, "").replace("class='ft-svg'", "class='ft-svg' style='width:100%;max-width:720px;height:auto'")}</a></div></div>`}
       <div class="stack" style="gap:12px"><h2>All family trees</h2>
       <div class="field" style="max-width:480px"><label for="fam-q">Search by family name or tree</label><input type="text" id="fam-q" placeholder="e.g. Henderson"></div>
       <div class="fam-cards" id="fam-all">${(data || []).length ? data.map(treeCard).join("") : `<p class="muted">No family trees yet. Be the first to start one.</p>`}</div></div>
@@ -286,75 +289,55 @@
   }
   function needLogin(next) { sessionStorage.setItem("fam-next", next); location.hash = "fam-login"; }
 
-  /* ---------- tree layout ---------- */
-  function layout(t) {
+  /* ---------- tree picture (drawn by towntales-tree.js) ---------- */
+  const TT = () => window.TTTree;
+  let zoom = 0, lastScroll = null; // zoom 0 = pick a readable size for this screen
+  function related(t) {
     const P = {}; t.people.forEach((p) => (P[p.id] = p));
-    const parentsOf = (p) => [p.parent1, p.parent2].filter((id) => id && P[id]);
-    const spouses = {}; t.unions.forEach((u) => { if (!P[u.a] || !P[u.b]) return; (spouses[u.a] = spouses[u.a] || []).push(u.b); (spouses[u.b] = spouses[u.b] || []).push(u.a); });
-    const gen = {}; t.people.forEach((p) => (gen[p.id] = 0));
-    for (let k = 0; k < 14; k++) {
-      let changed = false;
-      t.people.forEach((p) => { const ps = parentsOf(p); if (ps.length) { const g = Math.max(...ps.map((x) => gen[x])) + 1; if (g !== gen[p.id] && g < 60) { gen[p.id] = g; changed = true; } } });
-      t.unions.forEach((u) => {
-        if (!P[u.a] || !P[u.b]) return;
-        const ha = parentsOf(P[u.a]).length, hb = parentsOf(P[u.b]).length;
-        const set = (id, g) => { if (gen[id] !== g) { gen[id] = g; changed = true; } };
-        if (!ha && hb) set(u.a, gen[u.b]); else if (ha && !hb) set(u.b, gen[u.a]);
-        else if (!ha && !hb) { const g = Math.max(gen[u.a], gen[u.b]); set(u.a, g); set(u.b, g); }
-      });
-      if (!changed) break;
+    return { P, parentsOf: (p) => TT().parentsOf(P, p) };
+  }
+  function looseHTML(t, L) {
+    if (!L.loose.length) return "";
+    return `<div class="ft-tags"><b>Not joined to the tree yet:</b>${L.loose.map((p) => `<button type="button" class="fam-chip" data-pid="${esc(p.id)}">${esc(fullName(p))}</button>`).join("")}</div>`;
+  }
+  function chartHTML(t, edit) {
+    if (!edit && !t.people.length) return `<div class="fam-chart"><p class="muted" style="padding:22px">No one has been added to this tree yet.</p></div>`;
+    const d = TT().screen(t, { edit });
+    return `<div class="ft-bar"><button type="button" class="btn alt sm" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="btn alt sm" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="btn alt sm" data-zoom="fit">See whole tree</button>${t.people.length ? `<button type="button" class="btn alt sm" data-print>Print</button>` : ""}${edit ? `<button type="button" class="btn sm" id="fe-add">+ Add a loose tag</button>` : ""}</div>
+      <div class="fam-chart" id="fam-chart" data-w="${d.w}" data-h="${d.h}">${d.svg}</div>${looseHTML(t, d.layout)}`;
+  }
+  function setZoom(z, keepBottom) {
+    const c = $("#fam-chart"), svg = c && $("svg.ft-svg", c); if (!svg) return;
+    const w = +c.dataset.w, h = +c.dataset.h;
+    zoom = Math.max(0.12, Math.min(1.6, z));
+    svg.setAttribute("width", Math.round(w * zoom)); svg.setAttribute("height", Math.round(h * zoom));
+    if (keepBottom) {
+      const start = $(".ft-slot.start", svg) || $(`[data-pid="${keepBottom}"]`, svg);
+      c.scrollTop = c.scrollHeight;
+      if (start) { const r = start.getBoundingClientRect(), b = c.getBoundingClientRect(); c.scrollLeft += r.left + r.width / 2 - b.left - b.width / 2; }
     }
-    const levels = [...new Set(Object.values(gen))].sort((a, b) => a - b);
-    const pos = {}, rows = [];
-    levels.forEach((L) => {
-      const inRow = t.people.filter((p) => gen[p.id] === L);
-      const placed = new Set();
-      const key = (p) => { const ps = parentsOf(p).filter((x) => pos[x] != null); return ps.length ? ps.reduce((s, x) => s + pos[x], 0) / ps.length : 2 + (p.born_year || 3000) / 10000; };
-      const attached = (p) => !parentsOf(p).length && (spouses[p.id] || []).some((s) => gen[s] === L && parentsOf(P[s]).length);
-      const anchors = inRow.filter((p) => !attached(p)).sort((a, b) => key(a) - key(b) || (a.born_year || 3000) - (b.born_year || 3000));
-      const units = [];
-      anchors.forEach((a) => {
-        if (placed.has(a.id)) return;
-        const u = [a]; placed.add(a.id);
-        (spouses[a.id] || []).forEach((s) => { if (!placed.has(s) && gen[s] === L && (!parentsOf(P[s]).length)) { u.push(P[s]); placed.add(s); } });
-        units.push(u);
-      });
-      inRow.forEach((p) => { if (!placed.has(p.id)) { units.push([p]); placed.add(p.id); } });
-      const flat = units.flat(); flat.forEach((p, i) => (pos[p.id] = (i + 0.5) / flat.length));
-      rows.push(units);
-    });
-    return { rows, P, parentsOf, spouses };
   }
-  function nodeHTML(p) {
-    const priv = p.living && p.surname === undefined;
-    return `<button type="button" class="fam-node${priv ? " priv" : ""}" data-pid="${esc(p.id)}">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy">` : ""}<div><b>${esc(fullName(p))}</b>${p.maiden ? `<span>née ${esc(p.maiden)}</span>` : ""}<span>${esc(lifeSpan(p))}</span></div></button>`;
-  }
-  function chartHTML(t) {
-    if (!t.people.length) return `<div class="fam-chart"><p class="muted" style="padding:22px">No one has been added to this tree yet.</p></div>`;
-    const { rows } = layout(t);
-    return `<div class="fam-chart" id="fam-chart"><div class="fam-gens" id="fam-gens"><svg class="fam-lines" id="fam-lines" aria-hidden="true"></svg>${rows.map((units) => `<div class="fam-row">${units.map((u) => `<div class="fam-unit">${u.map(nodeHTML).join('<span class="fam-ring" aria-hidden="true">&amp;</span>')}</div>`).join("")}</div>`).join("")}</div></div>`;
-  }
-  function drawLines(t) {
-    const g = $("#fam-gens"), svg = $("#fam-lines"); if (!g || !svg) return;
-    const box = g.getBoundingClientRect();
-    svg.setAttribute("width", g.scrollWidth); svg.setAttribute("height", g.scrollHeight);
-    svg.setAttribute("viewBox", `0 0 ${g.scrollWidth} ${g.scrollHeight}`);
-    const at = (id) => { const el = g.querySelector(`[data-pid="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, top: r.top - box.top, bot: r.bottom - box.top }; };
-    let d = "";
-    t.people.forEach((p) => {
-      const ps = [p.parent1, p.parent2].filter(Boolean).map(at).filter(Boolean); if (!ps.length) return;
-      const c = at(p.id); if (!c) return;
-      const sx = ps.reduce((s, q) => s + q.x, 0) / ps.length, sy = Math.max(...ps.map((q) => q.bot));
-      const my = c.top - 22;
-      d += `M${sx.toFixed(1)} ${sy.toFixed(1)}V${my.toFixed(1)}H${c.x.toFixed(1)}V${c.top.toFixed(1)}`;
-    });
-    svg.innerHTML = d ? `<path d="${d}"/>` : "";
+  function printTree(t) {
+    let box = $("#ft-print");
+    if (!box) { box = document.createElement("div"); box.id = "ft-print"; document.body.appendChild(box); }
+    box.innerHTML = TT().pages(t, { title: t.title }).join("");
+    document.body.classList.add("ft-printing");
+    window.addEventListener("afterprint", () => { document.body.classList.remove("ft-printing"); box.innerHTML = ""; }, { once: true });
+    const imgs = $$("image", box).map((im) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = im.getAttribute("href"); }));
+    Promise.race([Promise.all(imgs), new Promise((res) => setTimeout(res, 3000))]).then(() => window.print());
   }
   function galleryHTML(t, only) {
     const list = (t.photos || []).filter((f) => !only || (f.people || []).includes(only));
     if (!list.length) return "";
     const nameOf = (pid) => { const q = t.people.find((x) => x.id === pid); return q ? fullName(q) : ""; };
     return `<div class="fam-gal">${list.map((f) => `<figure><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.caption || "Family photo")}" loading="lazy"></a><figcaption>${f.caption ? esc(f.caption) : ""}${f.year ? ` <span class="muted">(${esc(f.year)})</span>` : ""}${(f.people || []).length && !only ? `<span class="fam-tags">${f.people.map((pid) => nameOf(pid) ? `<button type="button" class="fam-chip" data-go="${esc(pid)}">${esc(nameOf(pid))}</button>` : "").join("")}</span>` : ""}</figcaption></figure>`).join("")}</div>`;
+  }
+  function linksHTML(p) {
+    const out = [];
+    if (p.town && p.town_name) out.push(`<a class="fam-chip" href="/${esc(p.town)}">${esc(p.town_name)}</a>`);
+    if (p.memorial) out.push(`<a class="fam-chip" href="/${esc(p.memorial.town)}/remembrance/${encodeURIComponent(p.memorial.id)}">Remembrance page</a>`);
+    if (p.history_family && p.history_town) out.push(`<a class="fam-chip" href="/${esc(p.history_town)}/family-history/${encodeURIComponent(p.history_family)}">${esc(p.history_family)} family history</a>`);
+    return out.length ? `<div class="fam-rel"><b>See also:</b>${out.join("")}</div>` : "";
   }
   function detailHTML(t, id, L) {
     const p = L.P[id]; if (!p) return "";
@@ -368,30 +351,48 @@
       p.died_label || p.died_place ? `<b>Died:</b> ${esc([p.died_label, p.died_place].filter(Boolean).join(", "))}` : "",
     ].filter(Boolean);
     return `<div class="fam-detail" id="fam-detail">
+      <div class="btns" style="justify-content:flex-end"><button type="button" class="btn alt sm" data-close>Close</button></div>
       <div class="stack" style="gap:6px"><h2>${esc(fullName(p))}</h2>${p.maiden ? `<p class="muted">née ${esc(p.maiden)}</p>` : ""}${priv ? `<p class="muted">This person is marked as living, so their details are private.</p>` : facts.map((f) => `<p>${f}</p>`).join("")}</div>
       ${!priv && p.photo_url ? `<img src="${esc(p.photo_url)}" alt="Photo of ${esc(fullName(p))}">` : ""}
       ${!priv && p.bio ? `<p style="white-space:pre-wrap">${esc(p.bio)}</p>` : ""}
+      ${!priv ? linksHTML(p) : ""}
       ${!priv && galleryHTML(t, id) ? `<div class="stack" style="gap:6px"><b>Photos</b>${galleryHTML(t, id)}</div>` : ""}
       ${parents.length ? `<div class="fam-rel"><b>Parents:</b>${parents.map(chip).join("")}</div>` : ""}
       ${sp.length ? `<div class="fam-rel"><b>Spouse${sp.length > 1 ? "s" : ""}:</b>${sp.map((x) => chip(x.q) + (x.label ? `<span class="small muted">${esc(x.label)}</span>` : "")).join("")}</div>` : ""}
       ${kids.length ? `<div class="fam-rel"><b>Children:</b>${kids.map(chip).join("")}</div>` : ""}
     </div>`;
   }
-  function wireChart(t, root, onPick) {
-    const L = layout(t);
-    const pick = (id, scroll) => {
-      $$(".fam-node", root).forEach((n) => n.classList.toggle("on", n.dataset.pid === id));
+  // Wires the picture: zoom, print, and tapping a box. onPick(personId) and onSlot(path) replace the story pop-up when editing.
+  function wireChart(t, root, onPick, onSlot) {
+    const L = related(t), bottom = TT().pickRoot(t);
+    const close = () => { const s = $("#fam-detail-slot", root); if (s) s.innerHTML = ""; $$("[data-pid].on", root).forEach((n) => n.classList.remove("on")); };
+    const pick = (id) => {
+      $$("[data-pid]", root).forEach((n) => n.classList.toggle("on", n.getAttribute("data-pid") === id));
       if (onPick) return onPick(id);
       const slot = $("#fam-detail-slot", root); if (!slot) return;
       slot.innerHTML = detailHTML(t, id, L);
-      $$("[data-go]", slot).forEach((b) => (b.onclick = () => { pick(b.dataset.go, true); const n = root.querySelector(`.fam-node[data-pid="${b.dataset.go}"]`); if (n) n.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }));
-      if (scroll) slot.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      slot.scrollTop = 0;
+      slot.onclick = (e) => { if (e.target === slot || e.target.closest("[data-close]")) close(); };
+      $$("[data-go]", slot).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
     };
-    $$(".fam-node", root).forEach((n) => (n.onclick = () => pick(n.dataset.pid, true)));
-    requestAnimationFrame(() => { drawLines(t); const c = $("#fam-chart"); if (c && c.scrollWidth > c.clientWidth) c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; });
-    $$("img", root).forEach((im) => im.addEventListener("load", () => drawLines(t), { once: true }));
-    if (wireChart.ro) wireChart.ro.disconnect();
-    if (window.ResizeObserver && $("#fam-gens")) { wireChart.ro = new ResizeObserver(() => drawLines(t)); wireChart.ro.observe($("#fam-gens")); }
+    const tap = (el) => {
+      if (el.hasAttribute("data-pid")) return pick(el.getAttribute("data-pid"));
+      if (onSlot) onSlot(el.getAttribute("data-slot"), el.classList.contains("locked"));
+    };
+    const area = $("#ft-area", root) || root;
+    $$("[data-pid],[data-slot]", area).forEach((n) => {
+      n.onclick = () => tap(n);
+      if (n.namespaceURI === "http://www.w3.org/2000/svg") n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(n); } };
+    });
+    const c = $("#fam-chart", root);
+    if (c && c.dataset.w) {
+      const fit = () => Math.min(1, (c.clientWidth - 4) / +c.dataset.w, (window.innerHeight * 0.78 - 4) / +c.dataset.h);
+      if (lastScroll && lastScroll.slug === t.slug && zoom) { setZoom(zoom); c.scrollLeft = lastScroll.x; c.scrollTop = lastScroll.y; }
+      else setZoom(Math.max(Math.min(1, (c.clientWidth - 4) / +c.dataset.w), 0.72), bottom || true);
+      c.onscroll = () => (lastScroll = { slug: t.slug, x: c.scrollLeft, y: c.scrollTop });
+      $$("[data-zoom]", root).forEach((b) => (b.onclick = () => (b.dataset.zoom === "fit" ? setZoom(fit()) : setZoom(zoom * (b.dataset.zoom === "in" ? 1.25 : 0.8)))));
+      $$("[data-print]", root).forEach((b) => (b.onclick = () => printTree(t)));
+    }
     return pick;
   }
 
@@ -411,14 +412,14 @@
       ${t.intro ? `<p class="lede" style="white-space:pre-wrap">${esc(t.intro)}</p>` : ""}
       ${t.towns.length ? `<div class="fam-rel"><b>Connected towns:</b>${t.towns.map((w) => `<a class="fam-chip" href="/${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</a>`).join("")}</div>` : ""}
       <p class="small muted">Tap anyone in the tree to see their story.</p>
-      ${chartHTML(t)}
-      <div id="fam-detail-slot"></div>
+      <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
+      <div id="fam-detail-slot" class="ft-modal"></div>
       ${t.photos.length ? `<div class="stack" style="gap:10px" id="fam-photos"><h2>Family photos</h2>${galleryHTML(t)}</div>` : ""}
       <p class="fam-fine">People marked as living show a first name only. See something wrong or private? <a href="#corrections">Ask for a correction or removal</a>.</p>
     </section>`);
     const root = view();
     const pick = wireChart(t, root);
-    $$("#fam-photos [data-go]", root).forEach((b) => (b.onclick = () => { pick(b.dataset.go, true); }));
+    $$("#fam-photos [data-go]", root).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
     $("#fam-share").onclick = async () => { try { await navigator.clipboard.writeText(link); $("#fam-share").textContent = "Link copied"; } catch (e) { prompt("Copy this link:", link); } };
   }
 
@@ -506,10 +507,11 @@
     paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:22px">
       <p class="eyebrow"><a href="#families">Family trees</a> · Editing</p>
       <div class="fam-hero"><div class="stack" style="gap:6px"><h1>${esc(t.title)}</h1><p class="muted">${t.people.length} ${t.people.length === 1 ? "person" : "people"} · ${t.status === "published" ? "Published, anyone can view it" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</p></div>
-      <div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View as visitors see it</a><button class="btn" type="button" id="fe-add">Add a person</button></div></div>
-      <div id="fe-form-slot"></div>
-      ${t.people.length ? `<div class="stack" style="gap:10px"><h2>Tree preview</h2><p class="small muted">Tap a person to edit them.</p>${chartHTML(t)}</div>` : `<div class="formbox"><h2>Add the first person</h2><p>Start with the oldest ancestor you know about, or with yourself and work back. You can add parents, spouses and children from each person.</p><div class="btns"><button class="btn" type="button" id="fe-add2">Add the first person</button></div></div>`}
-      ${t.people.length ? `<div class="stack" style="gap:10px"><h2>Everyone in this tree</h2><div class="fam-plist">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button><button class="btn alt sm" data-rel="child" data-of="${esc(p.id)}" type="button">+ Child</button><button class="btn alt sm" data-rel="spouse" data-of="${esc(p.id)}" type="button">+ Spouse</button><button class="btn alt sm" data-rel="parent" data-of="${esc(p.id)}" type="button">+ Parent</button></div></div>`).join("")}</div></div>` : ""}
+      <div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View as visitors see it</a></div></div>
+      <div id="fe-form-slot" class="ft-modal"></div>
+      <div class="stack" style="gap:10px"><p class="fam-fine"><b>Start at the bottom.</b> Tap the glowing box and add yourself (or the youngest person). Then fill Dad and Mom, and keep going up. Tap anyone to add a photo and story, or to draw an arrow to someone else.</p>
+      <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
+      ${t.people.length ? `<details class="formbox"><summary><b>Everyone in this tree, as a list</b></summary><div class="fam-plist" style="margin-top:14px">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button></div></div>`).join("")}</div></details>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
         <form id="fe-pf" class="stack" style="gap:14px;margin-top:16px" novalidate>
           <div class="field"><label for="fph-file">Photos <span class="muted small">(JPG, PNG or WebP. You can add several at once.)</span></label><input type="file" id="fph-file" accept="image/jpeg,image/png,image/webp" multiple data-cam-max="12"></div>
@@ -535,10 +537,18 @@
       <p class="fam-fine">${esc(FINE_GENERAL)} <b>Living people:</b> anyone marked “living” shows to visitors as a first name only, with no dates, places, photos or story. Only you see their full details here.</p>
     </section>`);
     const root = view();
-    if (t.people.length) wireChart(t, root, (id) => personForm(id));
-    [$("#fe-add"), $("#fe-add2")].forEach((b) => b && (b.onclick = () => personForm(null)));
+    wireChart(t, root, (id) => (ED.connect ? finishArrow(id) : personForm(id)), (path, locked) => {
+      if (ED.connect) return note("Tap a person who is already on the tree, or press Cancel.", true);
+      if (!path) return personForm(null, { rel: "root" });
+      if (locked) return note("Fill the box underneath first. The tree grows from the bottom up.");
+      // walk up from the bottom box to the person this empty box is a parent of
+      let id = TT().pickRoot(t); const P = related(t).P;
+      for (const step of path.slice(0, -1)) id = TT().slotsFor(P, P[id])[+step];
+      personForm(null, { rel: "parent", of: id, side: +path.slice(-1) });
+    });
+    $("#fe-add").onclick = () => personForm(null);
     $$("[data-edit]").forEach((b) => (b.onclick = () => personForm(b.dataset.edit)));
-    $$("[data-rel]").forEach((b) => (b.onclick = () => personForm(null, { rel: b.dataset.rel, of: b.dataset.of })));
+    ED.connect = null;
     $("#fe-pf").onsubmit = async (e) => {
       e.preventDefault(); const err = $("#fph-err"), btn = $("#fe-pf button[type=submit]"); err.hidden = true;
       const files = [...$("#fph-file").files];
@@ -590,6 +600,87 @@
     if (openPid) personForm(openPid);
   }
 
+  let noteTimer;
+  function note(msg, keep) {
+    const n = $("#ft-note"); if (!n) return;
+    clearTimeout(noteTimer);
+    n.innerHTML = `<div class="ft-note" role="status"><span>${esc(msg)}</span>${ED.connect ? `<button type="button" class="btn sm alt" id="ft-cancel">Cancel</button>` : ""}</div>`;
+    const c = $("#ft-cancel"); if (c) c.onclick = () => { ED.connect = null; n.innerHTML = ""; };
+    if (!keep) noteTimer = setTimeout(() => (n.innerHTML = ""), 4500);
+  }
+  function startArrow(from, kind) {
+    const p = ED.t.people.find((q) => q.id === from);
+    ED.connect = { from, kind };
+    $("#fe-form-slot").innerHTML = "";
+    note(`Now tap the ${kind === "parentOf" ? "child of" : kind === "childOf" ? "parent of" : "partner of"} ${fullName(p)}.`, true);
+  }
+  async function finishArrow(to) {
+    const { from, kind } = ED.connect, t = ED.t, P = related(t).P;
+    if (to === from) return note("That's the same person. Tap someone else.", true);
+    ED.connect = null; $("#ft-note").innerHTML = "";
+    if (kind === "partner") {
+      if (t.unions.some((u) => (u.a === from && u.b === to) || (u.a === to && u.b === from))) return note("They're already joined as partners.");
+      const { error } = await sb.from("family_unions").insert({ tree: t.id, a: from, b: to, label: "" });
+      if (error) return note(errMsg(error));
+    } else {
+      const parent = kind === "parentOf" ? P[from] : P[to], child = kind === "parentOf" ? P[to] : P[from];
+      if (child.parent1 === parent.id || child.parent2 === parent.id) return note("That arrow is already there.");
+      if (TT().isAncestor(t.people, child.id, parent.id)) return note(`${fullName(child)} is already below ${fullName(parent)} in the other direction, so that arrow would go in a circle.`);
+      const key = !child.parent1 ? "parent1" : !child.parent2 ? "parent2" : null;
+      if (!key) return note(`${fullName(child)} already has two parents. Tap them to change one.`);
+      const { error } = await sb.from("family_people").update({ [key]: parent.id }).eq("id", child.id);
+      if (error) return note(errMsg(error));
+    }
+    await reloadTree();
+  }
+
+  /* ---------- links to a town, a remembrance page and a family history ---------- */
+  // Only offered once the database has the new columns (family_get then returns "root").
+  const hasLinks = () => "root" in ED.t;
+  function linksFields(v) {
+    if (!hasLinks()) return "";
+    return `<fieldset class="field stack" style="gap:10px"><legend>Connect this person (optional)</legend>
+      <div class="field"><label for="fp-townq">Town</label><input type="text" id="fp-townq" placeholder="Type to search towns" autocomplete="off"><select id="fp-town" aria-label="Town"></select></div>
+      <div class="field"><label for="fp-memq">Remembrance page</label><input type="text" id="fp-memq" placeholder="Type their name to search" autocomplete="off"><select id="fp-mem" aria-label="Remembrance page">${v.memorial ? `<option value="${esc(v.memorial.id)}">${esc(v.memorial.name)}</option>` : ""}<option value=""${v.memorial ? "" : " selected"}>None</option></select></div>
+      <div class="field"><label for="fp-hist">Family history</label><select id="fp-hist"><option value="">Loading…</option></select></div>
+      <p class="small muted">These show to visitors only for people who are not marked living.</p></fieldset>`;
+  }
+  function wireLinks(v) {
+    if (!hasLinks()) return;
+    const town = $("#fp-town"), tq = $("#fp-townq");
+    let chosen = v.town || "";
+    const drawTowns = () => {
+      const q = tq.value.trim().toLowerCase();
+      const list = ED.all.filter((w) => w.slug === chosen || !q || (w.name + ", " + w.prov).toLowerCase().includes(q)).slice(0, q ? 60 : 4000);
+      town.innerHTML = `<option value="">None</option>` + list.map((w) => `<option value="${esc(w.slug)}"${w.slug === chosen ? " selected" : ""}>${esc(w.name)}, ${esc(w.prov)}</option>`).join("");
+    };
+    drawTowns(); tq.oninput = drawTowns; town.onchange = () => (chosen = town.value);
+    const mq = $("#fp-memq"), mem = $("#fp-mem");
+    let timer, seq = 0;
+    mq.oninput = () => { clearTimeout(timer); timer = setTimeout(async () => {
+      const q = mq.value.trim().replace(/[%_]/g, ""); if (q.length < 2) return;
+      const mine = ++seq;
+      const { data } = await sb.from("memorials").select("id,town,name,birth_date_label,death_date_label").eq("status", "published").ilike("name", "%" + q.split(/\s+/).join("%") + "%").order("name").limit(40);
+      if (mine !== seq) return;
+      const at = (s) => (ED.all.find((w) => w.slug === s) || {}).name || s;
+      mem.innerHTML = `<option value="">${data && data.length ? "Choose a name (" + data.length + " found)" : "No one found by that name"}</option>` + (data || []).map((m) => `<option value="${esc(m.id)}">${esc(m.name)}, ${esc(at(m.town))}${m.death_date_label ? " (d. " + esc(m.death_date_label) + ")" : ""}</option>`).join("");
+    }, 300); };
+    sb.from("items").select("town,family").not("family", "is", null).eq("status", "published").order("family").limit(1000).then(({ data }) => {
+      const h = $("#fp-hist"); if (!h) return;
+      const cur = v.history_family ? v.history_town + "|" + v.history_family : "";
+      const keys = [...new Set((data || []).map((r) => r.town + "|" + r.family).concat(cur ? [cur] : []))];
+      h.disabled = !keys.length;
+      h.innerHTML = `<option value="">${keys.length ? "None" : "No family histories published yet"}</option>` + keys.map((k) => { const [s, fam] = k.split("|"); return `<option value="${esc(k)}"${k === cur ? " selected" : ""}>${esc(fam)} family, ${esc((ED.all.find((w) => w.slug === s) || {}).name || s)}</option>`; }).join("");
+    });
+  }
+  function linksRow() {
+    if (!hasLinks() || !$("#fp-town")) return {};
+    const h = $("#fp-hist"), [ht, hf] = (h.value || "|").split("|");
+    const row = { town: $("#fp-town").value || null, memorial_id: $("#fp-mem").value || null };
+    if (h.options.length && h.options[0].textContent !== "Loading…") Object.assign(row, { history_town: ht || null, history_family: hf || null });
+    return row;
+  }
+
   function personForm(pid, ctx) {
     const t = ED.t, P = {}; t.people.forEach((p) => (P[p.id] = p));
     const p = pid ? P[pid] : null;
@@ -602,16 +693,24 @@
         if (sp.length === 1) pre.parent2 = sp[0];
         pre.surname = of.sex === "F" && sp.length === 1 && P[sp[0]] ? P[sp[0]].surname || "" : of.surname || "";
       }
-      if (ctx.rel === "parent") pre.surname = of.surname || "";
+      if (ctx.rel === "parent") {
+        // father's side keeps the family name; a mother's maiden name is usually different, so leave hers blank
+        if (ctx.side === 1) pre.sex = "F"; else { pre.surname = of.surname || ""; if (ctx.side === 0) pre.sex = "M"; }
+      }
+      if (ctx.rel === "sibling") Object.assign(pre, { parent1: of.parent1, parent2: of.parent2, surname: of.surname || "" });
     }
     const v = Object.assign({}, pre, p || {});
     const others = t.people.filter((q) => !p || q.id !== p.id).sort((a, b) => fullName(a).localeCompare(fullName(b)));
     const opt = (sel) => `<option value="">Not in this tree / unknown</option>` + others.map((q) => `<option value="${esc(q.id)}"${sel === q.id ? " selected" : ""}>${esc(fullName(q))}${q.born_year ? " (" + q.born_year + ")" : ""}</option>`).join("");
     const myUnions = p ? t.unions.filter((u) => u.a === p.id || u.b === p.id) : [];
-    const title = p ? "Edit " + fullName(p) : ctx && of ? `Add a ${ctx.rel} of ${fullName(of)}` : "Add a person";
+    const word = { parent: "parent", child: "child", spouse: "partner", sibling: "brother or sister" };
+    const title = p ? fullName(p) : ctx && ctx.rel === "root" ? "Start here: add yourself (or the youngest person)" : ctx && of ? `Add ${ctx.side === 0 ? "the father" : ctx.side === 1 ? "the mother" : "a " + word[ctx.rel]} of ${fullName(of)}` : "Add a new tag";
+    const more = p ? `<div class="stack" style="gap:8px"><div class="fam-rel"><b>Add:</b>${[["parent", "Parent", related(t).parentsOf(p).length < 2], ["child", "Child", true], ["spouse", "Partner", true], ["sibling", "Brother or sister", related(t).parentsOf(p).length > 0]].filter((x) => x[2]).map((x) => `<button type="button" class="fam-chip" data-add="${x[0]}">+ ${x[1]}</button>`).join("")}</div>
+      <div class="fam-rel"><b>Draw an arrow:</b><button type="button" class="fam-chip" data-arrow="childOf">To their parent</button><button type="button" class="fam-chip" data-arrow="parentOf">To their child</button><button type="button" class="fam-chip" data-arrow="partner">To their partner</button></div>
+      ${hasLinks() && TT().pickRoot(t) !== p.id ? `<div class="fam-rel"><button type="button" class="fam-chip" id="fp-root">Start the tree from this person (bottom box)</button></div>` : ""}</div>` : "";
     const slot = $("#fe-form-slot");
     slot.innerHTML = `<form class="formbox" id="fp" novalidate style="max-width:none">
-      <h2>${esc(title)}</h2>
+      <div class="btns" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(title)}</h2><button type="button" class="btn alt sm" id="fp-close">Close</button></div>${more}
       <div class="grid2"><div class="field"><label for="fp-given">First and middle names</label><input type="text" id="fp-given" maxlength="80" value="${esc(v.given)}" required></div>
       <div class="field"><label for="fp-surname">Last name</label><input type="text" id="fp-surname" maxlength="80" value="${esc(v.surname)}"></div>
       <div class="field"><label for="fp-maiden">Maiden name <span class="muted small">(if different)</span></label><input type="text" id="fp-maiden" maxlength="80" value="${esc(v.maiden)}"></div>
@@ -621,8 +720,9 @@
       <div class="field"><label for="fp-died">Died</label><input type="text" id="fp-died" maxlength="40" value="${esc(v.died_label)}"></div>
       <div class="field"><label for="fp-dplace">Place of death or burial</label><input type="text" id="fp-dplace" maxlength="120" value="${esc(v.died_place)}"></div></div>
       <label class="fam-check"><input type="checkbox" id="fp-living"${v.living ? " checked" : ""}><span><b>This person is living</b><br><span class="small muted">Visitors will see a first name only: no dates, places, photo or story. We tick this automatically for anyone without a death date who was born in the last 100 years.</span></span></label>
-      <div class="field"><label for="fp-bio">Their story <span class="muted small">(optional)</span></label><textarea id="fp-bio" maxlength="8000" placeholder="Where they farmed, what they did, memories, how they came to town…">${esc(v.bio)}</textarea></div>
+      <div class="field"><label for="fp-bio">A few words about them <span class="muted small">(optional, shows only when someone taps their box)</span></label><textarea id="fp-bio" maxlength="8000" placeholder="Where they farmed, what they did, memories, how they came to town…">${esc(v.bio)}</textarea></div>
       <div class="field"><label for="fp-photo">Photo <span class="muted small">(optional, JPG, PNG or WebP)</span></label>${v.photo_url ? `<div class="fam-rel" id="fp-curphoto"><img src="${esc(v.photo_url)}" alt="" style="width:72px;height:72px;object-fit:cover;border:2px solid var(--ink)"><button type="button" class="fam-chip" id="fp-rmphoto">Remove photo</button></div>` : ""}<input type="file" id="fp-photo" accept="image/jpeg,image/png,image/webp"></div>
+      ${linksFields(v)}
       <div class="grid2"><div class="field"><label for="fp-p1">Parent</label><select id="fp-p1">${opt(v.parent1)}</select></div>
       <div class="field"><label for="fp-p2">Other parent</label><select id="fp-p2">${opt(v.parent2)}</select></div></div>
       ${ctx && ctx.rel === "parent" ? `<p class="small muted">After saving, this person will be set as a parent of ${esc(fullName(of))}.</p>` : ""}
@@ -632,8 +732,18 @@
       <p class="fam-err" id="fp-err" hidden></p>
       <div class="btns"><button class="btn" type="submit">${p ? "Save changes" : "Add to tree"}</button><button type="button" class="btn alt sm" id="fp-cancel">Cancel</button>${p ? `<button type="button" class="btn alt sm" id="fp-del" style="border-color:var(--bad);color:var(--bad)">Remove from tree</button>` : ""}</div>
     </form>`;
-    slot.scrollIntoView({ block: "start", behavior: "smooth" });
-    setTimeout(() => { const g = $("#fp-given"); if (g) g.focus({ preventScroll: true }); }, 250);
+    slot.scrollTop = 0;
+    if (!p) setTimeout(() => { const g = $("#fp-given"); if (g) g.focus({ preventScroll: true }); }, 250);
+    wireLinks(v);
+    const shut = () => { slot.innerHTML = ""; $$("[data-pid].on").forEach((n) => n.classList.remove("on")); };
+    $("#fp-close").onclick = shut;
+    $$("[data-add]", slot).forEach((b) => (b.onclick = () => personForm(null, { rel: b.dataset.add, of: p.id })));
+    $$("[data-arrow]", slot).forEach((b) => (b.onclick = () => startArrow(p.id, b.dataset.arrow)));
+    if ($("#fp-root")) $("#fp-root").onclick = async () => {
+      const { error } = await sb.from("family_trees").update({ root: p.id }).eq("id", t.id);
+      if (error) return alert(errMsg(error));
+      zoom = 0; lastScroll = null; await reloadTree();
+    };
     // living auto-tick until the user touches it
     let livingTouched = !!p;
     const autoLiving = () => {
@@ -645,7 +755,7 @@
     $("#fp-living").addEventListener("change", () => (livingTouched = true));
     let removePhoto = false;
     if ($("#fp-rmphoto")) $("#fp-rmphoto").onclick = () => { removePhoto = true; $("#fp-curphoto").remove(); };
-    $("#fp-cancel").onclick = () => { slot.innerHTML = ""; };
+    $("#fp-cancel").onclick = shut;
     $$("[data-unlink]", slot).forEach((b) => (b.onclick = async () => {
       const { error } = await sb.from("family_unions").delete().eq("id", b.dataset.unlink);
       if (error) return alert(errMsg(error));
@@ -664,12 +774,14 @@
         const given = $("#fp-given").value.trim(); if (!given) throw new Error("Please enter at least a first name.");
         const p1 = $("#fp-p1").value || null, p2 = $("#fp-p2").value || null;
         if (p1 && p1 === p2) throw new Error("The two parents can't be the same person.");
+        if (p && [p1, p2].some((x) => x && TT().isAncestor(t.people, p.id, x))) throw new Error("That parent is this person, or one of their own children or grandchildren. Choose someone else.");
         const row = {
           tree: t.id, given, surname: $("#fp-surname").value.trim(), maiden: $("#fp-maiden").value.trim(), sex: $("#fp-sex").value,
           born_label: $("#fp-born").value.trim(), born_year: yearOf($("#fp-born").value), born_place: $("#fp-bplace").value.trim(),
           died_label: $("#fp-died").value.trim(), died_year: yearOf($("#fp-died").value), died_place: $("#fp-dplace").value.trim(),
           living: $("#fp-living").checked, bio: $("#fp-bio").value.trim(), parent1: p1, parent2: p2,
         };
+        Object.assign(row, linksRow());
         const file = $("#fp-photo").files[0];
         if (file) row.photo_url = await uploadPhoto(file);
         else if (removePhoto) row.photo_url = "";
@@ -681,6 +793,9 @@
           if (slotKey) { const { error } = await sb.from("family_people").update({ [slotKey]: id }).eq("id", of.id); if (error) throw error; }
           else alert(`${fullName(of)} already has two parents. ${given} was added, but not linked as a parent.`);
         }
+        // remember the bottom box, so adding children or cousins later never moves it
+        const bottom = !p && ctx && ctx.rel === "root" ? id : !t.root ? TT().pickRoot(t) : null;
+        if (hasLinks() && bottom && !t.root) await sb.from("family_trees").update({ root: bottom }).eq("id", t.id);
         if (!p && ctx && of && ctx.rel === "spouse") {
           const { error } = await sb.from("family_unions").insert({ tree: t.id, a: of.id, b: id, label: ($("#fp-ulabel").value || "").trim() }); if (error) throw error;
         }
