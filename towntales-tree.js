@@ -4,7 +4,7 @@
    Browser: window.TTTree. Book builder: node towntales-tree.js < tree.json  → JSON list of page SVGs. */
 (function (root) {
   "use strict";
-  var BW = 112, BH = 132, U = 122, ROW = 196, TEMPLATE = 3; // TEMPLATE 3 = 15 boxes (1 + 2 + 4 + 8)
+  var BW = 112, BH = 132, U = 122, ROW = 184, TEMPLATE = 3; // TEMPLATE 3 = 15 boxes (1 + 2 + 4 + 8)
   var BLANK = "New box", BARK = "#5b3f28", BARK2 = "#7a5a3c", LEAF = "#6f8f4e", LEAF2 = "#9bb36f", PLATE = "#fffaf0", INK = "#2b2118", MUTED = "#6d6155", RED = "#a8452a";
 
   function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
@@ -71,7 +71,7 @@
       if (id) placed[id] = n;
       var p = id && P[id], sl = p ? slotsFor(P, p) : [null, null];
       var real = !!(sl[0] || sl[1]);
-      if (d < maxDepth && (d < template || real)) {
+      if (d < maxDepth && (d < template || real || (o.grow && id))) {
         sl.forEach(function (pid, i) {
           if (pid && placed[pid]) return; // already drawn elsewhere (cousins who married)
           n.parents.push(core(pid, path.concat(i), n));
@@ -85,10 +85,10 @@
     function free(depth, x) { return !(rows[depth] || []).some(function (n) { return Math.abs(n.x - x) < 0.999; }); }
     function span(x) { var lo = x, hi = x; nodes.forEach(function (n) { lo = Math.min(lo, n.x); hi = Math.max(hi, n.x); }); return hi - lo + 1; }
     var overflow = [], skip = o.done || {};
-    function place(id, depth, ax) {
-      var x = null;
+    function place(id, depth, ax, pref) {
+      var x = null, sg = pref || 1;
       for (var k = 0; x === null && k < 400; k++) {
-        if (free(depth, ax + k / 2)) x = ax + k / 2; else if (free(depth, ax - k / 2)) x = ax - k / 2;
+        if (free(depth, ax + sg * k / 2)) x = ax + sg * k / 2; else if (free(depth, ax - sg * k / 2)) x = ax - sg * k / 2;
       }
       if ((o.maxCols && span(x) > o.maxCols) || (o.minDepth !== undefined && depth < o.minDepth)) { overflow.push(id); placed[id] = { over: true, depth: depth, x: ax }; return; }
       add({ id: id, depth: depth, x: x, parents: [], side: true });
@@ -108,7 +108,9 @@
         var i = s[0]; if (placed[i] || skip[i]) return;
         var ax = at.x;
         if (s[1] === -1) { var ps = parentsOf(P, P[i]).map(function (x) { return placed[x]; }).filter(Boolean); ax = ps.reduce(function (a, n) { return a + n.x; }, 0) / ps.length; }
-        place(i, at.depth + s[1], ax); queue.push(i);
+        // a second husband or wife sits on the other side, away from the first one
+        var pref = s[1] === 0 && (mates[id] || []).some(function (m) { return m !== i && placed[m] && placed[m].x > at.x; }) ? -1 : 1;
+        place(i, at.depth + s[1], ax, pref); queue.push(i);
       });
     }
     var lo = Math.min.apply(null, nodes.map(function (n) { return n.x; }));
@@ -279,44 +281,64 @@
 
   function shown(node, o) { return node.id || o.edit || (o.print && node.child && node.child.id) || (o.print && !node.child); }
 
-  // The arrows between boxes. Kept apart from the rest so they can follow a box while it is dragged.
+  // Where two partners meet: between them when they sit side by side, else on the curve just under them.
+  // The heart sits here, and their children's one arrow comes out of here.
+  function couple(a, b) {
+    var near = Math.abs(a.cx - b.cx) <= U * 1.6 && Math.abs(a.cy - b.cy) < 20, mx = (a.cx + b.cx) / 2;
+    if (near) {
+      var l = a.cx < b.cx ? a : b, r = l === a ? b : a;
+      return { near: true, x: mx, y: (a.cy + b.cy) / 2 + 4, d: "M" + f(l.cx + BW / 2 - 2) + " " + f(l.cy + 4) + " L" + f(r.cx - BW / 2 + 2) + " " + f(r.cy + 4) };
+    }
+    var y = Math.max(a.cy, b.cy) + BH / 2;
+    return { near: false, x: mx, y: 0.25 * (a.cy + BH / 2) + 0.25 * (b.cy + BH / 2) + 0.5 * (y + 26),
+      d: "M" + f(a.cx) + " " + f(a.cy + BH / 2) + " Q" + f(mx) + " " + f(y + 26) + " " + f(b.cx) + " " + f(b.cy + BH / 2) };
+  }
+  // The lines between boxes: all thin dotted lines with a small arrow pointing up at the parents.
+  // Kept apart from the rest so they can follow a box while it is dragged.
   function links(t, L, o) {
-    var out = [], P = L.P, U = L.u;
-    function branch(c, p, thin) {
-      if (!shown(c, o) || !shown(p, o)) return;
-      var x1 = c.cx, y1 = c.cy - BH / 2, x2 = p.cx, y2 = p.cy + BH / 2, down = y2 > y1;
-      var my = (y1 + y2) / 2, solid = !!(c.id && p.id);
-      var w = solid ? (thin ? 6 : Math.max(8, 18 - 4 * Math.max(0, p.depth - 1))) : 3;
-      var d = "M" + f(x1) + " " + f(y1 + 4) + " C" + f(x1) + " " + f(my) + " " + f(x2) + " " + f(my + (down ? 0 : 8)) + " " + f(x2) + " " + f(y2 + 8);
-      if (!solid) { out.push("<path d='" + d + "' stroke='#fdf3d8' stroke-width='3' fill='none' stroke-linecap='round' stroke-dasharray='2 9'/>"); return; }
-      if (thin) { // an extra link drawn by hand: a thin dotted line with a small arrow, not a branch
-        out.push("<path d='" + d + "' stroke='#fdf7e9' stroke-width='6' fill='none' stroke-linecap='round' opacity='.9'/><path d='" + d + "' stroke='" + BARK + "' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-dasharray='1 7'/>");
-        out.push("<path class='ft-arrow' d='M" + f(x2) + " " + f(y2 + 1) + " l-8 13 h16 z' fill='" + BARK + "' stroke='#fdf7e9' stroke-width='1.2'/>");
-        if (o.edit) out.push("<path class='ft-hit' data-link='p:" + esc(c.id) + ":" + esc(p.id) + "' d='" + d + "' stroke='transparent' stroke-width='26' fill='none'/>");
-        return;
-      }
-      out.push("<path d='" + d + "' stroke='#f4e6c4' stroke-width='" + (w + 4) + "' fill='none' stroke-linecap='round' opacity='.85'/><path d='" + d + "' stroke='" + BARK + "' stroke-width='" + w + "' fill='none' stroke-linecap='round'/>");
-      var half = w / 2 + 8;
-      out.push("<path class='ft-arrow' d='M" + f(x2) + " " + f(y2 + 1) + " l" + f(-half) + " 19 h" + f(2 * half) + " z' fill='" + BARK + "' stroke='#fdf7e9' stroke-width='1.5'/>");
-      if (o.edit) out.push("<path class='ft-hit' data-link='p:" + esc(c.id) + ":" + esc(p.id) + "' d='" + d + "' stroke='transparent' stroke-width='26' fill='none'/>");
+    var out = [], P = L.P, pairs = {}, isUnion = {};
+    (t.unions || []).forEach(function (u) { isUnion[[u.a, u.b].sort().join("|")] = u; });
+    function dots(d, solid) {
+      if (!solid) out.push("<path d='" + d + "' stroke='#fdf3d8' stroke-width='3' fill='none' stroke-linecap='round' stroke-dasharray='2 9'/>");
+      else out.push("<path d='" + d + "' stroke='#fdf7e9' stroke-width='6' fill='none' stroke-linecap='round' opacity='.9'/><path d='" + d + "' stroke='" + BARK + "' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-dasharray='1 7'/>");
+    }
+    function arrow(x, y) { out.push("<path class='ft-arrow' d='M" + f(x) + " " + f(y) + " l-8 13 h16 z' fill='" + BARK + "' stroke='#fdf7e9' stroke-width='1.2'/>"); }
+    function hit(key, d) { if (o.edit) out.push("<path class='ft-hit' data-link='" + key + "' d='" + d + "' stroke='transparent' stroke-width='26' fill='none'/>"); }
+    // the line from a child's box up to a point (x2, y2)
+    function up(c, x2, y2) {
+      var x1 = c.cx, y1 = c.cy - BH / 2, my = (y1 + y2) / 2;
+      return "M" + f(x1) + " " + f(y1 + 2) + " C" + f(x1) + " " + f(my) + " " + f(x2) + " " + f(my) + " " + f(x2) + " " + f(y2);
     }
     L.nodes.forEach(function (node) {
-      node.parents.forEach(function (p) { branch(node, p); });
-      if (!node.id) return;
-      parentsOf(P, P[node.id]).forEach(function (pid) {
+      if (!shown(node, o)) return;
+      var ps = node.parents.filter(function (p) { return shown(p, o); });
+      if (node.id) parentsOf(P, P[node.id]).forEach(function (pid) {
         var p = L.placed[pid];
-        if (p && !p.over && node.parents.indexOf(p) < 0) branch(node, p, true);
+        if (p && !p.over && ps.indexOf(p) < 0) ps.push(p);
       });
+      ps = ps.slice(0, 2);
+      if (!ps.length) return;
+      var solid = !!node.id && ps.every(function (p) { return p.id; });
+      if (ps.length === 1) {
+        var p = ps[0], d1 = up(node, p.cx, p.cy + BH / 2 + 10);
+        dots(d1, solid); if (solid) { arrow(p.cx, p.cy + BH / 2 + 1); hit("p:" + esc(node.id) + ":" + esc(p.id), d1); }
+        return;
+      }
+      var a = ps[0], b = ps[1], k = couple(a, b), key = (a.id || a.path.join("")) + "|" + (b.id || b.path.join(""));
+      // the two parents are joined once (a red heart line if they are partners, drawn below; a plain dotted line if not)
+      if (!pairs[key] && !(a.id && b.id && isUnion[[a.id, b.id].sort().join("|")])) { pairs[key] = 1; dots(k.d, solid); }
+      var married = !!(a.id && b.id && isUnion[[a.id, b.id].sort().join("|")]);
+      var tip = k.y + (married ? 15 : 3), d = up(node, k.x, tip + 12); // the arrow tip just touches the heart
+      dots(d, solid);
+      if (solid) { arrow(k.x, tip); hit("k:" + esc(node.id), d); }
     });
-    // partners: a dashed red line
+    // partners: a dashed red line with a heart (the heart is drawn on top of the boxes, in hearts())
     (t.unions || []).forEach(function (u) {
       var a = L.placed[u.a], b = L.placed[u.b];
       if (!a || !b || a.over || b.over) return;
-      var near = Math.abs(a.cx - b.cx) <= U * 1.6 && Math.abs(a.cy - b.cy) < 20, mx = (a.cx + b.cx) / 2;
-      var y = near ? (a.cy + b.cy) / 2 : Math.max(a.cy, b.cy) + BH / 2, dip = near ? 0 : 26;
-      var d = "M" + f(a.cx) + " " + f(near ? a.cy : a.cy + BH / 2) + " Q" + f(mx) + " " + f(y + dip) + " " + f(b.cx) + " " + f(near ? b.cy : b.cy + BH / 2);
+      var d = couple(a, b).d;
       out.push("<path d='" + d + "' stroke='#fdf7e9' stroke-width='7' fill='none' opacity='.9'/><path d='" + d + "' stroke='" + RED + "' stroke-width='2.5' stroke-dasharray='6 4' fill='none'/>");
-      if (o.edit) out.push("<path class='ft-hit' data-link='u:" + esc(u.a) + ":" + esc(u.b) + "' d='" + d + "' stroke='transparent' stroke-width='26' fill='none'/>");
+      hit("u:" + esc(u.a) + ":" + esc(u.b), d);
     });
     return out.join("");
   }
@@ -327,9 +349,8 @@
     (t.unions || []).forEach(function (u) {
       var a = L.placed[u.a], b = L.placed[u.b];
       if (!a || !b || a.over || b.over) return;
-      var near = Math.abs(a.cx - b.cx) <= U * 1.6 && Math.abs(a.cy - b.cy) < 20, mx = (a.cx + b.cx) / 2;
-      var cy = near ? (a.cy + b.cy) / 2 + 4 : 0.25 * (a.cy + BH / 2) + 0.25 * (b.cy + BH / 2) + 0.5 * (Math.max(a.cy, b.cy) + BH / 2 + 26);
-      out.push("<circle cx='" + f(mx) + "' cy='" + f(cy) + "' r='" + (o.print ? 9 : 13) + "' fill='#fdf7e9' stroke='" + RED + "' stroke-width='1.5'/>" + text(mx, cy + (o.print ? 5 : 6), "♥", o.print ? 13 : 18, "fill='" + RED + "'"));
+      var k = couple(a, b);
+      out.push("<circle cx='" + f(k.x) + "' cy='" + f(k.y) + "' r='" + (o.print ? 9 : 13) + "' fill='#fdf7e9' stroke='" + RED + "' stroke-width='1.5'/>" + text(k.x, k.y + (o.print ? 5 : 6), "♥", o.print ? 13 : 18, "fill='" + RED + "'"));
     });
     return out.join("");
   }
@@ -409,6 +430,8 @@
   function screen(t, o) {
     o = Object.assign({ allowLiving: true, showLoose: true }, o || {});
     if (!o.edit) t = tidyPeople(t);
+    // On screen the empty boxes only show one step above someone already filled in, so the tree stays compact and grows as it is built.
+    if (o.template === undefined && !o.print) { o.template = 1; o.grow = true; }
     var L = layout(t, o), rn = L.rootNode;
     var sign = o.edit ? "<rect x='" + f(L.tx - 170) + "' y='" + f(L.gy + 30) + "' width='340' height='24' rx='12' fill='#fdf7e9'/>" + text(L.tx, L.gy + 47, "▲ Start at the bottom. Your tree grows up.", 15, "font-weight='bold' fill='" + BARK + "' font-family='Georgia,serif'") : "";
     var box = "viewBox='0 0 " + f(L.w) + " " + f(L.h) + "' width='" + f(L.w) + "' height='" + f(L.h) + "'";

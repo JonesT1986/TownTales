@@ -688,6 +688,13 @@
   }
   async function eraseLink(key) {
     const t = ED.t, [kind, a, b] = key.split(":"), P = related(t).P;
+    if (kind === "k") { // the one arrow from a child up to both parents
+      if (!P[a]) return;
+      if (!confirm(`Remove the arrow from ${fullName(P[a])} to their parents?`)) return;
+      const { error } = await sb.from("family_people").update({ parent1: null, parent2: null }).eq("id", a);
+      if (error) return note(errMsg(error));
+      return reloadTree();
+    }
     if (!P[a] || !P[b]) return;
     if (!confirm(kind === "u" ? `Remove the partner line between ${fullName(P[a])} and ${fullName(P[b])}?` : `Remove the arrow from ${fullName(P[a])} to ${fullName(P[b])}?`)) return;
     let error;
@@ -801,6 +808,9 @@
       if (t.unions.some((u) => (u.a === from && u.b === to) || (u.a === to && u.b === from))) return note("They're already joined as partners.");
       const { error } = await sb.from("family_unions").insert({ tree: t.id, a: from, b: to, label: "" });
       if (error) return note(errMsg(error));
+      // put them side by side: the box that was placed by hand goes next to its partner
+      const pos = t.pos || {}, mover = pos[to] ? to : pos[from] ? from : null;
+      if (mover) await savePos(t, mover, null);
     } else {
       const parent = kind === "parentOf" ? P[from] : P[to], child = kind === "parentOf" ? P[to] : P[from];
       if (child.parent1 === parent.id || child.parent2 === parent.id) return note("That arrow is already there.");
@@ -809,6 +819,7 @@
       if (!key) return note(`${fullName(child)} already has two parents. Tap them to change one.`);
       const { error } = await sb.from("family_people").update({ [key]: parent.id }).eq("id", child.id);
       if (error) return note(errMsg(error));
+      if ((t.pos || {})[child.id]) await savePos(t, child.id, null); // the child goes under its parents
     }
     await reloadTree();
   }
@@ -860,6 +871,11 @@
     return row;
   }
 
+  // everyone this person has been married to or partnered with, first marriage first
+  function partnersOf(p) {
+    const t = ED.t;
+    return t.unions.filter((u) => u.a === p.id || u.b === p.id).map((u) => t.people.find((q) => q.id === (u.a === p.id ? u.b : u.a))).filter(Boolean);
+  }
   function personForm(pid, ctx) {
     const t = ED.t, P = {}; t.people.forEach((p) => (P[p.id] = p));
     const p = pid ? P[pid] : null;
@@ -869,7 +885,7 @@
       if (ctx.rel === "child") {
         pre.parent1 = of.id;
         const sp = t.unions.filter((u) => u.a === of.id || u.b === of.id).map((u) => (u.a === of.id ? u.b : u.a));
-        if (sp.length === 1) pre.parent2 = sp[0];
+        if (ctx.with) pre.parent2 = ctx.with; else if (sp.length === 1) pre.parent2 = sp[0];
         pre.surname = of.sex === "F" && sp.length === 1 && P[sp[0]] ? P[sp[0]].surname || "" : of.surname || "";
       }
       if (ctx.rel === "parent") {
@@ -884,8 +900,8 @@
     const myUnions = p ? t.unions.filter((u) => u.a === p.id || u.b === p.id) : [];
     if (p && p.given === TT().BLANK) v.given = "";
     const word = { parent: "parent", child: "child", spouse: "partner", sibling: "brother or sister" };
-    const title = p ? fullName(p) : ctx && ctx.rel === "root" ? "Start here: add yourself (or the youngest person)" : ctx && of ? `Add ${ctx.side === 0 ? "the father" : ctx.side === 1 ? "the mother" : "a " + word[ctx.rel]} of ${fullName(of)}` : "Add a new tag";
-    const more = p ? `<div class="stack" style="gap:8px"><div class="fam-rel"><b>Add:</b>${[["parent", "Parent", related(t).parentsOf(p).length < 2], ["child", "Child", true], ["spouse", "Partner", true], ["sibling", "Brother or sister", related(t).parentsOf(p).length > 0]].filter((x) => x[2]).map((x) => `<button type="button" class="fam-chip" data-add="${x[0]}">+ ${x[1]}</button>`).join("")}</div>
+    const title = p ? fullName(p) : ctx && ctx.rel === "root" ? "Start here: add yourself (or the youngest person)" : ctx && of ? `Add ${ctx.side === 0 ? "the father" : ctx.side === 1 ? "the mother" : "a " + word[ctx.rel]} of ${fullName(of)}${ctx.with && P[ctx.with] ? " and " + fullName(P[ctx.with]) : ""}` : "Add a new tag";
+    const more = p ? `<div class="stack" style="gap:8px"><div class="fam-rel"><b>Add:</b>${[["parent", "Parent", related(t).parentsOf(p).length < 2], ["child", "Child", partnersOf(p).length < 2], ["spouse", "Partner", true], ["sibling", "Brother or sister", related(t).parentsOf(p).length > 0]].filter((x) => x[2]).map((x) => `<button type="button" class="fam-chip" data-add="${x[0]}">+ ${x[1]}</button>`).join("")}${partnersOf(p).length > 1 ? partnersOf(p).map((q) => `<button type="button" class="fam-chip" data-add="child" data-with="${esc(q.id)}">+ Child with ${esc(q.given)}</button>`).join("") : ""}</div>
       <div class="fam-rel"><b>Draw an arrow:</b><button type="button" class="fam-chip" data-arrow="childOf">To their parent</button><button type="button" class="fam-chip" data-arrow="parentOf">To their child</button><button type="button" class="fam-chip" data-arrow="partner">To their partner</button></div>
       ${hasLinks() && TT().pickRoot(t) !== p.id ? `<div class="fam-rel"><button type="button" class="fam-chip" id="fp-root">Start the tree from this person (bottom box)</button></div>` : ""}</div>` : "";
     const slot = $("#fe-form-slot");
@@ -917,7 +933,7 @@
     wireLinks(v);
     const shut = () => { slot.innerHTML = ""; $$("[data-pid].on").forEach((n) => n.classList.remove("on")); };
     $("#fp-close").onclick = shut;
-    $$("[data-add]", slot).forEach((b) => (b.onclick = () => personForm(null, { rel: b.dataset.add, of: p.id })));
+    $$("[data-add]", slot).forEach((b) => (b.onclick = () => personForm(null, { rel: b.dataset.add, of: p.id, with: b.dataset.with })));
     $$("[data-arrow]", slot).forEach((b) => (b.onclick = () => startArrow(p.id, b.dataset.arrow)));
     if ($("#fp-root")) $("#fp-root").onclick = async () => {
       const { error } = await sb.from("family_trees").update({ root: p.id }).eq("id", t.id);
