@@ -452,7 +452,7 @@
       <div class="btns">${t.mine ? `<a class="btn" href="#fam-edit-${esc(t.slug)}">Edit this tree</a>` : ""}<button class="btn alt sm" type="button" id="fam-share">Copy link</button></div></div>
       ${t.intro ? `<p class="lede" style="white-space:pre-wrap">${esc(t.intro)}</p>` : ""}
       ${t.towns.length ? `<div class="fam-rel"><b>Connected towns:</b>${t.towns.map((w) => `<a class="fam-chip" href="/${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</a>`).join("")}</div>` : ""}
-      ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button></div></div>` : ""}
+      ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button></div><div id="fam-sg-box" class="stack" style="gap:8px"></div></div>` : ""}
       <p class="small muted">Tap anyone in the tree to see their story.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
       <div id="fam-detail-slot" class="ft-modal"></div>
@@ -461,7 +461,7 @@
     </section>`);
     const root = view();
     const pick = wireChart(t, root);
-    const sgAdd = $("#fam-sg-add", root); if (sgAdd) sgAdd.onclick = () => suggestForm(t, "add", "");
+    const sgAdd = $("#fam-sg-add", root); if (sgAdd) { sgAdd.onclick = () => suggestForm(t, "add", ""); helperBox(t); }
     $$("#fam-photos [data-go]", root).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
     $("#fam-share").onclick = async () => { try { await navigator.clipboard.writeText(link); $("#fam-share").textContent = "Link copied"; } catch (e) { prompt("Copy this link:", link); } };
   }
@@ -1050,7 +1050,7 @@
 
   /* ---------- boot ---------- */
   /* ---------- helpers: invite relatives, they suggest, the builder accepts ---------- */
-  const HELPER_WAIT = "The builder is emailed about 5 hours after your first suggestion, in one email, so you can keep adding people without sending them lots of messages.";
+  const HELPER_WAIT = "Your suggestions stay with you until you press “I'm finished”. Then the builder gets one email about all of them. (If you forget, they're sent automatically after 24 hours.)";
   const FIELD_NAMES = { given: "First name", surname: "Last name", maiden: "Maiden name", sex: "Sex", born_label: "Born", born_place: "Birthplace", died_label: "Died", died_place: "Place of death", living: "Living", bio: "Story", parent1: "Parent", parent2: "Parent" };
 
   async function pageJoin(seq, token) {
@@ -1080,7 +1080,7 @@
       <div class="grid2"><div class="field"><label for="sg-p1">Parent</label><select id="sg-p1">${opt(me && me.parent1)}</select></div><div class="field"><label for="sg-p2">Other parent</label><select id="sg-p2">${opt(me && me.parent2)}</select></div></div>
       <div class="field"><label for="sg-bio">Their story <span class="muted small">(please no addresses, phone numbers or health details about living people)</span></label><textarea id="sg-bio" rows="5" maxlength="2000">${v("bio")}</textarea></div>`;
     slot.innerHTML = `<form class="formbox stack" id="sg-form" style="gap:14px;background:var(--card,#fff)" novalidate><h2 style="font-size:1.3rem">${esc(heading)}</h2>${body}
-      <p class="small muted">${esc((t.owner_name || "The builder") + " will review this. " + HELPER_WAIT)}</p>
+      <p class="small muted">${esc((t.owner_name || "The builder") + " won't see this until you press “I'm finished” on the tree page. " + "Then they review it before anything changes.")}</p>
       <p class="fam-err" id="sg-err" hidden></p><div class="btns"><button class="btn" type="submit">Send suggestion</button><button class="btn alt" type="button" data-close>Cancel</button></div></form>`;
     slot.onclick = (e) => { if (e.target === slot || e.target.closest("[data-close]")) slot.innerHTML = ""; };
     $("#sg-form").onsubmit = async (e) => {
@@ -1099,7 +1099,25 @@
       const { data: r, error } = await sb.rpc("family_suggest", { p_tree: t.id, p_kind: kind, p_person: pid || null, p_data: data });
       btn.disabled = false;
       if (error || !r || !r.ok) { err.textContent = (r && r.error) || "Couldn't send that. Please try again."; err.hidden = false; return; }
-      slot.innerHTML = `<div class="formbox stack" style="gap:12px;background:var(--card,#fff)"><h2 style="font-size:1.3rem">Sent. Thank you.</h2><p>${esc(t.owner_name || "The builder")} will review it. You can keep adding more.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn" type="button" data-close>Done</button></div></div>`;
+      slot.innerHTML = `<div class="formbox stack" style="gap:12px;background:var(--card,#fff)"><h2 style="font-size:1.3rem">Saved. Thank you.</h2><p>Keep adding more if you like. When you're all done, press <b>I'm finished</b> on the tree page so ${esc(t.owner_name || "the builder")} gets your changes.</p><div class="btns"><button class="btn" type="button" data-close>Back to the tree</button></div></div>`;
+      helperBox(t);
+    };
+  }
+
+  // Helper side: what I've written but not sent, and the "I'm finished" button that sends it all to the builder in one go.
+  async function helperBox(t) {
+    const box = $("#fam-sg-box"); if (!box) return;
+    const { data, error } = await sb.rpc("family_my_unsent", { p_tree: t.id });
+    if (error || !$("#fam-sg-box")) return;
+    const list = data || [], who = esc(t.owner_name || "the builder");
+    const label = (x) => x.kind === "add" ? "Add " + esc([x.data.given, x.data.surname].filter(Boolean).join(" ")) : x.kind === "remove" ? "Remove " + esc(x.person_name || "a person") : "Change " + esc(x.person_name || "a person") + " (" + esc(Object.keys(x.data).filter((k) => FIELD_NAMES[k] && !/_year$/.test(k)).map((k) => FIELD_NAMES[k].toLowerCase()).join(", ")) + ")";
+    box.innerHTML = list.length ? `<p><b>Waiting to be sent (${list.length})</b></p><ul class="small" style="margin:0 0 0 18px">${list.map((x) => `<li>${label(x)} <button type="button" class="gl-x" data-wd="${esc(x.id)}">Take back</button></li>`).join("")}</ul><div class="btns"><button class="btn" type="button" id="fam-sg-done">I'm finished: send to ${who}</button></div><p class="small muted" id="fam-sg-msg" role="status"></p>` : "";
+    $$("[data-wd]", box).forEach((b) => (b.onclick = async () => { await sb.rpc("family_withdraw", { p_id: b.dataset.wd }); helperBox(t); }));
+    const d = $("#fam-sg-done"); if (d) d.onclick = async () => {
+      d.disabled = true; const m = $("#fam-sg-msg");
+      const { data: r, error: e2 } = await sb.rpc("family_submit", { p_tree: t.id });
+      if (e2 || !r || !r.ok) { d.disabled = false; m.textContent = (r && r.error) || "Couldn't send that. Please try again."; return; }
+      box.innerHTML = `<p><b>Thank you. All sent.</b> ${who} will get an email within a few minutes and will look at your changes. Nothing changes in the tree until they accept.</p>`;
     };
   }
 
@@ -1124,7 +1142,7 @@
     };
     box.innerHTML = `
       <div class="stack" style="gap:10px"><b>Suggested changes${sug.length ? ` (${sug.length})` : ""}</b>
-        ${sug.length ? sug.map((x) => `<div class="fam-prow" style="align-items:flex-start"><div class="who"><div>${what(x)}</div></div><div class="btns"><button class="btn sm" type="button" data-sd="${esc(x.id)}" data-a="1">Accept</button><button class="btn alt sm" type="button" data-sd="${esc(x.id)}" data-a="0">Decline</button></div></div>`).join("") : `<p class="small muted">Nothing waiting. When a helper suggests something, you'll get an email about 5 hours after the first suggestion, so they can add several people first. Nothing changes in your tree until you accept.</p>`}
+        ${sug.length ? sug.map((x) => `<div class="fam-prow" style="align-items:flex-start"><div class="who"><div>${what(x)}</div></div><div class="btns"><button class="btn sm" type="button" data-sd="${esc(x.id)}" data-a="1">Accept</button><button class="btn alt sm" type="button" data-sd="${esc(x.id)}" data-a="0">Decline</button></div></div>`).join("") : `<p class="small muted">Nothing waiting. When a helper finishes adding their changes, you'll get one email. Nothing changes in your tree until you accept.</p>`}
         <p class="fam-err" id="fh-err" hidden></p></div>
       <div class="stack" style="gap:10px"><b>Helpers</b>
         <p class="small muted">Relatives you invite can see the whole tree (including people marked as living) and suggest changes. You accept or decline each one. Only you can delete the tree or change its settings.</p>
@@ -1149,7 +1167,7 @@
       m.textContent = "Sending…";
       const { data, error } = await sb.rpc("family_invite", { p_tree: tid, p_email: em });
       if (error || !data || !data.ok) { m.textContent = (data && data.error) || "Couldn't send that. Please try again."; return; }
-      await wireHelpers(); const m2 = $("#fh-msg"); if (m2) m2.textContent = "Invitation saved. They'll get an email within about 10 minutes.";
+      await wireHelpers(); const m2 = $("#fh-msg"); if (m2) m2.textContent = "Invitation saved. They'll get an email within about 5 minutes.";
     };
   }
 

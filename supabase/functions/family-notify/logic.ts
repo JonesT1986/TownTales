@@ -1,6 +1,6 @@
-// family-notify (Dec 14 2026): emails for family tree helpers. Called every 10 minutes by the database (family_notify_tick) with x-notify-key.
+// family-notify (Dec 14 2026): emails for family tree helpers. Called every 5 minutes by the database (family_notify_tick) with x-notify-key.
 //  - invite: tells a relative they were invited to help build a tree
-//  - review: tells the tree owner that helpers sent suggestions (one email per tree, ~5 hours after the first one)
+//  - review: tells the tree owner that helpers sent suggestions (one email per tree, after a helper presses "I'm finished")
 // deno-lint-ignore-file no-explicit-any
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const SITE = "https://www.towntales.ca";
@@ -22,10 +22,10 @@ export function reviewMail(r: any, ownerName: string): Mail {
   const names = by.length ? by.join(", ") : "your helpers";
   const html = `<div style="font:16px/1.55 Georgia,serif;color:#1E2930;max-width:560px">
 <p>Hi ${esc(ownerName || "there")},</p>
-<p><b>${n} change${n === 1 ? "" : "s"}</b> ${n === 1 ? "was" : "were"} suggested for <b>${esc(r.title)}</b> by ${esc(names)}. Nothing changes in your tree until you accept.</p>
+<p><b>${n} change${n === 1 ? "" : "s"}</b> ${n === 1 ? "was" : "were"} suggested for <b>${esc(r.title)}</b> by ${esc(names)}, who finished adding them. Nothing changes in your tree until you accept.</p>
 <p><a href="${link}" style="display:inline-block;background:#1E2930;color:#fff;padding:10px 16px;text-decoration:none">Review the changes</a></p>
-<p style="font-size:14px;color:#5b6770">We wait about 5 hours after the first suggestion before emailing you, so helpers can add several people and you get one email instead of many.</p></div>`;
-  const text = `Hi ${ownerName || "there"},\n\n${n} change${n === 1 ? "" : "s"} ${n === 1 ? "was" : "were"} suggested for ${r.title} by ${names}. Nothing changes in your tree until you accept.\n\nReview the changes: ${link}\n\nWe wait about 5 hours after the first suggestion before emailing you, so helpers can add several people and you get one email instead of many.`;
+<p style="font-size:14px;color:#5b6770">You get one email when a helper says they're finished, not one for every change.</p></div>`;
+  const text = `Hi ${ownerName || "there"},\n\n${n} change${n === 1 ? "" : "s"} ${n === 1 ? "was" : "were"} suggested for ${r.title} by ${names}, who finished adding them. Nothing changes in your tree until you accept.\n\nReview the changes: ${link}\n\nYou get one email when a helper says they're finished, not one for every change.`;
   return { subject: `${n} suggested change${n === 1 ? "" : "s"} to ${r.title}`, html, text };
 }
 

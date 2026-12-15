@@ -18,7 +18,7 @@ await t('invite and review emails go out, then are marked done', async () => {
   assert.deepEqual(r.body, { ok: true, invites: 1, reviews: 1 });
   const mails = calls.filter((c) => c[0].includes('resend')); assert.equal(mails.length, 2);
   assert.deepEqual(mails[0][1].to, ['a@b.ca']); assert(/#fam-join-tok/.test(mails[0][1].html)); assert.deepEqual(mails[1][1].to, ['owner@example.com']);
-  assert(/3 changes/.test(mails[1][1].html) && /5 hours/.test(mails[1][1].html) && /#fam-edit-henderson/.test(mails[1][1].html));
+  assert(/3 changes/.test(mails[1][1].html) && /finished/.test(mails[1][1].html) && /#fam-edit-henderson/.test(mails[1][1].html));
   const done = calls.find((c) => c[0].endsWith('family_notify_done')); assert.deepEqual(done[1], { p_invites: ['i1'], p_trees: ['t1'] });
 });
 await t('failed email is not marked done (it will be retried)', async () => {
