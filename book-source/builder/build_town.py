@@ -75,11 +75,11 @@ def fetch(slug, family=None):
         sys.exit(f"No town called {slug}")
     d["memorials"] = [m for m in d["memorials"] if (m.get("status") or "published") not in ("hidden", "rejected")]
     if family:
-        tree = one(rest(f"family_trees?slug=eq.{q(family)}&select=id,slug,title,surname,intro,owner_name,status"))
+        tree = one(rest(f"family_trees?slug=eq.{q(family)}&select=*"))
         if not tree:
             sys.exit(f"No family tree called {family}")
         d["family"] = {"tree": tree,
-                       "people": rest_all(f"family_people?tree=eq.{tree['id']}&select=id,given,surname,maiden,born_label,born_year,born_place,died_label,died_year,died_place,living,bio,parent1,parent2"),
+                       "people": rest_all(f"family_people?tree=eq.{tree['id']}&select=id,given,surname,maiden,born_label,born_year,born_place,died_label,died_year,died_place,living,bio,parent1,parent2,photo_url,sex"),
                        "unions": rest_all(f"family_unions?tree=eq.{tree['id']}&select=a,b,label")}
     return d
 
@@ -208,6 +208,14 @@ def roll_html(memorials, name):
             f"Dates are as the cemetery records give them.</p>{''.join(parts)}</section>")
 
 
+def tree_pages(tree, people, unions):
+    """Page drawings from towntales-tree.js (needs node). Living people print by first name only."""
+    script = os.path.join(os.path.dirname(BOOKS), "towntales-tree.js")
+    data = json.dumps({"title": tree.get("title"), "root": tree.get("root"), "people": people, "unions": unions})
+    run = subprocess.run(["node", script], input=data, capture_output=True, text=True, check=True)
+    return json.loads(run.stdout)
+
+
 def tree_svg(people, gen, spouses, nm_plain, life):
     """Family tree chart: one row per generation, couples side by side, lines from each couple to their children."""
     by = {p["id"]: p for p in people}
@@ -321,9 +329,13 @@ def family_html(fam, allow_living=False):
             return ""
         return " – ".join(x for x in (p.get("born_label") or "", p.get("died_label") or "") if x)
     from heritage_tree import heritage_tree_svg
-    fancy = heritage_tree_svg(people, fam.get("unions") or [], (tree.get("title") or "Family Tree").replace(" (Sample)", ""),
+    # Trees made with the picture builder print the same way they look on the site, split across pages when big.
+    drawn = tree_pages(tree, people, fam.get("unions") or []) if tree.get("root") else []
+    out.extend(f"<div class='tree-page'>{svg}</div>" for svg in drawn)
+    fancy = "" if drawn else heritage_tree_svg(people, fam.get("unions") or [], (tree.get("title") or "Family Tree").replace(" (Sample)", ""),
                               fam.get("subtitle") or "", allow_living, int(fam.get("blank_plates") or 0))
-    out.append(f"<div class='tree-page'>{fancy or tree_svg(people, gen, spouses, nm_plain, life)}"
+    if not drawn:
+        out.append(f"<div class='tree-page'>{fancy or tree_svg(people, gen, spouses, nm_plain, life)}"
                "<p class='small'>Grey name plates are living family members, shown by first name only."
                + (" Dashed plates at the top are left blank for the next generation: write in a name and draw the branch." if fam.get("blank_plates") else "")
                + (" <b>Extra blank spaces are available when you order.</b>" if fam.get("blank_plates") else "") + "</p></div>")
