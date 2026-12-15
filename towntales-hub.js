@@ -1,4 +1,4 @@
-/* Admin add-on (Dec 8 2026): Today, People and Review copies tabs. Only acts on #admin. */
+/* Admin add-on (Dec 8 2026): Today, Orders, People, Review copies and Family trees tabs. Only acts on #admin. */
 (function () {
   "use strict";
   var T = window.TTapp; if (!T || !T.P || !T.P.admin) return;
@@ -24,7 +24,7 @@
     return "";
   }
 
-  var TABS = [["today", "Today"], ["orders", "Orders"], ["people", "People"], ["review", "Review copies"]];
+  var TABS = [["today", "Today"], ["orders", "Orders"], ["people", "People"], ["review", "Review copies"], ["trees", "Family trees"]];
   var started = false;
   var before = P.admin;
   P.admin = function () {
@@ -32,7 +32,7 @@
     var html = before();
     var tabs = TABS.map(function (t) { return '<button role="tab" aria-selected="' + (T.at === t[0]) + '" data-act="tab" data-t="' + t[0] + '">' + t[1] + "</button>"; });
     html = html.replace('<div class="tabs" role="tablist">', '<div class="tabs" role="tablist">' + tabs[0]);
-    html = html.replace(/(<button role="tab"[^>]*data-t="towns")/, tabs[1] + tabs[2] + tabs[3] + "$1");
+    html = html.replace(/(<button role="tab"[^>]*data-t="towns")/, tabs.slice(1).join("") + "$1");
     return html;
   };
   // A new login starts the lists over.
@@ -60,6 +60,8 @@
   };
 
 
+  var ROW = "border-bottom:1px solid var(--rule);padding:7px 2px;overflow-wrap:anywhere";
+  var MINI = "border:0;background:none;padding:6px 8px;font:700 .85rem var(--body);cursor:pointer;text-decoration:underline;color:";
   // Orders (Dec 14 2026): every paid book order, recorded by the book-orders function. Nothing here prints or emails anything.
   var EDN = { paperback: "Paperback", hardcover: "Hardcover", digital: "Digital (PDF)" };
   function when(t) { try { return new Date(t).toLocaleString("en-CA", { timeZone: "America/Regina", dateStyle: "medium", timeStyle: "short" }); } catch (e) { return String(t).slice(0, 16); } }
@@ -93,7 +95,7 @@
       (ad.length ? "<ul>" + ad.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">No add-ons.</p>') +
       send + ship +
       '<div class="field"><label for="on-' + o.id + '">Your note (only you see it)</label><input type="text" id="on-' + o.id + '" value="' + esc(o.note || "") + '"></div>' +
-      '<div class="btns"><button class="btn sm" data-hub="o-done" data-id="' + o.id + '" data-v="' + (done ? "0" : "1") + '">' + (done ? "Move back to To do" : "Mark as done") + '</button><button class="btn sm alt" data-hub="o-note" data-id="' + o.id + '">Save note</button></div></div>';
+      '<div class="btns"><button class="btn sm" data-hub="o-done" data-id="' + o.id + '" data-v="' + (done ? "0" : "1") + '">' + (done ? "Move back to To do" : "Mark as done") + '</button><button class="btn sm alt" data-hub="o-note" data-id="' + o.id + '">Save note</button><button type="button" style="' + MINI + 'var(--bad)" data-hub="del" data-what="order-del" data-n="orders" data-id="' + o.id + '" data-ask="Delete this order record? It does not refund the buyer. Refunds are done in Stripe.">Delete</button></div></div>';
   }
   A.orders = function () {
     var n = need("orders"); if (n) return n;
@@ -106,8 +108,6 @@
 
   var pf = { q: "", kind: "", yes: false, open: "", gone: [] };
   // One compact row per person (Dec 14 2026). Delete hides the row for good: the sync never un-hides it.
-  var ROW = "border-bottom:1px solid var(--rule);padding:7px 2px;overflow-wrap:anywhere";
-  var MINI = "border:0;background:none;padding:6px 8px;font:700 .85rem var(--body);cursor:pointer;text-decoration:underline;color:";
   function personCard(p) {
     var open = pf.open === p.id;
     var flags = (p.do_not_contact ? ' <span class="pill new">Do not contact</span>' : "") + (p.ok_marketing_at ? ' <span class="pill doc">Said yes</span>' : "") + (p.replied ? ' <span class="pill doc">Replied</span>' : "");
@@ -152,23 +152,50 @@
   };
 
   function link(t) { return location.origin + "/review/" + t; }
+  var rv = { open: "" };
+  function shortDate(t) { return t ? String(t).slice(0, 10) : ""; }
+  function delBtn(what, id, ask, label, n) { return '<button type="button" style="' + MINI + 'var(--bad)" data-hub="del" data-what="' + what + '" data-n="' + n + '" data-id="' + id + '" data-ask="' + esc(ask) + '" aria-label="' + esc(label) + '">Delete</button>'; }
   A.review = function () {
     var n = need("books"); if (n) return n;
     var books = data.books.books.map(function (b) {
-      var links = (b.review_links || []).map(function (l) {
+      var ls = b.review_links || [], open = rv.open === b.id;
+      var waiting = ls.reduce(function (k, l) { return k + (l.review_notes || []).filter(function (x) { return !x.done; }).length; }, 0);
+      var head = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="min-width:0;font-size:.85rem;line-height:1.35"><b style="font-size:.95rem">' + esc(b.title) + "</b>" +
+        (waiting ? ' <span class="pill new">' + waiting + " to fix</span>" : "") + '<br><span class="muted">' + ls.length + (ls.length === 1 ? " link" : " links") + " · added " + esc(shortDate(b.created_at)) + "</span></div>" +
+        '<div style="flex:none;white-space:nowrap"><button type="button" style="' + MINI + 'var(--denim)" data-hub="rv-open" data-id="' + (open ? "" : b.id) + '">' + (open ? "Close" : "Links") + "</button>" +
+        delBtn("book-del", b.id, "Delete the review copy “" + b.title + "” and all its links? People with a link can no longer open it.", "Delete " + b.title, "books") + "</div></div>";
+      if (!open) return '<div style="' + ROW + '">' + head + "</div>";
+      var links = ls.map(function (l) {
         var ended = l.off || new Date(l.expires_at) < new Date();
         var state = l.approved_at ? "Looks good" : l.opened_at ? "Opened" : "Not opened yet";
         var notes = (l.review_notes || []).map(function (x) {
           return "<li>" + (x.page ? "Page " + esc(x.page) + ": " : "") + esc(x.note) + (x.done ? " <i>(done)</i>" : ' <button class="btn sm alt" data-hub="n-done" data-id="' + x.id + '">Done</button>') + "</li>";
         }).join("");
-        return '<div style="border-top:1px solid var(--rule);padding:8px 0"><b>' + esc(l.name) + "</b> · " + (ended ? "Ended" : state + " · ends " + esc(l.expires_at.slice(0, 10))) +
-          (notes ? "<ul>" + notes + "</ul>" : "") + (ended ? "" : '<div class="btns"><button class="btn sm" data-hub="l-copy" data-t="' + l.token + '">Copy link</button><button class="btn sm alt" data-hub="l-off" data-id="' + l.id + '">Turn off</button></div>') + "</div>";
+        return '<div style="padding:6px 0 6px 12px;font-size:.85rem;border-top:1px dashed var(--rule)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>' + esc(l.name) + "</b> · " + (ended ? "Ended" : state + " · ends " + esc(shortDate(l.expires_at))) + "</span>" +
+          '<span style="flex:none;white-space:nowrap">' + (ended ? "" : '<button type="button" style="' + MINI + 'var(--denim)" data-hub="l-copy" data-t="' + l.token + '">Copy link</button><button type="button" style="' + MINI + 'var(--ink)" data-hub="l-off" data-id="' + l.id + '">Turn off</button>') +
+          delBtn("link-del", l.id, "Delete " + l.name + "'s link and their notes?", "Delete link for " + l.name, "books") + "</span></div>" + (notes ? '<ul style="margin:4px 0">' + notes + "</ul>" : "") + "</div>";
       }).join("");
-      return '<div class="qitem"><h3>' + esc(b.title) + "</h3>" + links + '<div class="field"><label for="rl-' + b.id + '">New link for</label><input type="text" id="rl-' + b.id + '" placeholder="Their name"></div><button class="btn sm" data-hub="l-add" data-id="' + b.id + '">Make link</button></div>';
+      return '<div style="' + ROW + '">' + head + links + '<div style="display:flex;gap:6px;align-items:flex-end;padding:8px 0 4px 12px"><div class="field" style="flex:1;margin:0"><label for="rl-' + b.id + '" class="small">New link for</label><input type="text" id="rl-' + b.id + '" placeholder="Their name"></div><button class="btn sm" data-hub="l-add" data-id="' + b.id + '">Make link</button></div></div>';
     }).join("");
     return '<p class="small muted">Each person gets their own link with their name stamped on every page. It works for 14 days. You send the link yourself.</p>' +
-      '<div class="formbox"><h3>Add a book</h3>' + field("rb-title", "Book name") + '<div class="field"><label for="rb-file">Review PDF (under 20 MB)</label><input type="file" id="rb-file" accept="application/pdf"></div><p class="tt-msg" id="rb-msg" role="status"></p><button class="btn sm" data-hub="b-add">Upload</button></div>' +
-      '<div class="stack">' + books + "</div>";
+      '<details class="formbox" style="padding:10px 14px"><summary><b>Add a book</b></summary>' + field("rb-title", "Book name") + '<div class="field"><label for="rb-file">Review PDF (under 20 MB)</label><input type="file" id="rb-file" accept="application/pdf"></div><p class="tt-msg" id="rb-msg" role="status"></p><button class="btn sm" data-hub="b-add">Upload</button></details>' +
+      (books ? "<div>" + books + "</div>" : '<div class="empty">No review copies.</div>');
+  };
+
+  // Family trees (Dec 14 2026): every tree anyone has started, one small row each.
+  A.trees = function () {
+    var n = need("trees"); if (n) return n;
+    var wk = Date.now() - 7 * 864e5, list = data.trees.trees;
+    var rows = list.map(function (t) {
+      var fresh = new Date(t.created_at).getTime() > wk;
+      return '<div style="' + ROW + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="min-width:0;font-size:.85rem;line-height:1.35"><b style="font-size:.95rem">' + esc(t.title) + "</b>" +
+        (fresh ? ' <span class="pill new">New</span>' : "") + (t.status !== "published" ? ' <span class="pill st">' + esc(t.status === "draft" ? "Draft" : "Hidden") + "</span>" : "") + "<br>" +
+        '<span class="muted">' + esc([t.owner_name || "", t.email, t.people + (t.people === 1 ? " person" : " people"), "started " + shortDate(t.created_at), t.updated_at && shortDate(t.updated_at) !== shortDate(t.created_at) ? "changed " + shortDate(t.updated_at) : ""].filter(Boolean).join(" · ")) + "</span></div>" +
+        '<div style="flex:none;white-space:nowrap"><a style="' + MINI + 'var(--denim)" href="/#fam-' + esc(t.slug) + '" target="_blank" rel="noopener">View</a>' +
+        delBtn("tree-del", t.id, "Delete the family tree “" + t.title + "” and everyone in it? This can't be undone.", "Delete " + t.title, "trees") + "</div></div></div>";
+    }).join("");
+    return '<p><button class="btn sm alt" data-hub="retry" data-n="trees">Refresh</button></p><p class="small muted">' + list.length + (list.length === 1 ? " family tree" : " family trees") + ". New ones this week also show on Today. Draft trees are only visible to the person who made them, so View may show nothing for those.</p>" +
+      (rows ? "<div>" + rows + "</div>" : '<div class="empty">No one has started a family tree yet.</div>');
   };
 
   // Redraw only the list, so the page doesn't jump while you clean it up.
@@ -203,6 +230,13 @@
       }, fail);
     }
     if (a === "l-copy") return copy(link(b.getAttribute("data-t")), b);
+    if (a === "rv-open") { rv.open = id; return route(); }
+    if (a === "del") {
+      if (!confirm(b.getAttribute("data-ask"))) return;
+      b.disabled = true;
+      var what = b.getAttribute("data-n");
+      return api(b.getAttribute("data-what"), { id: id }).then(function () { delete data[what]; delete data.today; route(); }, fail);
+    }
     if (a === "p-kind") { pf.kind = b.getAttribute("data-k"); return route(); }
     if (a === "p-open") { pf.open = id; return route(); }
     if (a === "p-del") {
