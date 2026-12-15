@@ -78,7 +78,7 @@
 .fam-towns{display:flex;flex-wrap:wrap;gap:6px}
 .fam-fine{font-size:.86rem;line-height:1.5;color:var(--ink-2);border-left:3px solid var(--wheat);padding:8px 12px;background:var(--sunk);border-radius:2px;max-width:70ch}
 .fam-fine b{color:var(--ink)}
-.fam-chart{overflow:auto;max-height:78vh;background:linear-gradient(#eaf3f4,#fbf6ea 70%);border:2px solid var(--ink);border-radius:2px;-webkit-overflow-scrolling:touch;text-align:center}
+.fam-chart{overflow:auto;max-height:82vh;background:linear-gradient(#cfe6f2,#fbf6ea 85%);border:2px solid var(--ink);border-radius:2px;-webkit-overflow-scrolling:touch;text-align:center}
 .ft-svg{display:inline-block;vertical-align:bottom;max-width:none;text-align:left}
 .ft-svg [data-pid],.ft-svg [data-slot]{cursor:pointer}
 .ft-svg [data-pid]:hover rect,.ft-svg [data-pid]:focus rect,.ft-svg [data-slot]:hover rect,.ft-svg [data-slot]:focus rect{stroke:var(--red);stroke-width:4}
@@ -87,9 +87,22 @@
 .ft-svg .ft-slot.start rect{animation:ft-pulse 1.6s ease-in-out infinite}
 @keyframes ft-pulse{50%{stroke-width:7}}
 @media (prefers-reduced-motion:reduce){.ft-svg .ft-slot.start rect{animation:none}}
-.ft-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ft-work{display:flex;gap:8px;align-items:flex-start}
+.ft-work>.fam-chart{flex:1;min-width:0}
+.ft-tools{display:flex;flex-direction:column;gap:6px;width:78px;flex:none;position:sticky;top:8px}
+.ft-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;padding:4px 2px;border:2px solid var(--ink);border-radius:4px;background:var(--paper);color:var(--ink);font-family:inherit;font-weight:700;font-size:12px;line-height:1.15;cursor:pointer}
+.ft-tools button b{font-size:19px;line-height:1}
+.ft-tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.ft-svg .ft-hit{pointer-events:none}
+.fam-chart[data-tool=erase] .ft-hit{pointer-events:stroke;cursor:pointer}
+.fam-chart[data-tool=erase] .ft-hit:hover{stroke:rgba(200,40,20,.45)}
+.fam-chart[data-tool=move] .ft-svg{touch-action:none;cursor:grab}
+.fam-chart[data-tool=move] .ft-box{cursor:move}
+.ft-svg .ft-box.dragging{opacity:.9}
+.ft-note button{pointer-events:auto}
+@media (max-width:600px){.ft-tools{width:54px}.ft-tools button{font-size:10px}.ft-work{gap:6px}}
 .ft-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:2px dashed var(--rule);border-radius:2px;padding:10px 12px}
-.ft-note{position:fixed;left:8px;right:8px;bottom:12px;z-index:1200;background:var(--ink);color:var(--paper);border-radius:4px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;font-weight:700}
+.ft-note{position:fixed;left:8px;right:8px;top:8px;pointer-events:none;z-index:1200;background:var(--ink);color:var(--paper);border-radius:4px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;font-weight:700}
 .ft-modal:not(:empty){position:fixed;inset:0;z-index:1100;background:rgba(20,26,30,.6);overflow:auto;padding:16px 12px 40px;-webkit-overflow-scrolling:touch}
 .ft-modal>*{max-width:760px;margin:0 auto!important}
 #ft-print{display:none}
@@ -199,7 +212,7 @@
       <div class="btns">${user ? `<a class="btn" href="#fam-new">Build a family tree</a><button class="btn alt sm" id="fam-out" type="button">Sign out</button>` : `<a class="btn" href="#fam-login">Sign in to build a tree</a>`}</div></div>
       ${user ? `<div class="fam-home formbox" style="max-width:620px;gap:10px"><h2 style="font-size:1.3rem">Your home town</h2><p class="small">Pick your home town and the train on the front page will stop there whenever you visit while signed in.</p><div class="fam-home-row"><select id="fam-home" aria-label="Your home town"><option value="">Loading towns…</option></select><button class="btn sm" id="fam-home-save" type="button">Save</button></div><p class="small" id="fam-home-msg" role="status"></p></div>` : ""}
       ${my.length ? `<div class="stack" style="gap:10px"><h2>Your trees</h2><div class="fam-plist">${my.map((t) => `<div class="fam-prow"><div class="who"><b>${esc(t.title)}</b><span class="small muted">${t.status === "published" ? "Published" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View</a><a class="btn sm" href="#fam-edit-${esc(t.slug)}">Edit</a></div></div>`).join("")}</div></div>` : ""}
-      ${my.length || !TT() ? "" : `<div class="stack" style="gap:10px"><h2>Your tree starts at the bottom</h2><p class="small muted">Fill in yourself, then your parents, and watch it grow. Fifteen boxes are ready for you.</p><div class="fam-chart"><a href="${user ? "#fam-new" : "#fam-login"}" aria-label="Start your family tree" id="ft-teaser">${TT().screen({ people: [], unions: [] }, { edit: true }).svg.replace(/ (width|height)='[0-9.]+'/g, "").replace(/ (tabindex='0'|role='button'|data-slot='[01]*'|aria-label='[^']*')/g, "").replace("class='ft-svg'", "class='ft-svg' style='width:100%;max-width:720px;height:auto'")}</a></div></div>`}
+      ${my.length || !TT() ? "" : `<div class="stack" style="gap:10px"><h2>Your tree starts at the bottom</h2><p class="small muted">Fill in yourself, then your parents, and watch it grow. Fifteen boxes are ready for you.</p><div class="fam-chart"><a href="${user ? "#fam-new" : "#fam-login"}" aria-label="Start your family tree" id="ft-teaser">${TT().screen({ people: [], unions: [] }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/, "$1").replace(/ (tabindex='0'|role='button'|data-slot='[01]*'|aria-label='[^']*')/g, "").replace("class='ft-svg'", "class='ft-svg' style='width:100%;max-width:720px;height:auto'")}</a></div></div>`}
       <div class="stack" style="gap:12px"><h2>All family trees</h2>
       <div class="field" style="max-width:480px"><label for="fam-q">Search by family name or tree</label><input type="text" id="fam-q" placeholder="e.g. Henderson"></div>
       <div class="fam-cards" id="fam-all">${(data || []).length ? data.map(treeCard).join("") : `<p class="muted">No family trees yet. Be the first to start one.</p>`}</div></div>
@@ -296,15 +309,32 @@
     const P = {}; t.people.forEach((p) => (P[p.id] = p));
     return { P, parentsOf: (p) => TT().parentsOf(P, p) };
   }
-  function looseHTML(t, L) {
-    if (!L.loose.length) return "";
-    return `<div class="ft-tags"><b>Not joined to the tree yet:</b>${L.loose.map((p) => `<button type="button" class="fam-chip" data-pid="${esc(p.id)}">${esc(fullName(p))}</button>`).join("")}</div>`;
+  // Where boxes have been dragged: from the database, or kept on this device until the database can store it.
+  const posKey = (t) => "tt-tree-pos:" + t.id;
+  function withPos(t) {
+    if (t.pos === undefined) { try { t.pos = JSON.parse(localStorage.getItem(posKey(t)) || "{}"); } catch (e) { t.pos = {}; } t.posLocal = true; }
+    else if (!t.pos) t.pos = {};
+    return t;
   }
+  async function savePos(t, id, xy) {
+    if (xy) t.pos[id] = xy; else delete t.pos[id];
+    if (t.posLocal) { try { localStorage.setItem(posKey(t), JSON.stringify(t.pos)); } catch (e) {} return; }
+    const { error } = await sb.from("family_people").update({ pos_x: xy ? xy[0] : null, pos_y: xy ? xy[1] : null }).eq("id", id);
+    if (error) note(errMsg(error));
+  }
+  const tool = (name, icon, label, toggle) => `<button type="button" data-${toggle ? "tool" : "do"}="${name}"${toggle ? ` aria-pressed="false"` : ""}><b aria-hidden="true">${icon}</b>${label}</button>`;
+  let drawn = null; // the layout now on screen, used while dragging
   function chartHTML(t, edit) {
+    withPos(t);
     if (!edit && !t.people.length) return `<div class="fam-chart"><p class="muted" style="padding:22px">No one has been added to this tree yet.</p></div>`;
-    const d = TT().screen(t, { edit });
-    return `<div class="ft-bar"><button type="button" class="btn alt sm" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="btn alt sm" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="btn alt sm" data-zoom="fit">See whole tree</button>${t.people.length ? `<button type="button" class="btn alt sm" data-print>Print</button>` : ""}${edit ? `<button type="button" class="btn sm" id="fe-add">+ Add a loose tag</button>` : ""}</div>
-      <div class="fam-chart" id="fam-chart" data-w="${d.w}" data-h="${d.h}">${d.svg}</div>${looseHTML(t, d.layout)}`;
+    const d = (drawn = TT().screen(t, { edit }));
+    const tools = [
+      edit ? tool("add", "⊞", "Add box") + tool("arrow", "↑", "Arrow", true) + tool("partner", "♥", "Partner", true) + tool("move", "✥", "Move", true) + tool("erase", "✕", "Erase arrow", true) + tool("tidy", "↺", "Tidy up") : "",
+      `<button type="button" data-zoom="in" aria-label="Zoom in"><b>+</b>Zoom</button><button type="button" data-zoom="out" aria-label="Zoom out"><b>−</b>Zoom</button><button type="button" data-zoom="fit"><b aria-hidden="true">⤢</b>See all</button>`,
+      t.people.length ? `<button type="button" data-print><b aria-hidden="true">⎙</b>Print</button>` : "",
+    ].join("");
+    return `<div class="ft-work"><div class="ft-tools" role="toolbar" aria-label="Tree tools">${tools}</div>
+      <div class="fam-chart" id="fam-chart" data-w="${d.w}" data-h="${d.h}" data-tool="select">${d.svg}</div></div>`;
   }
   function setZoom(z, keepBottom) {
     const c = $("#fam-chart"), svg = c && $("svg.ft-svg", c); if (!svg) return;
@@ -320,7 +350,7 @@
   function printTree(t) {
     let box = $("#ft-print");
     if (!box) { box = document.createElement("div"); box.id = "ft-print"; document.body.appendChild(box); }
-    box.innerHTML = TT().pages(t, { title: t.title }).join("");
+    box.innerHTML = TT().pages(withPos(t), { title: t.title }).join("");
     document.body.classList.add("ft-printing");
     window.addEventListener("afterprint", () => { document.body.classList.remove("ft-printing"); box.innerHTML = ""; }, { once: true });
     const imgs = $$("image", box).map((im) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = im.getAttribute("href"); }));
@@ -387,9 +417,11 @@
     const c = $("#fam-chart", root);
     if (c && c.dataset.w) {
       const fit = () => Math.min(1, (c.clientWidth - 4) / +c.dataset.w, (window.innerHeight * 0.78 - 4) / +c.dataset.h);
-      if (lastScroll && lastScroll.slug === t.slug && zoom) { setZoom(zoom); c.scrollLeft = lastScroll.x; c.scrollTop = lastScroll.y; }
+      const L2 = drawn.layout;
+      if (lastScroll && lastScroll.slug === t.slug && zoom) { setZoom(zoom); c.scrollLeft = lastScroll.x + (L2.ax - lastScroll.ax) * zoom; c.scrollTop = lastScroll.y + (L2.ay - lastScroll.ay) * zoom; }
       else setZoom(Math.max(Math.min(1, (c.clientWidth - 4) / +c.dataset.w), 0.72), bottom || true);
-      c.onscroll = () => (lastScroll = { slug: t.slug, x: c.scrollLeft, y: c.scrollTop });
+      const keep = () => (lastScroll = { slug: t.slug, x: c.scrollLeft, y: c.scrollTop, ax: L2.ax, ay: L2.ay });
+      c.onscroll = keep; keep();
       $$("[data-zoom]", root).forEach((b) => (b.onclick = () => (b.dataset.zoom === "fit" ? setZoom(fit()) : setZoom(zoom * (b.dataset.zoom === "in" ? 1.25 : 0.8)))));
       $$("[data-print]", root).forEach((b) => (b.onclick = () => printTree(t)));
     }
@@ -509,7 +541,7 @@
       <div class="fam-hero"><div class="stack" style="gap:6px"><h1>${esc(t.title)}</h1><p class="muted">${t.people.length} ${t.people.length === 1 ? "person" : "people"} · ${t.status === "published" ? "Published, anyone can view it" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</p></div>
       <div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View as visitors see it</a></div></div>
       <div id="fe-form-slot" class="ft-modal"></div>
-      <div class="stack" style="gap:10px"><p class="fam-fine"><b>Start at the bottom.</b> Tap the glowing box and add yourself (or the youngest person). Then fill Dad and Mom, and keep going up. Tap anyone to add a photo and story, or to draw an arrow to someone else.</p>
+      <div class="stack" style="gap:10px"><p class="fam-fine"><b>Start at the bottom.</b> Tap the glowing box and add yourself (or the youngest person). Then fill Dad and Mom, and keep going up. Tap anyone to add a photo and story. Use the tools on the side to add boxes, draw arrows and move things around (with a mouse you can just drag a box).</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
       ${t.people.length ? `<details class="formbox"><summary><b>Everyone in this tree, as a list</b></summary><div class="fam-plist" style="margin-top:14px">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button></div></div>`).join("")}</div></details>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
@@ -537,7 +569,24 @@
       <p class="fam-fine">${esc(FINE_GENERAL)} <b>Living people:</b> anyone marked “living” shows to visitors as a first name only, with no dates, places, photos or story. Only you see their full details here.</p>
     </section>`);
     const root = view();
-    wireChart(t, root, (id) => (ED.connect ? finishArrow(id) : personForm(id)), (path, locked) => {
+    const pickTool = (name) => {
+      ED.tool = name; ED.connect = null;
+      const c = $("#fam-chart"); if (c) c.dataset.tool = name;
+      $$("[data-tool]", root).forEach((b) => b.tagName === "BUTTON" && b.setAttribute("aria-pressed", String(b.dataset.tool === name)));
+      const n = $("#ft-note"); if (n) n.innerHTML = "";
+      const tip = { arrow: "Tap the child first, then their parent. The arrow points up.", partner: "Tap the two people who are partners.", erase: "Tap an arrow or heart line to remove it.", move: "Drag a box where you want it. Drag the background to look around." }[name];
+      if (tip) note(tip, name !== "move");
+    };
+    wireChart(t, root, (id) => {
+      if (ED.connect) return finishArrow(id);
+      if (ED.tool === "arrow" || ED.tool === "partner") {
+        ED.connect = { from: id, kind: ED.tool === "arrow" ? "childOf" : "partner" };
+        const p = t.people.find((q) => q.id === id);
+        return note(`Now tap the ${ED.tool === "arrow" ? "parent" : "partner"} of ${fullName(p)}.`, true);
+      }
+      if (ED.tool === "erase" || ED.tool === "move") return;
+      personForm(id);
+    }, (path, locked) => {
       if (ED.connect) return note("Tap a person who is already on the tree, or press Cancel.", true);
       if (!path) return personForm(null, { rel: "root" });
       if (locked) return note("Fill the box underneath first. The tree grows from the bottom up.");
@@ -546,9 +595,13 @@
       for (const step of path.slice(0, -1)) id = TT().slotsFor(P, P[id])[+step];
       personForm(null, { rel: "parent", of: id, side: +path.slice(-1) });
     });
-    $("#fe-add").onclick = () => personForm(null);
     $$("[data-edit]").forEach((b) => (b.onclick = () => personForm(b.dataset.edit)));
     ED.connect = null;
+    $$("button[data-tool]", root).forEach((b) => (b.onclick = () => pickTool(ED.tool === b.dataset.tool ? "select" : b.dataset.tool)));
+    $$("[data-do]", root).forEach((b) => (b.onclick = () => (b.dataset.do === "add" ? addBox() : tidy())));
+    $$("[data-link]", root).forEach((el) => (el.onclick = () => eraseLink(el.getAttribute("data-link"))));
+    wireDrag(t);
+    if (ED.tool && ED.tool !== "select") pickTool(ED.tool);
     $("#fe-pf").onsubmit = async (e) => {
       e.preventDefault(); const err = $("#fph-err"), btn = $("#fe-pf button[type=submit]"); err.hidden = true;
       const files = [...$("#fph-file").files];
@@ -598,6 +651,76 @@
       location.hash = "families";
     };
     if (openPid) personForm(openPid);
+  }
+
+  /* ---------- toolbar actions ---------- */
+  async function addBox() {
+    const t = ED.t, c = $("#fam-chart"), L = drawn.layout;
+    const { data, error } = await sb.from("family_people").insert({ tree: t.id, given: TT().BLANK, living: true }).select("id").single();
+    if (error) return note(errMsg(error));
+    // drop it in the middle of what is on screen, a little offset each time so two never hide each other
+    const k = (ED.added = (ED.added || 0) + 1) % 5;
+    const x = (c.scrollLeft + c.clientWidth / 2) / zoom + k * 26, y = (c.scrollTop + c.clientHeight / 2) / zoom + k * 26;
+    await savePos(t, data.id, [Math.round(x - L.ax), Math.round(y - L.ay)]);
+    await reloadTree();
+    note("Box added. Drag it where you want it, or tap it to put a name in.");
+  }
+  async function tidy() {
+    const t = ED.t, ids = Object.keys(t.pos || {});
+    if (!ids.length) return note("Everything is already in its place.");
+    if (!confirm("Put every box back where the tree would place it?")) return;
+    for (const id of ids) await savePos(t, id, null);
+    lastScroll = null; zoom = 0; await reloadTree();
+  }
+  async function eraseLink(key) {
+    const t = ED.t, [kind, a, b] = key.split(":"), P = related(t).P;
+    if (!P[a] || !P[b]) return;
+    if (!confirm(kind === "u" ? `Remove the partner line between ${fullName(P[a])} and ${fullName(P[b])}?` : `Remove the arrow from ${fullName(P[a])} to ${fullName(P[b])}?`)) return;
+    let error;
+    if (kind === "u") {
+      const u = t.unions.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+      ({ error } = await sb.from("family_unions").delete().eq("id", u.id));
+    } else {
+      const patch = {}; if (P[a].parent1 === b) patch.parent1 = null; if (P[a].parent2 === b) patch.parent2 = null;
+      ({ error } = await sb.from("family_people").update(patch).eq("id", a));
+    }
+    if (error) return note(errMsg(error));
+    await reloadTree();
+  }
+  // Drag a box. A mouse can drag any time; on a touch screen the Move tool is on, so swiping still scrolls otherwise.
+  function wireDrag(t) {
+    const c = $("#fam-chart"), svg = c && $("svg.ft-svg", c); if (!svg) return;
+    let d = null, dragged = false;
+    svg.addEventListener("pointerdown", (e) => {
+      dragged = false;
+      if (e.button || ED.connect || ED.tool === "erase" || (e.pointerType === "touch" && ED.tool !== "move")) return;
+      const g = e.target.closest("[data-pid]");
+      if (!g && ED.tool !== "move") return;
+      const node = g && drawn.layout.placed[g.getAttribute("data-pid")];
+      d = { g, node, x: e.clientX, y: e.clientY, cx: node && node.cx, cy: node && node.cy, sl: c.scrollLeft, st: c.scrollTop, on: false };
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!d) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.on) { if (Math.hypot(dx, dy) < 6) return; d.on = true; try { svg.setPointerCapture(e.pointerId); } catch (x) {} if (d.g) d.g.classList.add("dragging"); }
+      if (!d.g) { c.scrollLeft = d.sl - dx; c.scrollTop = d.st - dy; return; }
+      d.node.cx = d.cx + dx / zoom; d.node.cy = d.cy + dy / zoom;
+      d.g.setAttribute("transform", `translate(${dx / zoom} ${dy / zoom})`);
+      $(".ft-links", svg).innerHTML = TT().links(t, drawn.layout, drawn.options);
+    });
+    const end = async () => {
+      const was = d; d = null;
+      if (!was || !was.on) return;
+      dragged = true;
+      if (!was.g) return;
+      const L = drawn.layout;
+      await savePos(t, was.node.id, [Math.round(was.node.cx - L.ax), Math.round(was.node.cy - L.ay)]);
+      drawEditor();
+    };
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
+    // a drag must not also count as a tap
+    svg.addEventListener("click", (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
   }
 
   let noteTimer;
@@ -703,6 +826,7 @@
     const others = t.people.filter((q) => !p || q.id !== p.id).sort((a, b) => fullName(a).localeCompare(fullName(b)));
     const opt = (sel) => `<option value="">Not in this tree / unknown</option>` + others.map((q) => `<option value="${esc(q.id)}"${sel === q.id ? " selected" : ""}>${esc(fullName(q))}${q.born_year ? " (" + q.born_year + ")" : ""}</option>`).join("");
     const myUnions = p ? t.unions.filter((u) => u.a === p.id || u.b === p.id) : [];
+    if (p && p.given === TT().BLANK) v.given = "";
     const word = { parent: "parent", child: "child", spouse: "partner", sibling: "brother or sister" };
     const title = p ? fullName(p) : ctx && ctx.rel === "root" ? "Start here: add yourself (or the youngest person)" : ctx && of ? `Add ${ctx.side === 0 ? "the father" : ctx.side === 1 ? "the mother" : "a " + word[ctx.rel]} of ${fullName(of)}` : "Add a new tag";
     const more = p ? `<div class="stack" style="gap:8px"><div class="fam-rel"><b>Add:</b>${[["parent", "Parent", related(t).parentsOf(p).length < 2], ["child", "Child", true], ["spouse", "Partner", true], ["sibling", "Brother or sister", related(t).parentsOf(p).length > 0]].filter((x) => x[2]).map((x) => `<button type="button" class="fam-chip" data-add="${x[0]}">+ ${x[1]}</button>`).join("")}</div>
