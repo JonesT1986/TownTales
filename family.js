@@ -201,6 +201,15 @@
     const tw = (t.towns || []).map((w) => `<span class="pill st">${esc(w.name)}, ${esc(w.prov)}</span>`).join("");
     return `<a class="fam-card" href="#fam-${esc(t.slug)}"><span class="eyebrow">${esc(t.people)} ${t.people == 1 ? "person" : "people"}</span><h3>${esc(t.title)}</h3>${t.intro ? `<p class="small muted">${esc(t.intro)}${t.intro.length >= 280 ? "…" : ""}</p>` : ""}${tw ? `<div class="fam-towns">${tw}</div>` : ""}${t.owner_name ? `<p class="small muted">Built by ${esc(t.owner_name)}</p>` : ""}</a>`;
   }
+  // Helper stops helping: removes only their own access. Two taps, on-page (browser pop-ups can be blocked).
+  function leaveTree(slug, btn, done) {
+    if (!btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "Tap again to stop helping"; setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = "Stop helping"; } }, 6000); return; }
+    btn.disabled = true; btn.textContent = "Removing…";
+    sb.rpc("family_helper_leave", { p_slug: slug }).then((r) => {
+      if (r.error || !r.data || !r.data.ok) { btn.disabled = false; delete btn.dataset.sure; btn.textContent = "Couldn't remove. Try again"; return; }
+      done();
+    }, () => { btn.disabled = false; delete btn.dataset.sure; btn.textContent = "Couldn't remove. Try again"; });
+  }
   async function pageList(seq) {
     document.title = "Family trees · TownTales";
     const [{ data, error }, mine, helping] = await Promise.all([
@@ -217,13 +226,14 @@
       <div class="btns">${user ? `<a class="btn" href="#fam-new">Build a family tree</a><button class="btn alt sm" id="fam-out" type="button">Sign out</button>` : `<a class="btn" href="#fam-login">Sign in to build a tree</a>`}</div></div>
       ${user ? `<div class="fam-home formbox" style="max-width:620px;gap:10px"><h2 style="font-size:1.3rem">Your home town</h2><p class="small">Pick your home town and the train on the front page will stop there whenever you visit while signed in.</p><div class="fam-home-row"><select id="fam-home" aria-label="Your home town"><option value="">Loading towns…</option></select><button class="btn sm" id="fam-home-save" type="button">Save</button></div><p class="small" id="fam-home-msg" role="status"></p></div>` : ""}
       ${my.length ? `<div class="stack" style="gap:10px"><h2>Your trees</h2><div class="fam-plist">${my.map((t) => `<div class="fam-prow"><div class="who"><b>${esc(t.title)}</b><span class="small muted">${t.status === "published" ? "Published" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View</a><a class="btn sm" href="#fam-edit-${esc(t.slug)}">Edit</a></div></div>`).join("")}</div></div>` : ""}
-      ${helps.length ? `<div class="stack" style="gap:10px"><h2>Trees you help with</h2><div class="fam-plist">${helps.map((h) => `<div class="fam-prow"><div class="who"><b>${esc(h.title)}</b><span class="small muted">Built by ${esc(h.owner_name || "a family member")}. Your changes are sent to them to accept.</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(h.slug)}">Open</a></div></div>`).join("")}</div></div>` : ""}
+      ${helps.length ? `<div class="stack" style="gap:10px"><h2>Trees you help with</h2><div class="fam-plist">${helps.map((h) => `<div class="fam-prow"><div class="who"><b>${esc(h.title)}</b><span class="small muted">Built by ${esc(h.owner_name || "a family member")}. Your changes are sent to them to accept.</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(h.slug)}">Open</a><button class="btn alt sm" type="button" data-leave="${esc(h.slug)}">Stop helping</button></div></div>`).join("")}</div></div>` : ""}
       ${my.length || !TT() ? "" : `<div class="stack" style="gap:10px"><h2>Your tree starts at the bottom</h2><p class="small muted">Fill in yourself, then your parents, and watch it grow. Fifteen boxes are ready for you.</p><div class="fam-chart"><a href="${user ? "#fam-new" : "#fam-login"}" aria-label="Start your family tree" id="ft-teaser">${TT().screen({ people: [], unions: [] }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/, "$1").replace(/ (tabindex='0'|role='button'|data-slot='[01]*'|aria-label='[^']*')/g, "").replace("class='ft-svg'", "class='ft-svg' style='width:100%;max-width:720px;height:auto'")}</a></div></div>`}
       <div class="stack" style="gap:12px"><h2>All family trees</h2>
       <div class="field" style="max-width:480px"><label for="fam-q">Search by family name or tree</label><input type="text" id="fam-q" placeholder="e.g. Henderson"></div>
       <div class="fam-cards" id="fam-all">${(data || []).length ? data.map(treeCard).join("") : `<p class="muted">No family trees yet. Be the first to start one.</p>`}</div></div>
       <p class="fam-fine">${esc(FINE_GENERAL)} <b>Towns:</b> a tree connected to a town also shows on that town's page.</p>
     </section>`);
+    $$("[data-leave]", view()).forEach((b) => (b.onclick = () => leaveTree(b.dataset.leave, b, () => render())));
     const out = $("#fam-out"); if (out) out.onclick = async () => { await sb.auth.signOut(); user = null; render(); };
     const hs = $("#fam-home");
     if (hs && user) {
@@ -455,7 +465,7 @@
       <div class="btns">${t.mine ? `<a class="btn" href="#fam-edit-${esc(t.slug)}">Edit this tree</a>` : ""}<button class="btn alt sm" type="button" id="fam-share">Copy link</button></div></div>
       ${t.intro ? `<p class="lede" style="white-space:pre-wrap">${esc(t.intro)}</p>` : ""}
       ${t.towns.length ? `<div class="fam-rel"><b>Connected towns:</b>${t.towns.map((w) => `<a class="fam-chip" href="/${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</a>`).join("")}</div>` : ""}
-      ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button></div><div id="fam-sg-box" class="stack" style="gap:8px"></div></div>` : ""}
+      ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button><button class="btn alt sm" type="button" id="fam-leave">Stop helping with this tree</button></div><div id="fam-sg-box" class="stack" style="gap:8px"></div></div>` : ""}
       ${t.helper ? `<p class="formbox" id="fam-sgtip" hidden style="margin:0">To change someone, tap their box, then press <b>Suggest a change</b> or <b>Suggest removing</b>. To add someone, press <b>Add a person</b> on the left.</p>` : ""}
       <p class="small muted">Tap anyone in the tree to ${t.helper ? "suggest a change or see their story" : "see their story"}.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
@@ -465,6 +475,7 @@
     </section>`);
     const root = view();
     const pick = wireChart(t, root);
+    const lv = $("#fam-leave", root); if (lv) lv.onclick = () => leaveTree(t.slug, lv, () => { location.hash = "#families"; });
     const sgAdd = $("#fam-sg-add", root); if (sgAdd) { sgAdd.onclick = () => suggestForm(t, "add", ""); helperBox(t); }
     $$("[data-do=sgadd]", root).forEach((b) => (b.onclick = () => suggestForm(t, "add", "")));
     $$("[data-sgtip]", root).forEach((b) => (b.onclick = () => { const n = $("#fam-sgtip", root); if (n) { n.hidden = false; n.scrollIntoView({ block: "center", behavior: "smooth" }); } }));
