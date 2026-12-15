@@ -327,7 +327,7 @@
   function chartHTML(t, edit) {
     withPos(t);
     if (!edit && !t.people.length) return `<div class="fam-chart"><p class="muted" style="padding:22px">No one has been added to this tree yet.</p></div>`;
-    const d = (drawn = TT().screen(t, { edit }));
+    const d = (drawn = TT().screen(t, { edit, split: true }));
     const tools = [
       edit ? tool("add", "⊞", "Add box") + tool("arrow", "↑", "Arrow", true) + tool("partner", "♥", "Partner", true) + tool("move", "✥", "Move", true) + tool("erase", "✕", "Erase arrow", true) + tool("tidy", "↺", "Tidy up") : "",
       `<button type="button" data-zoom="in" aria-label="Zoom in"><b>+</b>Zoom</button><button type="button" data-zoom="out" aria-label="Zoom out"><b>−</b>Zoom</button><button type="button" data-zoom="fit"><b aria-hidden="true">⤢</b>See all</button>`,
@@ -340,7 +340,7 @@
     const c = $("#fam-chart"), svg = c && $("svg.ft-svg", c); if (!svg) return;
     const w = +c.dataset.w, h = +c.dataset.h;
     zoom = Math.max(0.12, Math.min(1.6, z));
-    svg.setAttribute("width", Math.round(w * zoom)); svg.setAttribute("height", Math.round(h * zoom));
+    $$("svg.ft-svg, .ft-bg", c).forEach((v) => { v.setAttribute("width", Math.round(w * zoom)); v.setAttribute("height", Math.round(h * zoom)); });
     if (keepBottom) {
       const start = $(".ft-slot.start", svg) || $(`[data-pid="${keepBottom}"]`, svg);
       c.scrollTop = c.scrollHeight;
@@ -706,7 +706,7 @@
       if (!d.g) { c.scrollLeft = d.sl - dx; c.scrollTop = d.st - dy; return; }
       d.node.cx = d.cx + dx / zoom; d.node.cy = d.cy + dy / zoom;
       d.g.setAttribute("transform", `translate(${dx / zoom} ${dy / zoom})`);
-      $(".ft-links", svg).innerHTML = TT().links(t, drawn.layout, drawn.options);
+      if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; $(".ft-links", svg).innerHTML = TT().links(t, drawn.layout, drawn.options); });
     });
     const end = async () => {
       const was = d; d = null;
