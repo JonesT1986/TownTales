@@ -141,17 +141,24 @@
     var minX = Math.min.apply(null, nodes.map(function (n) { return Math.min(n.cx, n.hx) - bw / 2; }));
     var minY = Math.min.apply(null, nodes.map(function (n) { return Math.min(n.cy, n.hy) - BH / 2; }));
     var shiftX = pad - minX, shiftY = (o.print ? 40 : 74) - minY;
-    nodes.forEach(function (n) { n.cx += shiftX; n.cy += shiftY; });
-    var maxX = Math.max.apply(null, nodes.map(function (n) { return Math.max(n.cx, n.hx + shiftX) + bw / 2; }));
-    var maxY = Math.max.apply(null, nodes.map(function (n) { return Math.max(n.cy, n.hy + shiftY) + BH / 2; }));
-    // keep the trunk and the roots inside the picture
-    var w = Math.max(maxX + pad, rootNode.cx + 230), shift = Math.max(0, 230 - rootNode.cx);
-    nodes.forEach(function (n) { n.cx += shift; });
-    var gy = Math.max(rootNode.cy + BH / 2 + 150, maxY + 24);
+    nodes.forEach(function (n) { n.cx += shiftX; n.cy += shiftY; n.hx += shiftX; n.hy += shiftY; });
+    var maxX = Math.max.apply(null, nodes.map(function (n) { return Math.max(n.cx, n.hx) + bw / 2; }));
+    var maxY = Math.max.apply(null, nodes.map(function (n) { return Math.max(n.cy, n.hy) + BH / 2; }));
+    // The trunk stays where the tidy tree puts it, and the crown is centred on it, so the tree always looks like a normal tree
+    // and just gets bigger as people are added. Dragging a box around never moves the trunk or the ground.
+    var tx = rootNode.hx, ty = rootNode.hy;
+    var reach = Math.max.apply(null, nodes.map(function (n) { return Math.abs(n.hx - tx) + bw / 2; })); // tidy places only, so dragging never skews the crown
+    // the crown fills out a little with every person added
+    var half = Math.max(reach + (o.print ? 6 : 44), 250) + (o.print ? 0 : Math.min((t.people || []).length, 60) * 5), edge = o.print ? 30 : 6;
+    var shift = Math.max(0, half + edge - tx);
+    nodes.forEach(function (n) { n.cx += shift; n.hx += shift; });
+    tx += shift;
+    var w = Math.max(maxX + shift + pad, tx + half + edge);
+    var gy = ty + BH / 2 + 150; // the ground is fixed under the trunk
     return {
       P: P, rootId: rootId, bw: bw, u: u, slim: slimBox, nodes: nodes, placed: placed, overflow: overflow, rootNode: rootNode,
-      ax: ax + shiftX + shift, ay: ay + shiftY, gy: gy, loose: loose,
-      w: w + shift, h: gy + (o.print ? 30 : 56),
+      ax: ax + shiftX + shift, ay: ay + shiftY, gy: gy, loose: loose, tx: tx, ty: ty, half: half,
+      w: w, h: Math.max(gy + (o.print ? 30 : 56), maxY + 30),
     };
   }
 
@@ -203,16 +210,15 @@
   }
   function scenery(t, L, o) {
     var uid = (o.print ? "p" + (o.pageNo || 0) : "s"), out = [leafDefs(uid, o.print || o.split)], r = seeded(5);
-    var rn = L.rootNode, rx = rn.cx, ry = rn.cy + BH / 2, gy = L.gy;
-    // the crown: a lumpy cloud big enough to sit behind every box
-    var xs = L.nodes.map(function (n) { return n.cx; }), ys = L.nodes.map(function (n) { return n.cy; });
-    var x0 = Math.min.apply(null, xs) - L.bw / 2, x1 = Math.max.apply(null, xs) + L.bw / 2, y0 = Math.min.apply(null, ys) - BH / 2, y1 = Math.max.apply(null, ys);
-    var half = Math.max((x1 - x0) / 2 + (o.print ? 6 : 44), 250), mx = (x0 + x1) / 2;
-    half = Math.min(half, mx - (o.print ? 30 : 6), L.w - mx - (o.print ? 30 : 6));
+    var rx = L.tx, ry = L.ty + BH / 2, gy = L.gy;
+    // the crown: a lumpy cloud centred on the trunk and big enough to sit behind every box
+    var tops = L.nodes.map(function (n) { return n.hy; }), bots = L.nodes.map(function (n) { return n.hy; });
+    var y0 = Math.min.apply(null, tops) - BH / 2, y1 = Math.max.apply(null, bots);
+    var half = L.half, mx = rx;
     var cyTop = Math.max(8, y0 - (o.print ? 24 : 40)), cyBot = Math.max(y1 + 10, cyTop + 380);
     cyBot = Math.min(cyBot, gy - 70);
     var my = (cyTop + cyBot) / 2, ry2 = (cyBot - cyTop) / 2;
-    var step = Math.max(40, Math.sqrt(half * 2 * ry2 / (o.print || o.split ? 430 : 650)));
+    var step = Math.max(40, Math.sqrt(half * 2 * ry2 / (o.print ? 430 : o.split ? 2400 : 650))); // on screen the leaves stay the same size and there are more of them as the tree grows
     var size = step / 40;
     function inside(x, y) {
       var dx = (x - mx) / half, dy = (y - my) / ry2, a = Math.atan2(dy, dx);
@@ -250,7 +256,7 @@
     out.push(front.join("") + "</g>");
 
     // ground and grass
-    out.push("<ellipse cx='" + f(rx) + "' cy='" + f(gy + 8) + "' rx='" + f(Math.min(L.w / 2 - 6, 340)) + "' ry='22' fill='#8aa657'/><ellipse cx='" + f(rx) + "' cy='" + f(gy + 12) + "' rx='" + f(Math.min(L.w / 2 - 20, 250)) + "' ry='13' fill='#769447'/>");
+    out.push("<ellipse cx='" + f(rx) + "' cy='" + f(gy + 8) + "' rx='" + f(Math.min(L.half - 6, 340)) + "' ry='22' fill='#8aa657'/><ellipse cx='" + f(rx) + "' cy='" + f(gy + 12) + "' rx='" + f(Math.min(L.half - 20, 250)) + "' ry='13' fill='#769447'/>");
     var tw = 40 + Math.min(t.people.length, 40) * 0.8;
     // trunk, roots and bark
     out.push("<path d='M" + f(rx - tw * 2.6) + " " + f(gy + 14) + " C" + f(rx - tw) + " " + f(gy + 2) + " " + f(rx - tw * 0.9) + " " + f(gy - 34) + " " + f(rx - tw * 0.72) + " " + f(ry) +
@@ -304,8 +310,20 @@
       var y = near ? (a.cy + b.cy) / 2 : Math.max(a.cy, b.cy) + BH / 2, dip = near ? 0 : 26;
       var d = "M" + f(a.cx) + " " + f(near ? a.cy : a.cy + BH / 2) + " Q" + f(mx) + " " + f(y + dip) + " " + f(b.cx) + " " + f(near ? b.cy : b.cy + BH / 2);
       out.push("<path d='" + d + "' stroke='#fdf7e9' stroke-width='7' fill='none' opacity='.9'/><path d='" + d + "' stroke='" + RED + "' stroke-width='2.5' stroke-dasharray='6 4' fill='none'/>");
-      out.push("<circle cx='" + f(mx) + "' cy='" + f(y + dip / 2) + "' r='10' fill='#fdf7e9'/>" + text(mx, y + dip / 2 + 5, "♥", 15, "fill='" + RED + "'"));
       if (o.edit) out.push("<path class='ft-hit' data-link='u:" + esc(u.a) + ":" + esc(u.b) + "' d='" + d + "' stroke='transparent' stroke-width='26' fill='none'/>");
+    });
+    return out.join("");
+  }
+
+  // The heart between two partners, drawn on top of the boxes so it always shows between their names.
+  function hearts(t, L, o) {
+    var out = [];
+    (t.unions || []).forEach(function (u) {
+      var a = L.placed[u.a], b = L.placed[u.b];
+      if (!a || !b || a.over || b.over) return;
+      var near = Math.abs(a.cx - b.cx) <= U * 1.6 && Math.abs(a.cy - b.cy) < 20, mx = (a.cx + b.cx) / 2;
+      var cy = near ? (a.cy + b.cy) / 2 + 4 : 0.25 * (a.cy + BH / 2) + 0.25 * (b.cy + BH / 2) + 0.5 * (Math.max(a.cy, b.cy) + BH / 2 + 26);
+      out.push("<circle cx='" + f(mx) + "' cy='" + f(cy) + "' r='" + (o.print ? 9 : 13) + "' fill='#fdf7e9' stroke='" + RED + "' stroke-width='1.5'/>" + text(mx, cy + (o.print ? 5 : 6), "♥", o.print ? 13 : 18, "fill='" + RED + "'"));
     });
     return out.join("");
   }
@@ -369,7 +387,7 @@
       else if (marks && !o.print) out.push(text(node.cx, y + 123, marks, 11, "fill='" + RED + "'"));
       out.push("</g>");
     });
-    out.push("</g>");
+    out.push("<g class='ft-hearts' pointer-events='none'>" + hearts(t, L, o) + "</g></g>");
     return out.join("");
   }
 
@@ -386,7 +404,7 @@
     o = Object.assign({ allowLiving: true, showLoose: true }, o || {});
     if (!o.edit) t = tidyPeople(t);
     var L = layout(t, o), rn = L.rootNode;
-    var sign = o.edit ? "<rect x='" + f(rn.cx - 170) + "' y='" + f(L.gy + 30) + "' width='340' height='24' rx='12' fill='#fdf7e9'/>" + text(rn.cx, L.gy + 47, "▲ Start at the bottom. Your tree grows up.", 15, "font-weight='bold' fill='" + BARK + "' font-family='Georgia,serif'") : "";
+    var sign = o.edit ? "<rect x='" + f(L.tx - 170) + "' y='" + f(L.gy + 30) + "' width='340' height='24' rx='12' fill='#fdf7e9'/>" + text(L.tx, L.gy + 47, "▲ Start at the bottom. Your tree grows up.", 15, "font-weight='bold' fill='" + BARK + "' font-family='Georgia,serif'") : "";
     var box = "viewBox='0 0 " + f(L.w) + " " + f(L.h) + "' width='" + f(L.w) + "' height='" + f(L.h) + "'";
     if (o.split) {
       // Two pictures stacked: the leaves never change while a box is dragged, so the browser only repaints the boxes.
@@ -462,7 +480,7 @@
     return out;
   }
 
-  var api = { BLANK: BLANK, links: links, screen: screen, pages: pages, layout: layout, pickRoot: pickRoot, isAncestor: isAncestor, parentsOf: parentsOf, slotsFor: slotsFor };
+  var api = { BLANK: BLANK, links: links, hearts: hearts, screen: screen, pages: pages, layout: layout, pickRoot: pickRoot, isAncestor: isAncestor, parentsOf: parentsOf, slotsFor: slotsFor };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
     if (require.main === module) {

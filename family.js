@@ -98,6 +98,8 @@
 .fam-chart[data-tool=erase] .ft-hit:hover{stroke:rgba(200,40,20,.45)}
 .fam-chart[data-tool=move] .ft-svg{touch-action:none;cursor:grab}
 .fam-chart[data-tool=move] .ft-box{cursor:move}
+.fam-chart[data-tool=arrow] .ft-box,.fam-chart[data-tool=partner] .ft-box{cursor:crosshair;touch-action:none}
+.ft-box.snap .ft-plate{stroke:#2f7d32;stroke-width:6}
 .ft-svg .ft-box.dragging{opacity:.9}
 .ft-note button{pointer-events:auto}
 @media (max-width:600px){.ft-tools{width:54px}.ft-tools button{font-size:10px}.ft-work{gap:6px}}
@@ -585,7 +587,7 @@
       const c = $("#fam-chart"); if (c) c.dataset.tool = name;
       $$("[data-tool]", root).forEach((b) => b.tagName === "BUTTON" && b.setAttribute("aria-pressed", String(b.dataset.tool === name)));
       const n = $("#ft-note"); if (n) n.innerHTML = "";
-      const tip = { arrow: "Tap the child first, then their parent. The arrow points up.", partner: "Tap the two people who are partners.", erase: "Tap an arrow or heart line to remove it.", move: "Drag a box where you want it. Drag the background to look around." }[name];
+      const tip = { arrow: "Press a box and drag the arrow onto its parent. Let go when the other box lights up. (Or tap one box, then the other.)", partner: "Press a box and drag onto its partner. Let go when the other box lights up. (Or tap the two boxes.)", erase: "Tap an arrow or heart line to remove it.", move: "Drag a box where you want it, or tap it to edit. Drag the background to look around." }[name];
       if (tip) note(tip, name !== "move");
     };
     wireChart(t, root, (id) => {
@@ -595,8 +597,8 @@
         const p = t.people.find((q) => q.id === id);
         return note(`Now tap the ${ED.tool === "arrow" ? "parent" : "partner"} of ${fullName(p)}.`, true);
       }
-      if (ED.tool === "erase" || ED.tool === "move") return;
-      personForm(id);
+      if (ED.tool === "erase") return;
+      personForm(id); // Move tool too: a drag moves the box, a tap opens it
     }, (path, locked) => {
       if (ED.connect) return note("Tap a person who is already on the tree, or press Cancel.", true);
       if (!path) return personForm(null, { rel: "root" });
@@ -704,8 +706,14 @@
     let d = null, dragged = false;
     svg.addEventListener("pointerdown", (e) => {
       dragged = false;
-      if (e.button || ED.connect || ED.tool === "erase" || (e.pointerType === "touch" && ED.tool !== "move")) return;
+      if (e.button || ED.connect || ED.tool === "erase") return;
       const g = e.target.closest("[data-pid]");
+      if ((ED.tool === "arrow" || ED.tool === "partner") && g) { // pull an arrow out of the box
+        const node = drawn.layout.placed[g.getAttribute("data-pid")]; if (!node) return;
+        d = { rub: true, g, node, on: false, x: e.clientX, y: e.clientY, kind: ED.tool === "arrow" ? "childOf" : "partner", over: null };
+        return;
+      }
+      if (e.pointerType === "touch" && ED.tool !== "move") return;
       if (!g && ED.tool !== "move") return;
       const node = g && drawn.layout.placed[g.getAttribute("data-pid")];
       d = { g, node, x: e.clientX, y: e.clientY, cx: node && node.cx, cy: node && node.cy, sl: c.scrollLeft, st: c.scrollTop, on: false };
@@ -713,16 +721,23 @@
     svg.addEventListener("pointermove", (e) => {
       if (!d) return;
       const dx = e.clientX - d.x, dy = e.clientY - d.y;
-      if (!d.on) { if (Math.hypot(dx, dy) < 6) return; d.on = true; try { svg.setPointerCapture(e.pointerId); } catch (x) {} if (d.g) d.g.classList.add("dragging"); }
+      if (!d.on) { if (Math.hypot(dx, dy) < 6) return; d.on = true; try { svg.setPointerCapture(e.pointerId); } catch (x) {} if (d.g && !d.rub) d.g.classList.add("dragging"); }
+      if (d.rub) { rubber(svg, d, e); return; }
       if (!d.g) { c.scrollLeft = d.sl - dx; c.scrollTop = d.st - dy; return; }
       d.node.cx = d.cx + dx / zoom; d.node.cy = d.cy + dy / zoom;
       d.g.setAttribute("transform", `translate(${dx / zoom} ${dy / zoom})`);
-      if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; $(".ft-links", svg).innerHTML = TT().links(t, drawn.layout, drawn.options); });
+      if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; $(".ft-links", svg).innerHTML = TT().links(t, drawn.layout, drawn.options); $(".ft-hearts", svg).innerHTML = TT().hearts(t, drawn.layout, drawn.options); });
     });
     const end = async () => {
       const was = d; d = null;
       if (!was || !was.on) return;
       dragged = true;
+      if (was.rub) {
+        const to = was.over; rubberOff(svg, was);
+        if (!to) return note("Drop the arrow on top of another box.");
+        ED.connect = { from: was.node.id, kind: was.kind };
+        return finishArrow(to);
+      }
       if (!was.g) return;
       const L = drawn.layout;
       await savePos(t, was.node.id, [Math.round(was.node.cx - L.ax), Math.round(was.node.cy - L.ay)]);
@@ -732,6 +747,35 @@
     svg.addEventListener("pointercancel", end);
     // a drag must not also count as a tap
     svg.addEventListener("click", (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+  }
+
+  // The arrow you pull out of a box while the Arrow or Partner tool is on. It sticks to the nearest box within reach, which lights up.
+  function rubber(svg, d, e) {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const m = svg.getScreenCTM(); if (!m) return;
+    const p = pt.matrixTransform(m.inverse()), L = drawn.layout, reach = 70;
+    let best = null, bd = 1e9;
+    L.nodes.forEach((n) => {
+      if (!n.id || n.id === d.node.id) return;
+      const ex = Math.max(Math.abs(p.x - n.cx) - L.bw / 2, 0), ey = Math.max(Math.abs(p.y - n.cy) - 66, 0), dist = Math.hypot(ex, ey);
+      if (dist < reach && dist < bd) { bd = dist; best = n; }
+    });
+    if (d.over !== (best && best.id)) {
+      if (d.over) { const o = svg.querySelector(`[data-pid="${d.over}"]`); if (o) o.classList.remove("snap"); }
+      d.over = best ? best.id : null;
+      if (best) { const o = svg.querySelector(`[data-pid="${best.id}"]`); if (o) o.classList.add("snap"); }
+    }
+    const ex = best ? best.cx : p.x, ey = best ? (d.kind === "childOf" ? best.cy + 66 : best.cy) : p.y;
+    const sx = d.node.cx, sy = d.kind === "childOf" ? d.node.cy - 66 : d.node.cy;
+    let r = svg.querySelector(".ft-rub");
+    if (!r) { r = document.createElementNS("http://www.w3.org/2000/svg", "g"); r.setAttribute("class", "ft-rub"); r.setAttribute("pointer-events", "none"); svg.appendChild(r); }
+    const my = (sy + ey) / 2, ang = Math.atan2(ey - sy, ex - sx), hx = 16, a1 = ang + 2.6, a2 = ang - 2.6;
+    r.innerHTML = `<path d="M${sx} ${sy} C${sx} ${sy - 70} ${ex} ${ey + 70} ${ex} ${ey}" fill="none" stroke="${best ? "#2f7d32" : "#b5532a"}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${best ? "" : "2 12"}"/>
+      <path d="M${ex} ${ey} L${ex + Math.cos(a1) * hx * 1.6} ${ey + Math.sin(a1) * hx * 1.6} L${ex + Math.cos(a2) * hx * 1.6} ${ey + Math.sin(a2) * hx * 1.6} Z" fill="${best ? "#2f7d32" : "#b5532a"}"/><circle cx="${sx}" cy="${sy}" r="9" fill="#b5532a"/>`;
+  }
+  function rubberOff(svg, d) {
+    const r = svg.querySelector(".ft-rub"); if (r) r.remove();
+    const o = d.over && svg.querySelector(`[data-pid="${d.over}"]`); if (o) o.classList.remove("snap");
   }
 
   let noteTimer;
