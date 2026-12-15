@@ -39,6 +39,7 @@ export function orderRow(s: any, accept: any | null) {
   // "Hardcover with notes pages": the book was short, so the buyer chose lined Notes and Memories pages to reach the printer's minimum.
   const np = Math.floor(Number(md.notes_pages));
   const notes = Number.isFinite(np) && np >= 1 && np <= 200 ? np : 0;
+  const colour = md.colour === "1" && edition !== "digital"; // colour interior add-on (printed books only)
   const emails = accept && Array.isArray(accept.digital_emails) && accept.digital_emails.length ? accept.digital_emails : null;
   return {
     stripe_session_id: str(s.id, 200),
@@ -51,7 +52,7 @@ export function orderRow(s: any, accept: any | null) {
     email: str(cust.email || accept?.email, 200) || null,
     phone: str(cust.phone, 60) || null,
     ship: ship ? { name: str(ship.name, 200), ...addr(ship.address) } : null,
-    addons: notes ? { ...(accept?.addons ?? {}), notes_pages: notes } : (accept?.addons ?? null),
+    addons: notes || colour ? { ...(accept?.addons ?? {}), ...(notes ? { notes_pages: notes } : {}), ...(colour ? { colour: true } : {}) } : (accept?.addons ?? null),
     send_to: emails,
     amount_cents: Number.isFinite(s.amount_total) ? s.amount_total : null,
     currency: str(s.currency, 10) || null,
