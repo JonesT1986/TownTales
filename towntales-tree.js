@@ -128,19 +128,22 @@
     // Where the owner dragged things. Saved as distance from where the bottom box starts out.
     var ax = rootNode.cx, ay = rootNode.cy, sx = o.print ? u / U : 1, pos = o.noPos ? {} : t.pos || {};
     function move(n, dx, dy) {
-      var q = n.id && pos[n.id];
-      if (q) { var nx = ax + q[0] * sx, ny = ay + q[1]; dx = nx - n.cx; dy = ny - n.cy; n.cx = nx; n.cy = ny; }
-      else { n.cx += dx; n.cy += dy; if (n.id) dx = dy = 0; } // empty boxes follow the person below them
-      n.parents.forEach(function (m) { move(m, dx, dy); });
+      var q = n.id && pos[n.id], ox = n.cx, oy = n.cy;
+      if (q) { n.cx = ax + q[0] * sx; n.cy = ay + q[1]; }
+      else if (!n.id) { n.cx += dx; n.cy += dy; } // empty boxes follow the person below them
+      var mx = n.id && !q ? 0 : n.cx - ox, my = n.id && !q ? 0 : n.cy - oy; // real people who were not dragged stay put
+      n.parents.forEach(function (m) { move(m, mx, my); });
     }
+    nodes.forEach(function (n) { n.hx = n.cx; n.hy = n.cy; }); // where the tidy layout puts it
     move(rootNode, 0, 0);
     nodes.forEach(function (n) { var q = n.side && pos[n.id]; if (q) { n.cx = ax + q[0] * sx; n.cy = ay + q[1]; } });
-    var minX = Math.min.apply(null, nodes.map(function (n) { return n.cx - bw / 2; }));
-    var minY = Math.min.apply(null, nodes.map(function (n) { return n.cy - BH / 2; }));
+    // The picture is measured from where the tidy tree would sit, so dragging never slides the whole thing back.
+    var minX = Math.min.apply(null, nodes.map(function (n) { return Math.min(n.cx, n.hx) - bw / 2; }));
+    var minY = Math.min.apply(null, nodes.map(function (n) { return Math.min(n.cy, n.hy) - BH / 2; }));
     var shiftX = pad - minX, shiftY = (o.print ? 40 : 74) - minY;
     nodes.forEach(function (n) { n.cx += shiftX; n.cy += shiftY; });
-    var maxX = Math.max.apply(null, nodes.map(function (n) { return n.cx + bw / 2; }));
-    var maxY = Math.max.apply(null, nodes.map(function (n) { return n.cy + BH / 2; }));
+    var maxX = Math.max.apply(null, nodes.map(function (n) { return Math.max(n.cx, n.hx + shiftX) + bw / 2; }));
+    var maxY = Math.max.apply(null, nodes.map(function (n) { return Math.max(n.cy, n.hy + shiftY) + BH / 2; }));
     // keep the trunk and the roots inside the picture
     var w = Math.max(maxX + pad, rootNode.cx + 230), shift = Math.max(0, 230 - rootNode.cx);
     nodes.forEach(function (n) { n.cx += shift; });
@@ -199,7 +202,7 @@
       " L" + f(x2 + w2 / 2) + " " + f(y2) + " C" + f(x2 + w2 / 2) + " " + f(my + w1 / 3) + " " + f(x1 + w1 / 2) + " " + f(my + w1 / 3) + " " + f(x1 + w1 / 2) + " " + f(y1) + " Z' fill='" + fill + "'/>";
   }
   function scenery(t, L, o) {
-    var uid = (o.print ? "p" + (o.pageNo || 0) : "s"), out = [leafDefs(uid, o.print)], r = seeded(5);
+    var uid = (o.print ? "p" + (o.pageNo || 0) : "s"), out = [leafDefs(uid, o.print || o.split)], r = seeded(5);
     var rn = L.rootNode, rx = rn.cx, ry = rn.cy + BH / 2, gy = L.gy;
     // the crown: a lumpy cloud big enough to sit behind every box
     var xs = L.nodes.map(function (n) { return n.cx; }), ys = L.nodes.map(function (n) { return n.cy; });
@@ -209,7 +212,7 @@
     var cyTop = Math.max(8, y0 - (o.print ? 24 : 40)), cyBot = Math.max(y1 + 10, cyTop + 380);
     cyBot = Math.min(cyBot, gy - 70);
     var my = (cyTop + cyBot) / 2, ry2 = (cyBot - cyTop) / 2;
-    var step = Math.max(40, Math.sqrt(half * 2 * ry2 / (o.print ? 430 : 650)));
+    var step = Math.max(40, Math.sqrt(half * 2 * ry2 / (o.print || o.split ? 430 : 650)));
     var size = step / 40;
     function inside(x, y) {
       var dx = (x - mx) / half, dy = (y - my) / ry2, a = Math.atan2(dy, dx);
@@ -308,11 +311,13 @@
   }
 
   /* The drawing inside a <svg>. o.edit shows the empty boxes; o.print shows empty boxes as write-in lines. */
-  function body(t, L, o) {
+  // part: "bg" is just the leaves and trunk, "fg" is just the arrows and boxes, none is everything (print).
+  function body(t, L, o, part) {
     var out = [], P = L.P, BW = L.bw, slim = L.slim;
     var font = o.font || "'Crimson Text',Georgia,serif";
     out.push("<g font-family=\"" + font + "\">");
-    out.push(scenery(t, L, o));
+    if (part !== "fg") out.push(scenery(t, L, o));
+    if (part === "bg") return out.join("") + "</g>";
     out.push("<g class='ft-links'>" + links(t, L, o) + "</g>");
 
     // name plates
@@ -382,7 +387,16 @@
     if (!o.edit) t = tidyPeople(t);
     var L = layout(t, o), rn = L.rootNode;
     var sign = o.edit ? "<rect x='" + f(rn.cx - 170) + "' y='" + f(L.gy + 30) + "' width='340' height='24' rx='12' fill='#fdf7e9'/>" + text(rn.cx, L.gy + 47, "▲ Start at the bottom. Your tree grows up.", 15, "font-weight='bold' fill='" + BARK + "' font-family='Georgia,serif'") : "";
-    return { w: L.w, h: L.h, layout: L, options: o, svg: "<svg class='ft-svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + f(L.w) + " " + f(L.h) + "' width='" + f(L.w) + "' height='" + f(L.h) + "'>" + body(t, L, o) + sign + "</svg>" };
+    var box = "viewBox='0 0 " + f(L.w) + " " + f(L.h) + "' width='" + f(L.w) + "' height='" + f(L.h) + "'";
+    if (o.split) {
+      // Two pictures stacked: the leaves never change while a box is dragged, so the browser only repaints the boxes.
+      // The leaves are one picture file (the browser draws it once and keeps it), the boxes and arrows are live on top.
+      var bg = "<svg xmlns='http://www.w3.org/2000/svg' " + box + ">" + body(t, L, o, "bg") + "</svg>";
+      var svg = "<div class='ft-stack' style='position:relative;display:inline-block;vertical-align:bottom'><img class='ft-bg' alt='' draggable='false' src=\"data:image/svg+xml;charset=utf-8," + encodeURIComponent(bg) + "\" width='" + f(L.w) + "' height='" + f(L.h) + "' style='display:block;max-width:none;pointer-events:none;user-select:none'>" +
+        "<svg class='ft-svg' xmlns='http://www.w3.org/2000/svg' " + box + " style='position:absolute;left:0;top:0'>" + body(t, L, o, "fg") + sign + "</svg></div>";
+      return { w: L.w, h: L.h, layout: L, options: o, svg: svg };
+    }
+    return { w: L.w, h: L.h, layout: L, options: o, svg: "<svg class='ft-svg' xmlns='http://www.w3.org/2000/svg' " + box + ">" + body(t, L, o) + sign + "</svg>" };
   }
 
   /* Printing: 8.5 x 11 pages (760 x 1000 units). Text never gets small: a page holds the bottom person and three
