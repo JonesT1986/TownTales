@@ -331,10 +331,12 @@
   const tool = (name, icon, label, toggle) => `<button type="button" data-${toggle ? "tool" : "do"}="${name}"${toggle ? ` aria-pressed="false"` : ""}><b aria-hidden="true">${icon}</b>${label}</button>`;
   let drawn = null; // the layout now on screen, used while dragging
   function chartHTML(t, edit) {
+    if (t.helper && t.pos === undefined) t.pos = {};
     withPos(t);
     if (!edit && !t.people.length) return `<div class="fam-chart"><p class="muted" style="padding:22px">No one has been added to this tree yet.</p></div>`;
     const d = (drawn = TT().screen(t, { edit, split: true }));
     const tools = [
+      t.helper ? tool("sgadd", "⊞", "Add a person") + `<button type="button" data-sgtip><b aria-hidden="true">✎</b>Change someone</button>` : "",
       edit ? tool("add", "⊞", "Add box") + tool("arrow", "↑", "Arrow", true) + tool("partner", "♥", "Partner", true) + tool("move", "✥", "Move", true) + tool("erase", "✕", "Erase arrow", true) + tool("tidy", "↺", "Tidy up") : "",
       `<button type="button" data-zoom="in" aria-label="Zoom in"><b>+</b>Zoom</button><button type="button" data-zoom="out" aria-label="Zoom out"><b>−</b>Zoom</button><button type="button" data-zoom="fit"><b aria-hidden="true">⤢</b>See all</button>`,
       t.people.length ? `<button type="button" data-print><b aria-hidden="true">⎙</b>Print</button>` : "",
@@ -387,7 +389,7 @@
       p.died_label || p.died_place ? `<b>Died:</b> ${esc([p.died_label, p.died_place].filter(Boolean).join(", "))}` : "",
     ].filter(Boolean);
     return `<div class="fam-detail" id="fam-detail">
-      <div class="btns" style="justify-content:flex-end"><button type="button" class="btn alt sm" data-close>Close</button></div>
+      <div class="btns" style="justify-content:flex-end">${t.helper ? `<button type="button" class="btn sm" data-sg="edit">Suggest a change</button><button type="button" class="btn alt sm" data-sg="remove">Suggest removing</button>` : ""}<button type="button" class="btn alt sm" data-close>Close</button></div>
       <div class="stack" style="gap:6px"><h2>${esc(fullName(p))}</h2>${p.maiden ? `<p class="muted">née ${esc(p.maiden)}</p>` : ""}${priv ? `<p class="muted">This person is marked as living, so their details are private.</p>` : facts.map((f) => `<p>${f}</p>`).join("")}</div>
       ${!priv && p.photo_url ? `<img src="${esc(p.photo_url)}" alt="Photo of ${esc(fullName(p))}">` : ""}
       ${!priv && p.bio ? `<p style="white-space:pre-wrap">${esc(p.bio)}</p>` : ""}
@@ -396,7 +398,6 @@
       ${parents.length ? `<div class="fam-rel"><b>Parents:</b>${parents.map(chip).join("")}</div>` : ""}
       ${sp.length ? `<div class="fam-rel"><b>Spouse${sp.length > 1 ? "s" : ""}:</b>${sp.map((x) => chip(x.q) + (x.label ? `<span class="small muted">${esc(x.label)}</span>` : "")).join("")}</div>` : ""}
       ${kids.length ? `<div class="fam-rel"><b>Children:</b>${kids.map(chip).join("")}</div>` : ""}
-      ${t.helper ? `<div class="btns"><button type="button" class="btn sm" data-sg="edit">Suggest a change</button><button type="button" class="btn alt sm" data-sg="remove">Suggest removing</button></div>` : ""}
     </div>`;
   }
   // Wires the picture: zoom, print, and tapping a box. onPick(personId) and onSlot(path) replace the story pop-up when editing.
@@ -441,6 +442,8 @@
     const [{ data: t0, error }, { data: photos }, hv] = await Promise.all([sb.rpc("family_get", { p_slug: slug }), sb.rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] })), user ? sb.rpc("family_helper_view", { p_slug: slug }).then((r) => r, () => ({ data: null })) : Promise.resolve({ data: null })]);
     if (error) throw error;
     const t = (hv && hv.data && hv.data.helper && hv.data) || t0; // helpers see the whole tree, including living people
+    // The helper copy has no box positions or bottom box of its own: take them from the builder's tree so it looks the same as theirs.
+    if (t && t.helper) { t.root = t0 ? t0.root : t.root; t.pos = t0 && t0.pos ? t0.pos : {}; if (t0) t.slug = t0.slug; } else if (t && !t.helper && t.pos === undefined) t.pos = {};
     if (seq !== renderSeq) return;
     if (t) t.photos = Array.isArray(photos) ? photos : [];
     if (!t) { paint(`<section class="wrap stack" style="padding:40px 16px"><h1>Tree not found</h1><p class="muted">It may have been removed or made private.</p><p><a href="#families">See all family trees</a></p></section>`); return; }
@@ -453,7 +456,8 @@
       ${t.intro ? `<p class="lede" style="white-space:pre-wrap">${esc(t.intro)}</p>` : ""}
       ${t.towns.length ? `<div class="fam-rel"><b>Connected towns:</b>${t.towns.map((w) => `<a class="fam-chip" href="/${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</a>`).join("")}</div>` : ""}
       ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button></div><div id="fam-sg-box" class="stack" style="gap:8px"></div></div>` : ""}
-      <p class="small muted">Tap anyone in the tree to see their story.</p>
+      ${t.helper ? `<p class="formbox" id="fam-sgtip" hidden style="margin:0">To change someone, tap their box, then press <b>Suggest a change</b> or <b>Suggest removing</b>. To add someone, press <b>Add a person</b> on the left.</p>` : ""}
+      <p class="small muted">Tap anyone in the tree to ${t.helper ? "suggest a change or see their story" : "see their story"}.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
       <div id="fam-detail-slot" class="ft-modal"></div>
       ${t.photos.length ? `<div class="stack" style="gap:10px" id="fam-photos"><h2>Family photos</h2>${galleryHTML(t)}</div>` : ""}
@@ -462,6 +466,8 @@
     const root = view();
     const pick = wireChart(t, root);
     const sgAdd = $("#fam-sg-add", root); if (sgAdd) { sgAdd.onclick = () => suggestForm(t, "add", ""); helperBox(t); }
+    $$("[data-do=sgadd]", root).forEach((b) => (b.onclick = () => suggestForm(t, "add", "")));
+    $$("[data-sgtip]", root).forEach((b) => (b.onclick = () => { const n = $("#fam-sgtip", root); if (n) { n.hidden = false; n.scrollIntoView({ block: "center", behavior: "smooth" }); } }));
     $$("#fam-photos [data-go]", root).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
     $("#fam-share").onclick = async () => { try { await navigator.clipboard.writeText(link); $("#fam-share").textContent = "Link copied"; } catch (e) { prompt("Copy this link:", link); } };
   }
