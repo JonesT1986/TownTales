@@ -438,7 +438,7 @@
   async function pageTree(seq, slug) {
     const [{ data: t0, error }, { data: photos }, hv] = await Promise.all([sb.rpc("family_get", { p_slug: slug }), sb.rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] })), user ? sb.rpc("family_helper_view", { p_slug: slug }).then((r) => r, () => ({ data: null })) : Promise.resolve({ data: null })]);
     if (error) throw error;
-    const t = (hv && hv.data) || t0; // helpers see the whole tree, including living people
+    const t = (hv && hv.data && hv.data.helper && hv.data) || t0; // helpers see the whole tree, including living people
     if (seq !== renderSeq) return;
     if (t) t.photos = Array.isArray(photos) ? photos : [];
     if (!t) { paint(`<section class="wrap stack" style="padding:40px 16px"><h1>Tree not found</h1><p class="muted">It may have been removed or made private.</p><p><a href="#families">See all family trees</a></p></section>`); return; }
