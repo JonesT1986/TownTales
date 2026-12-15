@@ -1,4 +1,4 @@
-// family-notify: called by the database every 10 minutes (header x-notify-key = FOLLOW_NOTIFY_KEY). Deploy with JWT checks off.
+// family-notify: called by the database every 5 minutes (header x-notify-key = FOLLOW_NOTIFY_KEY). Deploy with JWT checks off.
 import { handle } from "./logic.ts";
 
 Deno.serve(async (req) => {

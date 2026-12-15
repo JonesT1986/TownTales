@@ -1,8 +1,9 @@
 -- Family tree helpers (Dec 14 2026).
 -- The person who built a tree stays its only owner (full control, can delete it). They can invite helpers by email.
 -- A helper can SEE the whole tree (including living people) and SEND SUGGESTIONS (add / change / remove a person).
--- Nothing changes in the tree until the owner accepts. The owner is emailed about new suggestions about 5 hours after the
--- first one is sent, in one combined email (so a helper adding ten people sends one email, not ten).
+-- Nothing changes in the tree until the owner accepts. A helper's suggestions stay private to them until they press "I'm finished"
+-- (family_submit); then the owner gets ONE email for everything sent (so a helper adding ten people sends one email, not ten).
+-- Safety net: suggestions a helper forgot to send go out by themselves after 24 hours.
 -- Everything goes through the functions below; the two tables have row security on and no policies, so nobody can read or write them directly.
 -- Independent of 2026-12-15-family-tree-picture.sql (does not touch family_get). Needs pg_net + the vault secrets follow_notify_url / follow_notify_key (already set).
 
@@ -27,9 +28,11 @@ create table if not exists family_suggestions (
   data jsonb not null default '{}'::jsonb,
   status text not null default 'pending' check (status in ('pending', 'accepted', 'declined')),
   created_at timestamptz not null default now(),
+  sent_at timestamptz,
   decided_at timestamptz,
   notified_at timestamptz
 );
+alter table family_suggestions add column if not exists sent_at timestamptz;
 create index if not exists family_suggestions_tree_idx on family_suggestions (tree, status);
 alter table family_helpers enable row level security;
 alter table family_suggestions enable row level security;
@@ -130,7 +133,7 @@ begin
   return o;
 end $$;
 
--- A helper sends a suggestion. The owner is NOT told right away (see family_notify_tick).
+-- A helper writes a suggestion. It stays with the helper (not visible to the owner, no email) until family_submit.
 create or replace function family_suggest(p_tree uuid, p_kind text, p_person uuid, p_data jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare d jsonb := family_clean_person(coalesce(p_data, '{}'::jsonb)); nm text;
 begin
@@ -151,7 +154,7 @@ create or replace function family_suggestions_list(p_tree uuid) returns jsonb la
     select jsonb_agg(jsonb_build_object('id', s.id, 'kind', s.kind, 'by', s.by_name, 'at', s.created_at, 'data', s.data, 'person', s.person,
       'person_name', (select trim(coalesce(p.given, '') || ' ' || coalesce(p.surname, '')) from family_people p where p.id = s.person),
       'before', (select to_jsonb(p) - 'tree' - 'created_at' - 'updated_at' - 'photo_url' from family_people p where p.id = s.person)) order by s.created_at)
-    from family_suggestions s where s.tree = p_tree and s.status = 'pending'), '[]'::jsonb) else '[]'::jsonb end;
+    from family_suggestions s where s.tree = p_tree and s.status = 'pending' and s.sent_at is not null), '[]'::jsonb) else '[]'::jsonb end;
 $$;
 
 -- Owner accepts or declines. Accepting makes the change.
@@ -159,7 +162,7 @@ create or replace function family_suggestion_decide(p_id uuid, p_accept boolean)
 declare s family_suggestions; d jsonb;
 begin
   select * into s from family_suggestions where id = p_id and status = 'pending';
-  if not found or auth.uid() is null or not family_owns(s.tree) then return jsonb_build_object('ok', false, 'error', 'That suggestion is no longer waiting.'); end if;
+  if not found or s.sent_at is null or auth.uid() is null or not family_owns(s.tree) then return jsonb_build_object('ok', false, 'error', 'That suggestion is no longer waiting.'); end if;
   if p_accept then
     d := s.data;
     if s.kind = 'add' then
@@ -189,20 +192,46 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- Cron helper: what needs an email right now. Invites go out at once; suggestion emails wait until the OLDEST un-notified
--- suggestion on a tree is 5 hours old, then everything waiting on that tree goes in one email.
+-- The helper presses "I'm finished": everything they wrote on this tree goes to the owner, who gets one email.
+create or replace function family_submit(p_tree uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if auth.uid() is null or not family_helps(p_tree) then return jsonb_build_object('ok', false, 'error', 'You are not a helper on this tree.'); end if;
+  update family_suggestions set sent_at = now() where tree = p_tree and by_user = auth.uid() and status = 'pending' and sent_at is null;
+  get diagnostics n = row_count;
+  return jsonb_build_object('ok', true, 'sent', n);
+end $$;
+
+-- A helper's own suggestions on a tree that are written but not sent yet.
+create or replace function family_my_unsent(p_tree uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select case when auth.uid() is not null and family_helps(p_tree) then coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'kind', s.kind, 'data', s.data, 'person', s.person,
+    'person_name', (select trim(coalesce(p.given, '') || ' ' || coalesce(p.surname, '')) from family_people p where p.id = s.person)) order by s.created_at)
+    from family_suggestions s where s.tree = p_tree and s.by_user = auth.uid() and s.status = 'pending' and s.sent_at is null), '[]'::jsonb) else '[]'::jsonb end;
+$$;
+
+-- A helper takes back one they haven't sent yet.
+create or replace function family_withdraw(p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  delete from family_suggestions where id = p_id and by_user = auth.uid() and sent_at is null and status = 'pending';
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Cron helper: what needs an email right now. Invites go out at once. Suggestion emails go out once a helper has pressed
+-- "I'm finished" (sent_at is set); everything sent and not yet announced on that tree goes in one email.
 create or replace function family_notify_pending() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'email', h.email, 'token', h.token, 'title', t.title, 'owner_name', t.owner_name)) from family_helpers h join family_trees t on t.id = h.tree where h.invite_sent_at is null and h.joined_at is null), '[]'::jsonb),
-    'reviews', coalesce((select jsonb_agg(jsonb_build_object('tree', t.id, 'slug', t.slug, 'title', t.title, 'owner', t.owner, 'n', x.n, 'by', x.bys))
-      from (select tree, count(*) n, array_agg(distinct by_name) bys, min(created_at) first_at from family_suggestions where status = 'pending' and notified_at is null group by tree) x
-      join family_trees t on t.id = x.tree where x.first_at <= now() - interval '5 hours'), '[]'::jsonb));
+    'reviews', coalesce((select jsonb_agg(jsonb_build_object('tree', t.id, 'slug', t.slug, 'title', t.title, 'owner', t.owner, 'owner_name', t.owner_name, 'n', x.n, 'by', x.bys))
+      from (select tree, count(*) n, array_agg(distinct by_name) bys from family_suggestions where status = 'pending' and sent_at is not null and notified_at is null group by tree) x
+      join family_trees t on t.id = x.tree), '[]'::jsonb));
 $$;
 revoke all on function family_notify_pending() from public, anon, authenticated;
 
 create or replace function family_notify_tick() returns void language plpgsql security definer set search_path = public, vault as $$
 declare v_url text; v_key text; p jsonb;
 begin
+  -- Safety net: a helper who wrote suggestions and never pressed "I'm finished" still gets them to the owner after 24 hours.
+  update family_suggestions set sent_at = now() where status = 'pending' and sent_at is null and created_at < now() - interval '24 hours';
   p := family_notify_pending();
   if jsonb_array_length(p -> 'invites') = 0 and jsonb_array_length(p -> 'reviews') = 0 then return; end if;
   select replace(decrypted_secret, 'follow-notify', 'family-notify') into v_url from vault.decrypted_secrets where name = 'follow_notify_url';
@@ -216,15 +245,15 @@ revoke all on function family_notify_tick() from public, anon, authenticated;
 -- Used only by the family-notify edge function (service role).
 create or replace function family_notify_done(p_invites uuid[], p_trees uuid[]) returns void language sql security definer set search_path = public as $$
   update family_helpers set invite_sent_at = now() where id = any(p_invites);
-  update family_suggestions set notified_at = now() where tree = any(p_trees) and status = 'pending' and notified_at is null;
+  update family_suggestions set notified_at = now() where tree = any(p_trees) and status = 'pending' and sent_at is not null and notified_at is null;
 $$;
 revoke all on function family_notify_done(uuid[], uuid[]) from public, anon, authenticated;
 
 grant execute on function family_helps(uuid), family_invite(uuid, text), family_helpers_list(uuid), family_helper_remove(uuid), family_join(uuid), family_helping(),
-  family_helper_view(text), family_suggest(uuid, text, uuid, jsonb), family_suggestions_list(uuid), family_suggestion_decide(uuid, boolean) to authenticated;
+  family_helper_view(text), family_suggest(uuid, text, uuid, jsonb), family_submit(uuid), family_my_unsent(uuid), family_withdraw(uuid), family_suggestions_list(uuid), family_suggestion_decide(uuid, boolean) to authenticated;
 
 do $g$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then
   grant execute on function family_notify_pending(), family_notify_done(uuid[], uuid[]) to service_role; end if; end $g$;
 
--- Run the check every 10 minutes (needs pg_cron):
---   select cron.schedule('family-notify-tick', '*/10 * * * *', 'select family_notify_tick()');
+-- Run the check every 5 minutes (needs pg_cron):
+--   select cron.schedule('family-notify-tick', '*/5 * * * *', 'select family_notify_tick()');
