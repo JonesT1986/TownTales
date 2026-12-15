@@ -551,7 +551,10 @@
     paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:22px">
       <p class="eyebrow"><a href="#families">Family trees</a> · Editing</p>
       <div class="fam-hero"><div class="stack" style="gap:6px"><h1>${esc(t.title)}</h1><p class="muted">${t.people.length} ${t.people.length === 1 ? "person" : "people"} · ${t.status === "published" ? "Published, anyone can view it" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</p></div>
-      <div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View as visitors see it</a></div></div>
+      <div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View as visitors see it</a><button type="button" class="btn alt sm" id="fe-del-top" style="border-color:var(--bad);color:var(--bad)">Delete tree</button></div></div>
+      <div id="fe-del-ask" hidden class="formbox" style="border-color:var(--bad)"><p><b>Delete “${esc(t.title)}” and everyone in it?</b> This can't be undone. Any photos and stories in this tree are deleted too.</p>
+        <p class="fam-err" id="fe-del-err" hidden></p>
+        <div class="btns"><button type="button" class="btn" id="fe-del-yes" style="background:var(--bad);border-color:var(--bad)">Yes, delete it</button><button type="button" class="btn alt" id="fe-del-no">Keep it</button></div></div>
       <div id="fe-form-slot" class="ft-modal"></div>
       <div class="stack" style="gap:10px"><p class="fam-fine"><b>Start at the bottom.</b> Tap the glowing box and add yourself (or the youngest person). Then fill Dad and Mom, and keep going up. Tap anyone to add a photo and story. Use the tools on the side to add boxes, draw arrows and move things around (with a mouse you can just drag a box).</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
@@ -658,10 +661,17 @@
         const o = $("#ft-ok"); if (o) { $("#fe-settings").open = true; o.textContent = "Saved."; o.hidden = false; }
       } catch (x) { err.textContent = errMsg(x); err.hidden = false; }
     };
-    $("#fe-del").onclick = async () => {
-      if (!confirm(`Delete “${t.title}” and everyone in it? This can't be undone.`)) return;
-      const { error } = await sb.from("family_trees").delete().eq("id", t.id);
-      if (error) return alert(errMsg(error));
+    // Asked on the page itself, not in a browser pop-up: Chrome can silently block pop-ups, and then nothing happened.
+    const ask = () => { const a = $("#fe-del-ask"); a.hidden = false; a.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    $("#fe-del").onclick = ask; $("#fe-del-top").onclick = ask;
+    $("#fe-del-no").onclick = () => ($("#fe-del-ask").hidden = true);
+    $("#fe-del-yes").onclick = async () => {
+      const b = $("#fe-del-yes"), e = $("#fe-del-err"); b.disabled = true; b.textContent = "Deleting…"; e.hidden = true;
+      const { data, error } = await sb.from("family_trees").delete().eq("id", t.id).select("id");
+      if (error || !data || !data.length) {
+        e.textContent = error ? errMsg(error) : "This tree could not be deleted. Only the person who built it can delete it. Make sure you're signed in with that account.";
+        e.hidden = false; b.disabled = false; b.textContent = "Yes, delete it"; return;
+      }
       location.hash = "families";
     };
     if (openPid) personForm(openPid);
