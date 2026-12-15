@@ -289,6 +289,12 @@
       var w = solid ? (thin ? 6 : Math.max(8, 18 - 4 * Math.max(0, p.depth - 1))) : 3;
       var d = "M" + f(x1) + " " + f(y1 + 4) + " C" + f(x1) + " " + f(my) + " " + f(x2) + " " + f(my + (down ? 0 : 8)) + " " + f(x2) + " " + f(y2 + 8);
       if (!solid) { out.push("<path d='" + d + "' stroke='#fdf3d8' stroke-width='3' fill='none' stroke-linecap='round' stroke-dasharray='2 9'/>"); return; }
+      if (thin) { // an extra link drawn by hand: a thin dotted line with a small arrow, not a branch
+        out.push("<path d='" + d + "' stroke='#fdf7e9' stroke-width='6' fill='none' stroke-linecap='round' opacity='.9'/><path d='" + d + "' stroke='" + BARK + "' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-dasharray='1 7'/>");
+        out.push("<path class='ft-arrow' d='M" + f(x2) + " " + f(y2 + 1) + " l-8 13 h16 z' fill='" + BARK + "' stroke='#fdf7e9' stroke-width='1.2'/>");
+        if (o.edit) out.push("<path class='ft-hit' data-link='p:" + esc(c.id) + ":" + esc(p.id) + "' d='" + d + "' stroke='transparent' stroke-width='26' fill='none'/>");
+        return;
+      }
       out.push("<path d='" + d + "' stroke='#f4e6c4' stroke-width='" + (w + 4) + "' fill='none' stroke-linecap='round' opacity='.85'/><path d='" + d + "' stroke='" + BARK + "' stroke-width='" + w + "' fill='none' stroke-linecap='round'/>");
       var half = w / 2 + 8;
       out.push("<path class='ft-arrow' d='M" + f(x2) + " " + f(y2 + 1) + " l" + f(-half) + " 19 h" + f(2 * half) + " z' fill='" + BARK + "' stroke='#fdf7e9' stroke-width='1.5'/>");
@@ -299,7 +305,7 @@
       if (!node.id) return;
       parentsOf(P, P[node.id]).forEach(function (pid) {
         var p = L.placed[pid];
-        if (p && !p.over && node.parents.indexOf(p) < 0) branch(node, p, !!node.side);
+        if (p && !p.over && node.parents.indexOf(p) < 0) branch(node, p, true);
       });
     });
     // partners: a dashed red line
