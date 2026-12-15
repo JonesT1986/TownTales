@@ -16,6 +16,7 @@ export function addonLines(a: any, treeTitle: string | null): string[] {
   if (a.history) out.push("Family history pages: the " + a.history + " family");
   const r = a.remembrance;
   if (r) out.push("Remembrance pages: " + Number(r.count || 0).toLocaleString("en-CA") + " names");
+  if (a.colour) out.push("Colour interior: every page printed in full colour");
   if (a.notes_pages) out.push(a.notes_pages + " lined Notes and Memories pages, added so your book reaches the printer's 24-page minimum");
   return out;
 }

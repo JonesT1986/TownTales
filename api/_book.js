@@ -500,6 +500,8 @@ function cover(town, prov, ms) {
 // Stripe Tax product codes (Dec 14 2026): printed books and printed add-on pages are physical goods; the PDF edition and its add-ons are digital books.
 const TAX_PRINT = 'txcd_99999999', TAX_DIGITAL = 'txcd_10302000';
 const ADDON_PRICE = { tree: [999, 'Family tree page'], history: [1499, 'Family history pages (up to 4)'], both: [1999, 'Family tree page + family history pages'], rem: [1299, 'Remembrance pages (up to 1,500 names)'] };
+// Colour interior add-on for PRINTED books (Travis, Dec 14 2026): $17.99, or $25.99 for a Big Book (120+ pages). Same tax code as the printed book.
+const COLOUR_PRICE = [1799, 2599], COLOUR_NAME = 'Colour interior (every page in full colour)';
 const toCents = (s) => { const m = String(s || '').replace(/,/g, '').match(/(\d+)(?:\.(\d{1,2}))?/); return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : 0; };
 async function earlyCheckout(res, url) {
   const id = String(url.searchParams.get('a') || ''), edition = String(url.searchParams.get('edition') || '');
@@ -520,15 +522,17 @@ async function earlyCheckout(res, url) {
     const emails = digital ? (Array.isArray(acc.digital_emails) && acc.digital_emails.length ? acc.digital_emails.slice(0, 10) : [acc.email]) : [];
     const items = [{ quantity: digital ? emails.length : 1, price_data: { currency: 'cad', unit_amount: toCents(ed.price), product_data: { tax_code: digital ? TAX_DIGITAL : TAX_PRINT, name: `${town.name}: a TownTales history (${ed.name.toLowerCase()})`, description: `The book as it is today, about ${acc.pages} pages${notes ? `, plus ${notes} lined Notes and Memories pages so it reaches the printer's 24-page minimum` : ''}. ${digital ? (emails.length > 1 ? `A PDF emailed to each of ${emails.length} people.` : 'A PDF, emailed to you.') : 'Printed to order. Free shipping in Canada.'}` } } }];
     const a = acc.addons || {};
+    const colour = !digital && url.searchParams.get('colour') === '1';
     // Digital books: nothing is printed, so every add-on is $5 (Travis, Dec 14 2026). Tree + history = 2 add-ons.
     const ap = (k) => (digital ? (k === 'both' ? 1000 : 500) : ADDON_PRICE[k][0]);
     const fam = a.tree && a.history ? 'both' : a.tree ? 'tree' : a.history ? 'history' : '';
     if (fam) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap(fam), product_data: { tax_code: digital ? TAX_DIGITAL : TAX_PRINT, name: ADDON_PRICE[fam][1], description: a.history ? `The ${a.history} family` : 'Added to your book' } } });
+    if (colour) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: COLOUR_PRICE[(Number(acc.pages) || 0) + notes >= BIG_PAGES ? 1 : 0], product_data: { tax_code: TAX_PRINT, name: COLOUR_NAME, description: 'Your printed book is made with colour pages throughout.' } } });
     if (a.remembrance) items.push({ quantity: 1, price_data: { currency: 'cad', unit_amount: ap('rem'), product_data: { tax_code: digital ? TAX_DIGITAL : TAX_PRINT, name: ADDON_PRICE.rem[1], description: `${Number(a.remembrance.count || 0).toLocaleString('en-CA')} names from ${town.name}` } } });
     const base = {
       mode: 'payment', client_reference_id: ('book_' + slug + '_early_' + edition).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 200), customer_email: acc.email,
       success_url: SITE + '/books/thanks' + (digital ? '?e=digital' : ''), cancel_url: SITE + '/' + slug + '/book#accept', line_items: items,
-      metadata: { accept: id, town: slug, edition: ed.base || edition, pages: acc.pages, ...(notes ? { notes_pages: notes } : {}), addons: JSON.stringify(a).slice(0, 480), ...(digital ? { copies: emails.length, send_to: emails.join(', ').slice(0, 480) } : {}) },
+      metadata: { accept: id, town: slug, edition: ed.base || edition, pages: acc.pages, ...(notes ? { notes_pages: notes } : {}), addons: JSON.stringify(a).slice(0, 480), ...(colour ? { colour: '1' } : {}), ...(digital ? { copies: emails.length, send_to: emails.join(', ').slice(0, 480) } : {}) },
     };
     if (!digital) Object.assign(base, { shipping_address_collection: { allowed_countries: ['CA'] }, phone_number_collection: { enabled: 'true' } });
     const post = (body) => fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + String(process.env.STRIPE_SECRET_KEY).trim(), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(bp.form(body)) }).then(async (x) => ({ ok: x.ok, j: await x.json().catch(() => ({})) }));
