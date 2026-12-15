@@ -1,4 +1,4 @@
-// admin-hub (Dec 8 2026): Today list, People list, private book review links. Dec 14: Orders (paid book orders). Deploy with JWT checks off.
+// admin-hub (Dec 8 2026): Today list, People list, private book review links. Dec 14: Orders (paid book orders), Family trees, Delete buttons. Deploy with JWT checks off.
 // Public routes (need only a review link token): review-info, review-pdf, review-answer.
 // Everything else needs header x-admin-key (same key as the api function). Sends no email.
 // deno-lint-ignore-file no-explicit-any
@@ -44,6 +44,7 @@ async function today() {
     ["books", "History books sent in", "book_uploads?status=eq.pending", ""],
     ["community", "Books to sell, waiting", "community_books?status=eq.pending", ""],
     ["notes", "Mistakes found in review copies", "review_notes?done=is.false", "review"],
+    ["trees", "Family trees started this week", "family_trees?created_at=gte." + wk, "trees"],
     ["requests", "Book requests this week", "book_interest?created_at=gte." + wk, "people"],
     ["optin", "Said yes to emails this week", "marketing_consent?created_at=gte." + wk, "people"],
   ];
@@ -103,6 +104,28 @@ async function peopleSave(b: any) {
   if (have.length) return json({ error: "That email is already on the list." }, 409);
   const r = await db("people", { method: "POST", body: JSON.stringify({ ...patch, email, sources: ["added by hand"] }) });
   return json({ person: r[0] });
+}
+
+// Every family tree, newest first, with how many people are in it and who started it.
+async function treesList() {
+  const trees: any[] = await db("family_trees?select=id,slug,title,surname,owner,owner_name,status,created_at,updated_at,family_people(count)&order=created_at.desc&limit=1000");
+  const ids = [...new Set(trees.map((t) => t.owner).filter((x) => UUID.test(x ?? "")))];
+  const mail: Record<string, string> = {};
+  await Promise.all(ids.map(async (id) => {
+    const r = await fetch(SB + "/auth/v1/admin/users/" + id, { headers: auth });
+    if (r.ok) mail[id] = (await r.json()).email || "";
+  }));
+  return { trees: trees.map((t) => ({ id: t.id, slug: t.slug, title: t.title, owner_name: t.owner_name, email: mail[t.owner] || "", status: t.status, created_at: t.created_at, updated_at: t.updated_at, people: t.family_people?.[0]?.count ?? 0 })) };
+}
+// Deletes one row by id. The database removes what hangs off it (links and notes, people in a tree).
+const DELETABLE: Record<string, string> = { "tree-del": "family_trees", "book-del": "review_books", "link-del": "review_links", "order-del": "book_orders" };
+async function del(a: string, id: string) {
+  if (!UUID.test(id ?? "")) return json({ error: "Bad id" }, 400);
+  const r = await db(DELETABLE[a] + "?id=eq." + id, { method: "DELETE" });
+  if (!r || !r[0]) return json({ error: "Already gone." }, 404);
+  // a review copy's PDF goes too
+  if (a === "book-del" && /^[0-9a-f-]{36}\.pdf$/.test(r[0].path ?? "")) await fetch(SB + "/storage/v1/object/review/" + r[0].path, { method: "DELETE", headers: auth });
+  return json({ ok: true });
 }
 
 async function reviewList() {
@@ -172,6 +195,8 @@ Deno.serve(async (req) => {
     if (a === "people") return json(await peopleList());
     if (a === "person-save") return await peopleSave(b);
     if (a === "books") return json(await reviewList());
+    if (a === "trees") return json(await treesList());
+    if (Object.hasOwn(DELETABLE, a)) return await del(a, b.id);
     if (a === "upload-url") return json(await uploadUrl());
     if (a === "book-add") {
       const title = str(b.title, 200), path = str(b.path, 80);

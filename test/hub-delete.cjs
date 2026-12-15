@@ -1,0 +1,43 @@
+// UI test for admin Review copies, Family trees and Delete buttons. Run: NODE_PATH=/tmp/jd/node_modules node test/hub-delete.cjs
+const { JSDOM } = require('jsdom'); const fs = require('fs'); const assert = require('assert');
+const dom = new JSDOM('<body><div id="out"></div></body>', { url: 'https://www.towntales.ca/#admin', runScripts: 'outside-only' });
+const w = dom.window; w.sessionStorage.setItem('tt-admin', 'k');
+let books = [{ id: 'b1', title: 'test', created_at: '2026-12-10T22:44:27Z', review_links: [{ id: 'l1', token: 'tok', name: 'Bob', expires_at: '2099-01-01T00:00:00Z', review_notes: [{ id: 'n1', page: '3', note: 'typo', done: false }] }] }];
+let trees = [{ id: 't1', slug: 'smith-ab12', title: 'The <b>Smith</b> Family', owner_name: 'Sam', email: 's@x.ca', status: 'published', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), people: 4 },
+  { id: 't2', slug: 'old', title: 'Old', owner_name: '', email: '', status: 'draft', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', people: 1 }];
+const calls = [];
+w.fetch = (url, init) => { const b = JSON.parse(init.body); calls.push(b);
+  if (b.action === 'book-del') books = books.filter((x) => x.id !== b.id);
+  if (b.action === 'link-del') books.forEach((x) => (x.review_links = x.review_links.filter((l) => l.id !== b.id)));
+  if (b.action === 'tree-del') trees = trees.filter((x) => x.id !== b.id);
+  const out = b.action === 'books' ? { books: JSON.parse(JSON.stringify(books)) } : b.action === 'trees' ? { trees: JSON.parse(JSON.stringify(trees)) } : { ok: true };
+  return Promise.resolve({ ok: true, json: () => Promise.resolve(out) }); };
+w.confirm = () => true;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const out = () => w.document.getElementById('out');
+const T = { P: { admin: () => '<div class="tabs" role="tablist"><button role="tab" data-t="towns">Towns</button></div>' }, A: {}, esc, LIVE: true, at: 'review', route: () => { out().innerHTML = T.A[T.at](); } };
+w.TTapp = T; w.ttAdmFocus = 1;
+w.eval(fs.readFileSync('towntales-hub.js', 'utf8'));
+const tick = () => new Promise(r => setTimeout(r, 20));
+const q = (s) => out().querySelector(s);
+(async () => {
+  assert(/data-t="trees"/.test(T.P.admin()) && /data-t="review"/.test(T.P.admin()), 'tabs added');
+  T.route(); await tick();
+  assert(/test/.test(out().textContent) && /1 link/.test(out().textContent) && /1 to fix/.test(out().textContent));
+  assert(!q('[data-hub="l-copy"]'), 'links hidden until opened');
+  q('[data-hub="rv-open"][data-id="b1"]').click(); await tick();
+  assert(q('[data-hub="l-copy"]') && /typo/.test(out().textContent));
+  q('[data-what="link-del"]').click(); await tick(); await tick();
+  assert.deepEqual(calls.filter(c => c.action === 'link-del')[0], { action: 'link-del', id: 'l1' });
+  assert(/0 links/.test(out().textContent));
+  q('[data-what="book-del"]').click(); await tick(); await tick();
+  assert.deepEqual(calls.filter(c => c.action === 'book-del')[0], { action: 'book-del', id: 'b1' });
+  assert(/No review copies/.test(out().textContent));
+  T.at = 'trees'; T.route(); await tick();
+  assert(/The <b>Smith<\/b> Family/.test(out().textContent) && !q('b b'), 'tree names escaped');
+  assert(/s@x\.ca/.test(out().textContent) && /4 people/.test(out().textContent) && /New/.test(out().textContent) && /Draft/.test(out().textContent));
+  assert.equal(q('a[href="/#fam-smith-ab12"]').textContent, 'View');
+  q('[data-what="tree-del"][data-id="t2"]').click(); await tick(); await tick();
+  assert(/^1 family tree\./.test(out().querySelectorAll('p')[1].textContent));
+  console.log('hub Review copies, Family trees, Delete: all checks passed'); process.exit(0);
+})().catch(e => { console.error('FAIL', e.message); process.exit(1); });
