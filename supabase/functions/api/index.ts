@@ -11,6 +11,7 @@ import { remQueue, remModerate, clipQueue, clipModerate, clipItem, clipTranscrib
 import { linksStatus, readLink } from "./links.ts";
 import { stripeWebhook, honourQueue, honourModerate } from "./honour.ts";
 import { bookQueue, bookModerate } from "./books.ts";
+import { fixDraft, fixApply } from "./fix.ts";
 import { buildEntries, type ArchiveItem, type ModelReply } from "./timeline.ts";
 import { reports, reportResolve, reportDelete, moderateBulk, settings, rebuildDue, contacts, waitlist, waitlistRemove } from "./admin.ts";
 
@@ -101,6 +102,8 @@ Deno.serve(async (req) => {
   if (action === "reports") return reports(ctx, body);
   if (action === "report-resolve") return reportResolve(ctx, body);
   if (action === "report-delete") return reportDelete(ctx, body);
+  if (action === "fix-draft") return fixDraft({ ...ctx, ai: askFix }, body);
+  if (action === "fix-apply") return fixApply(ctx, body);
   if (action === "moderate-bulk") return moderateBulk(ctx, body);
   if (action === "settings") return settings(ctx, body);
   if (action === "honour-queue") return honourQueue(ctx, body);
@@ -109,6 +112,19 @@ Deno.serve(async (req) => {
   if (action === "book-moderate") return bookModerate(ctx, body);
   return json({ error: "Unknown action" }, 404);
 });
+
+// "Fix this page" drafts (fix.ts). searches > 0 lets the AI check a disputed fact on the web.
+async function askFix(system: string, user: string, searches: number) {
+  if (searches) return claudeSearch(system, user, searches);
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", signal: AbortSignal.timeout(90_000),
+    headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 8000, system, messages: [{ role: "user", content: user }] }),
+  });
+  if (!r.ok) throw new Error("Claude API " + r.status);
+  const text = ((await r.json()).content ?? []).map((c: any) => c.text ?? "").join("");
+  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+}
 
 async function ingest(body: any) {
   const t = body.town ?? {};
