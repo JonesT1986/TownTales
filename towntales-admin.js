@@ -13,7 +13,7 @@
   var A = T.A, P = T.P, live = T.live, DB = T.DB, route = T.route, town = T.town, esc = T.esc, KINDS = T.KINDS, pending = T.pending, LIVE = T.LIVE, loadedTowns = T.loadedTowns;
 
   var qf = { town: "", src: "", sel: new Set() }, editing = "";
-  var rf = { show: "open", data: null, err: "" };
+  var rf = { show: "open", data: null, err: "" }, drafts = {};
   var settings = null, settingsErr = false, focusMiss = "";
 
   var SRC = { link: "Link reader", visitor: "Visitor upload", research: "Town research", other: "Other" };
@@ -172,11 +172,26 @@
   }
 
   /* ---------- problem reports ---------- */
+  function errText(e) { try { return JSON.parse(e.message).error || e.message; } catch (x) { return e.message; } }
   function hasKey() { try { return !!(sessionStorage.getItem("tt-admin") || localStorage.getItem("tt-admin-saved")); } catch (e) { return false; } }
   function loadReports() {
     if (rf.loading) return; rf.loading = true; rf.err = "";
     live.api("reports", { show: rf.show }).then(function (r) { rf.loading = false; rf.data = r.reports || []; route(); },
       function (e) { rf.loading = false; rf.data = []; rf.err = e.message; route(); });
+  }
+  // "Draft a fix" (Dec 16 2026): shows old and new wording; nothing changes until Approve.
+  function draftBox(r) {
+    var d = drafts[r.id]; if (r.done || !d) return "";
+    if (d.loading) return '<p class="muted" role="status">Looking into it… this can take a minute or two.</p>';
+    if (d.err) return '<div class="notice warn"><p>' + esc(d.err) + "</p></div>";
+    var link = d.source_url ? ' <a href="' + esc(d.source_url) + '" target="_blank" rel="noopener noreferrer">Source checked</a>' : "";
+    return '<div class="notice info" style="overflow-wrap:anywhere"><p><b>Suggested fix.</b> ' + esc(d.note) + link + "</p>" +
+      d.changes.map(function (c) {
+        return Object.keys(c.fields).map(function (k) {
+          return "<p><b>" + esc((c.table === "items" ? "Archive item" : "Timeline") + " · " + c.name + " · " + k) + "</b><br>Now: <del>" + esc(c.before[k] || "(empty)") + "</del><br>New: <ins>" + esc(c.fields[k]) + "</ins></p>";
+        }).join("");
+      }).join("") +
+      (d.changes.length ? '<div class="btns"><button class="btn sm" data-tta="fix-ok" data-id="' + esc(r.id) + '">Approve</button><button class="btn sm alt" data-tta="fix-no" data-id="' + esc(r.id) + '">Reject</button></div>' : "<p>No change to approve.</p>") + "</div>";
   }
   A.reports = function () {
     if (!LIVE) return '<p class="muted">Problem reports are only stored on the live site.</p>';
@@ -198,7 +213,8 @@
         (r.done ? '<span class="pill doc">Resolved ' + esc(res) + "</span>" : (urgent(r) ? '<span class="pill new" style="background:#8A2D14;color:#fff">Urgent</span> ' : "") + '<span class="pill new">Open</span>') + "</span></div>" +
         '<p class="tta-text">' + esc(r.text) + "</p>" +
         '<dl class="kv">' + (r.town ? "<dt>Town</dt><dd>" + esc(r.town) + "</dd>" : "") + '<dt>From</dt><dd>' + esc(r.name || "(no name)") + (r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</dd><dt>Sent</dt><dd>" + esc(when) + "</dd></dl>" +
-        '<div class="btns">' + (r.done ? '<button class="btn sm alt" data-tta="rep-reopen" data-id="' + esc(r.id) + '">Reopen</button>' : '<button class="btn sm" data-tta="rep-resolve" data-id="' + esc(r.id) + '">Resolve</button>') +
+        draftBox(r) +
+        '<div class="btns">' + (r.done ? '<button class="btn sm alt" data-tta="rep-reopen" data-id="' + esc(r.id) + '">Reopen</button>' : '<button class="btn sm" data-tta="rep-resolve" data-id="' + esc(r.id) + '">Resolve</button><button class="btn sm alt" data-tta="fix-draft" data-id="' + esc(r.id) + '">Draft a fix</button>') +
         '<button class="btn sm alt" data-tta="rep-delete" data-id="' + esc(r.id) + '">Delete</button></div></div>';
     }).join("") : '<div class="empty">' + (rf.show === "all" ? "No problem reports yet." : "No open problem reports.") + "</div>";
     applyFocus("report-");
@@ -418,6 +434,22 @@
         T.S.items = T.S.items.map(function (x) { return x.id === id ? Object.assign({}, x, r.item) : x; });
         editing = ""; route(); setTimeout(function () { msg("Saved. Press Publish when you're ready.", true); }, 50);
       }, function (e) { b.disabled = false; em("That didn't work: " + e.message); });
+      return;
+    }
+    if (a === "fix-draft") {
+      if (drafts[id] && drafts[id].loading) return;
+      drafts[id] = { loading: true }; route();
+      live.api("fix-draft", { id: id }).then(function (r) { drafts[id] = r; route(); },
+        function (e) { drafts[id] = { err: errText(e) }; route(); });
+      return;
+    }
+    if (a === "fix-no") { delete drafts[id]; return route(); }
+    if (a === "fix-ok") {
+      b.disabled = true;
+      live.api("fix-apply", { id: id, changes: drafts[id].changes }).then(function () {
+        delete drafts[id]; rf.data = null; loadedTowns.clear(); route();
+        setTimeout(function () { msg("Fixed and resolved. The town page updates within about an hour.", true); }, 600);
+      }, function (e) { b.disabled = false; msg(errText(e)); });
       return;
     }
     if (a === "rep-resolve" || a === "rep-reopen") {
