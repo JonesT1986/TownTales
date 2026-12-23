@@ -154,6 +154,10 @@
       "destination": "/api/remembrance?donatethanks=1"
     },
     {
+      "source": "/honour/checkout",
+      "destination": "/api/extra?kind=honourpay"
+    },
+    {
       "source": "/family-photos/checkout",
       "destination": "/api/extra?kind=photopack"
     },
