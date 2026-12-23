@@ -24,7 +24,7 @@ http.createServer(async (req, res) => {
   if (u.pathname.startsWith('/api/')) { req.url = u.pathname + u.search; return handler(u.pathname.slice(5).replace(/\.js$/, ''))(req, res); }
   const f = path.join(ROOT, u.pathname);
   if (f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile()) {
-    const type = { '.js': 'application/javascript', '.css': 'text/css', '.txt': 'text/plain', '.html': 'text/html' }[path.extname(f)] || 'application/octet-stream';
+    const type = { '.js': 'application/javascript', '.css': 'text/css', '.txt': 'text/plain', '.html': 'text/html', '.svg': 'image/svg+xml' }[path.extname(f)] || 'application/octet-stream';
     res.writeHead(200, { 'content-type': type }); return res.end(fs.readFileSync(f));
   }
   res.writeHead(404); res.end('not found');

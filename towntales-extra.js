@@ -150,14 +150,14 @@ var TT_SHOWN = Date.now();
     if (!h1 || $("#tt-goal", view)) return;
     var sec = document.createElement("section"); sec.id = "tt-goal"; sec.className = "wrap"; sec.hidden = true;
     var top = h1; while (top.parentNode && top.parentNode !== view) top = top.parentNode;
-    view.insertBefore(sec, top.nextSibling);
+    var fam = $(".tx-search", view); view.insertBefore(sec, fam ? fam.nextSibling : top.nextSibling);
     goalRpc("book_progress", { p_town: t.slug }).then(function (p) {
       if (!p || !p.levels) return;
-      var n = goalNext(p), url = "/" + encodeURIComponent(t.slug) + "/book";
+      var n = goalNext(p), full = p.levels[0].have >= p.levels[0].pages, url = "/" + encodeURIComponent(t.slug) + "/book";
       sec.innerHTML = '<div style="border:3px solid var(--ink);background:var(--card);box-shadow:5px 5px 0 var(--wheat);padding:16px 18px;margin-top:14px;display:flex;flex-direction:column;gap:10px">' +
         '<b style="font:900 1.5rem/1.1 var(--display);text-transform:uppercase">' + esc(p.name) + "'s book: " + n.have + " of " + n.pages + " pages</b>" + goalMeter(n.have, n.pages) +
         "<span>" + (p.mainStreet ? "✓ Old Main Street photo found" : "<b>Wanted: an old Main Street photo</b> for the cover") + " · " + p.photos + " of " + n.photos + " photos</span>" +
-        '<div class="btns"><a class="btn" id="tt-buy" href="' + url + (BOOK_READY[t.slug] ? "#order" : "#accept") + '" style="font-size:1.15rem">' + (BOOK_READY[t.slug] ? "Buy the book" : "Buy the book now") + '</a>' + (p.votingOpen ? '<a class="btn alt" href="' + url + '#vote">Vote to print · ' + Math.min(p.yes, 5) + ' of 5</a>' : '<a class="btn alt" href="#upload">Add to the book</a>') +
+        '<div class="btns"><a class="btn" id="tt-buy" href="' + (BOOK_READY[t.slug] ? url + "#order" : full ? url + "#accept" : "#door-" + esc(t.slug)) + '" style="font-size:1.15rem">' + (BOOK_READY[t.slug] || full ? "Buy the book" : "Add to the book") + '</a><a class="btn alt" href="' + url + '#request">Join the free waiting list</a>' +
         '<a class="btn alt" href="' + url + '#goals">See what\'s needed</a></div></div>';
       sec.hidden = false;
     }).catch(function () {});
@@ -176,26 +176,12 @@ var TT_SHOWN = Date.now();
       put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Get the ' + esc(tn) + ' Book</h2><p>' + esc(tn) + "'s history in one book: the timeline, the people, the cemeteries and the teams, with every source. See what's inside first.</p>" +
         '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book">See the book</a><a class="btn alt" href="/' + esc(t.slug) + '/book#order">Buy a copy</a></div>');
     };
-    var ask = function () {
-      put('<p class="eyebrow">The ' + esc(tn) + ' Book</p><h2>Get the ' + esc(tn) + ' history book</h2><p>Buy it now as it is today, or join the free waiting list for the full book.</p>' +
-        '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/book#accept">Buy the book now</a><a class="btn alt" href="/' + esc(t.slug) + '/book#request">Join the waiting list</a></div>');
-    };
     goalBar(t);
-    if (PULLED_BOOKS[t.slug]) return ask();
+    if (PULLED_BOOKS[t.slug]) return; // the goal box at the top covers towns without a finished book
     fetch(SB + "/rest/v1/town_books?slug=eq." + encodeURIComponent(t.slug) + "&select=slug", { headers: H() })
       .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (rows) { if (rows && rows.length) { BOOK_READY[t.slug] = true; var b = $("#tt-buy"); if (b) { b.href = "/" + encodeURIComponent(t.slug) + "/book#order"; b.textContent = "Buy the book"; } } rows && rows.length ? ready() : ask(); })
-      .catch(function () { ask(); });
-  }
-
-  /* ---------- 10b: family histories on the town page ---------- */
-  function familyBlock(t) {
-    var view = $("#view"); if (!view || $("#tt-famhist", view)) return;
-    var anchor = $("#history", view); if (!anchor) return;
-    var tn = townName(), sec = document.createElement("section"); sec.className = "wrap"; sec.id = "tt-famhist";
-    sec.innerHTML = '<div class="grow" style="max-width:none"><p class="eyebrow">Family histories</p><h2>Is your family part of ' + esc(tn) + "'s story?</h2><p>Send your family's pages from an old history book, then let relatives add what's new or fix what's wrong.</p>" +
-      '<div class="btns"><a class="btn" href="/' + esc(t.slug) + '/family-history">Family histories of ' + esc(tn) + "</a></div></div>";
-    anchor.parentNode.insertBefore(sec, anchor);
+      .then(function (rows) { if (rows && rows.length) { BOOK_READY[t.slug] = true; var b = $("#tt-buy"); if (b) { b.href = "/" + encodeURIComponent(t.slug) + "/book#order"; b.textContent = "Buy the book"; } } if (rows && rows.length) ready(); })
+      .catch(function () {});
   }
 
   /* ---------- 11: RM page forms (Nov 28 2026) ---------- */
@@ -1374,7 +1360,7 @@ var TT_SHOWN = Date.now();
     if (!grow || $("#tt-homebooks", view)) return;
     var sec = document.createElement("section");
     sec.id = "tt-homebooks"; sec.className = "wrap";
-    sec.innerHTML = '<div class="grow" style="max-width:none"><p class="eyebrow">TownTales books</p><h2>Buy a town history book</h2>' +
+    sec.innerHTML = '<div class="grow" style="max-width:none"><p class="eyebrow">TownTales books</p><h2>Town history books</h2>' +
       "<p>Each town's page becomes a printed or digital history book, with every source. <b>The more history is added to a town's page, the better its book will be.</b> Printed to order, free shipping in Canada.</p>" +
       '<div class="btns"><a class="btn" href="/books">See the books</a><a class="btn alt" href="#upload">Add to your town\'s page</a></div></div>' +
       '<div class="grow" style="max-width:none;margin-top:18px"><p class="eyebrow">Community books</p><h2>History books by local people</h2>' +
@@ -1385,7 +1371,7 @@ var TT_SHOWN = Date.now();
       list = (list || []).filter(function (p) { return p && p.levels; });
       if (!list.length || !sec.isConnected) return;
       var box = document.createElement("div"); box.className = "grow"; box.style.cssText = "max-width:none;margin-bottom:18px";
-      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Towns closest to a book</h2><p>64 pages makes a book (paperback or hardcover) and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
+      box.innerHTML = '<p class="eyebrow">Book goals</p><h2>Books people are building</h2><p>People have started adding to these towns. 64 pages makes a book (paperback or hardcover) and 120 a Big Book. Each also needs an old Main Street photo.</p>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:10px">' + list.map(function (p) {
           var n = goalNext(p);
           return '<a href="/' + encodeURIComponent(p.town) + '/book#goals" style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);background:var(--card);padding:12px;text-decoration:none;color:var(--ink)"><b style="font:900 1.35rem/1 var(--display);text-transform:uppercase">' + esc(p.name) + "</b>" + goalMeter(n.have, n.pages) +
@@ -1582,7 +1568,7 @@ var TT_SHOWN = Date.now();
       var h = (location.hash || "").slice(1);
       if (h === "admin" || h.indexOf("admin/") === 0) return adminBlock();
       var t = currentTown(); if (!t) { homeBooksBlock(); return recentBlock(); }
-      if (t.archive) clipBlock(t); else { rmLink(t); rmBlock(t); teamsBlock(t); bookBlock(t); familyBlock(t); }
+      if (t.archive) clipBlock(t); else { rmLink(t); rmBlock(t); teamsBlock(t); bookBlock(t); }
     } catch (e) { if (window.console) console.error("towntales-extra", e); }
   }
   function boot() {

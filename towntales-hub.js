@@ -43,14 +43,16 @@
     ["When is the book ready?", "Hi, thanks for asking! Your town's book gets built once enough history has been gathered. You're on the list and will get an email when it's ready. Photos and family stories get it there faster."],
     ["Mistake fixed", "Hi, thanks for catching that. It's been fixed."],
     ["Remove something", "Hi, thanks for letting us know. We've taken it down."],
-    ["Printed book timing", "Hi, printed books are made after you order and take 4 to 6 weeks to arrive. If yours arrives damaged or misprinted, we replace it free."],
+    ["Printed book timing", "Hi, printed books are made after you order and take 4 to 6 weeks to arrive. If yours arrives damaged or misprinted, email us photos within 14 days of delivery and we'll arrange a replacement copy."],
   ];
   A.today = function () {
     var n = need("today"); if (n) return n;
-    var rows = data.today.rows.filter(function (r) { return r.n; });
+    var FIRST = ["urgent", "orders", "honour", "uploads", "memphotos", "pages", "memorials", "reports"], GO = window.ttAdminGo || {}; // paid work and private-info reports come first
+    var rank = function (r) { var i = FIRST.indexOf(r.key); return i < 0 ? 99 : i; };
+    var rows = data.today.rows.filter(function (r) { return r.n; }).sort(function (a, b) { return rank(a) - rank(b); });
     var list = rows.length ? rows.map(function (r) {
-      return '<div class="qitem"><div class="top"><h3>' + r.n + " · " + esc(r.label) + "</h3>" + (r.tab ? '<button class="btn sm" data-act="tab" data-t="' + r.tab + '">Open</button>' : "") + "</div>" +
-        (r.tab ? "" : '<p class="small muted">Look further down this page.</p>') + "</div>";
+      return '<div class="qitem"><div class="top"><h3>' + r.n + " · " + esc(r.label) + "</h3>" + (r.tab ? '<button class="btn sm" data-act="tab" data-t="' + r.tab + '">Open</button>' : GO[r.key] ? '<button class="btn sm" data-ttgo="' + esc(r.key) + '">Open</button>' : "") + "</div>" +
+        (r.tab || GO[r.key] ? "" : '<p class="small muted">Look further down this page.</p>') + "</div>";
     }).join("") : '<div class="empty">Nothing new. You\'re caught up.</div>';
     var failed = data.today.rows.some(function (r) { return r.n === null; }) ? '<p class="small muted">Some counts couldn\'t load.</p>' : "";
     return '<p><button class="btn sm alt" data-hub="retry" data-n="today">Refresh</button></p><div class="stack">' + list + "</div>" + failed +
@@ -63,7 +65,7 @@
   var ROW = "border-bottom:1px solid var(--rule);padding:7px 2px;overflow-wrap:anywhere";
   var MINI = "border:0;background:none;padding:6px 8px;font:700 .85rem var(--body);cursor:pointer;text-decoration:underline;color:";
   // Orders (Dec 14 2026): every paid book order, recorded by the book-orders function. Nothing here prints or emails anything.
-  var EDN = { paperback: "Paperback", hardcover: "Hardcover", digital: "Digital (PDF)" };
+  var EDN = { paperback: "Paperback", hardcover: "Hardcover", digital: "Digital (PDF)", photos: "50 more family photos" };
   function when(t) { try { return new Date(t).toLocaleString("en-CA", { timeZone: "America/Regina", dateStyle: "medium", timeStyle: "short" }); } catch (e) { return String(t).slice(0, 16); } }
   function money(c, cur) { return c == null ? "" : "$" + (c / 100).toFixed(2) + " " + String(cur || "cad").toUpperCase(); }
   function addonLines(a) {
@@ -85,10 +87,10 @@
     return [s.name, s.line1, s.line2, [s.city, s.province, s.postal].filter(Boolean).join(" "), s.country, o.phone ? "Phone " + o.phone : ""].filter(Boolean).join("\n");
   }
   function orderCard(o) {
-    var done = !!o.done_at, ad = addonLines(o.addons), digital = o.edition === "digital";
+    var done = !!o.done_at, ad = addonLines(o.addons), digital = o.edition === "digital", pack = o.edition === "photos";
     var send = digital ? "<p class=\"small\"><b>Email the PDF to (" + (o.send_to ? o.send_to.length : 1) + "):</b><br>" + esc((o.send_to && o.send_to.length ? o.send_to : [o.email]).join("\n")).replace(/\n/g, "<br>") + "</p>" : "";
-    var ship = !digital && o.ship ? "<p class=\"small\"><b>Ship to:</b><br>" + esc(addressText(o)).replace(/\n/g, "<br>") + '</p><button class="btn sm alt" data-hub="o-copy" data-id="' + o.id + '">Copy address</button>' : (!digital ? '<p class="small muted">No shipping address was saved. Check the payment in Stripe.</p>' : "");
-    return '<div class="qitem"><div class="top"><h3>' + esc(o.town || "(town?)") + " · " + esc(EDN[o.edition] || o.edition || "?") + (o.copies > 1 ? " × " + o.copies : "") + "</h3><span>" +
+    var ship = pack ? "" : !digital && o.ship ? "<p class=\"small\"><b>Ship to:</b><br>" + esc(addressText(o)).replace(/\n/g, "<br>") + '</p><button class="btn sm alt" data-hub="o-copy" data-id="' + o.id + '">Copy address</button>' : (!digital ? '<p class="small muted">No shipping address was saved. Check the payment in Stripe.</p>' : "");
+    return '<div class="qitem"><div class="top"><h3>' + (pack ? "" : esc(o.town || "(town?)") + " · ") + esc(EDN[o.edition] || o.edition || "?") + (o.copies > 1 ? " × " + o.copies : "") + "</h3><span>" +
       (done ? '<span class="pill doc">Done ' + esc(when(o.done_at)) + "</span>" : '<span class="pill new">To do</span>') + "</span></div>" +
       '<p class="small">Paid ' + esc(when(o.paid_at)) + " · " + esc(money(o.amount_cents, o.currency)) + (o.pages ? " · " + o.pages + " pages when ordered" : "") + "<br>" +
       (o.confirm_sent_at ? '<span class="muted">Confirmation email sent to the buyer.</span><br>' : '<span class="muted">No confirmation email was sent. Write to them yourself if needed.</span><br>') +

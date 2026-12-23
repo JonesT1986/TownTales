@@ -26,7 +26,7 @@
       var people = r[0].filter(function (m) { return word.test(m.name || "") || word.test(m.maiden_name || ""); });
       var items = r[1].filter(function (i) { return word.test((i.title || "") + " " + (i.body || "") + " " + (i.contributor || "")); });
       if (!people.length && !items.length) {
-        out.innerHTML = "<p>Nothing for <b>" + esc(q) + '</b> here yet. <a href="#door-' + esc(slug) + '">Share a photo or story</a> or <a href="/' + esc(slug) + '/remembrance">add a family member</a>.</p>'; return;
+        out.innerHTML = "<p>Nothing for <b>" + esc(q) + '</b> here yet. <a href="#door-' + esc(slug) + '">Share a photo or story</a> or <a href="/' + esc(slug) + '/remembrance/add">add a family member</a>.</p>'; return;
       }
       var list = function (title, rows) {
         if (!rows.length) return "";
@@ -35,16 +35,16 @@
       };
       out.innerHTML = list("Remembered here", people.map(function (m) {
         var d = [m.birth_date_label, m.death_date_label].filter(Boolean).join(" – ");
-        return '<li><a href="/' + esc(slug) + "/remembrance/" + enc(m.id) + '">' + esc(m.name) + "</a>" + (d ? " <span>" + esc(d) + "</span>" : "") + "</li>";
-      })) + list("Photos and stories", items.map(function (i) {
+        return '<li><a href="/' + esc(slug) + "/remembrance/" + enc(m.id) + '">' + esc(m.name) + "</a>" + (d ? " <span>" + esc(d) + "</span>" : "") + ' <a class="tx-add" href="#fam-new~' + esc(slug) + "~" + enc(m.id) + '">Add to my tree</a></li>';
+      })) + (people.length ? '<p><b>Is this your family?</b> Start a tree with them. It\'s free, and you don\'t need an account to begin.</p>' : "") + list("Photos and stories", items.map(function (i) {
         return '<li><a href="/' + esc(slug) + "#i-" + esc(i.id) + '">' + esc(i.title || i.kind) + "</a>" + (i.date_label ? " <span>" + esc(i.date_label) + "</span>" : "") + "</li>";
       }));
     }).catch(function () { out.innerHTML = "<p>Couldn't search just now. Please try again.</p>"; });
   }
 
-  function searchBox(slug) {
+  function searchBox(slug, name) {
     var s = document.createElement("section"); s.className = "wrap tx tx-search";
-    s.innerHTML = '<form class="formbox" novalidate><label for="tx-q"><b>Search your last name</b></label><div class="tx-row"><input type="text" id="tx-q" autocomplete="family-name" placeholder="Last name"><button class="btn" type="submit">Search</button></div><div class="tx-out" role="status"></div></form>';
+    s.innerHTML = '<form class="formbox" novalidate><h2>Is your family from ' + esc(name) + '?</h2><label for="tx-q">Search your last name to find people and stories</label><div class="tx-row"><input type="text" id="tx-q" autocomplete="family-name" placeholder="Last name"><button class="btn" type="submit">Search</button></div><div class="tx-out" role="status"></div><div class="btns" style="margin-top:12px"><a class="btn alt" href="#fam-new~' + esc(slug) + '">Start your family tree</a><a class="btn alt" href="/' + esc(slug) + '/family-history">Family histories</a></div></form>';
     s.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); search(slug, s.querySelector("input").value, s.querySelector(".tx-out")); });
     return s;
   }
@@ -99,14 +99,16 @@
     var door = view.querySelector('section.feature a[href^="#door-"]'), history = view.querySelector("section#history");
     if (!door || !history) return;
     var slug = door.getAttribute("href").slice(6);
-    history.parentNode.insertBefore(searchBox(slug), history);
+    var h1 = view.querySelector("h1"), name = h1 ? h1.textContent.split(",")[0].trim() : "this town";
+    var top = door.closest("section"), goal = view.querySelector("#tt-goal");
+    top.parentNode.insertBefore(searchBox(slug, name), goal || top.nextSibling); // family first, right under the town's name
     var ask = askBox(slug);
     history.parentNode.insertBefore(ask, history.nextSibling);
     ask.parentNode.insertBefore(keepGoing(slug), ask.nextSibling);
   }
 
   var css = document.createElement("style");
-  css.textContent = ".tx{margin-top:18px;margin-bottom:18px}.tx-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.tx-row input{flex:1 1 200px}.tx-list{padding-left:18px;line-height:1.9}.tx-list span{opacity:.7;font-size:.92em}";
+  css.textContent = ".tx{margin-top:18px;margin-bottom:18px}.tx-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.tx-row input{flex:1 1 200px}.tx-list{padding-left:18px;line-height:1.9}.tx-list span{opacity:.7;font-size:.92em}.tx-add{white-space:nowrap;font-size:.92em;font-weight:700;margin-left:6px}.tx-search h2{margin:0 0 8px}";
   document.head.appendChild(css);
   var view = document.getElementById("view");
   if (view && window.MutationObserver) new MutationObserver(place).observe(view, { childList: true, subtree: true });

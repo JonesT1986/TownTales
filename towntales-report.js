@@ -117,6 +117,7 @@
     ".tt-r-hp{position:absolute;left:-9999px;width:1px;height:1px}.tt-r-msg{margin:0;color:#8A2D14}.tt-r-msg:empty{display:none}" +
     ".tt-r-btns{display:flex;gap:10px;flex-wrap:wrap}.tt-r-ok{font-weight:bold;margin:10px 0}" +
     ".tt-fix-btn{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:900;font:inherit;font-size:.85rem;font-weight:bold;padding:9px 14px;border:2px solid #2E251D;border-radius:999px;background:#FBF4E4;color:#2E251D;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}" +
+    "@media(max-width:760px){.tt-fix-btn{position:static;display:block;margin:14px auto 18px}}" + // on phones it sits at the bottom of the page instead of covering text
     ".tt-fix-panel{position:fixed;left:10px;right:10px;bottom:10px;z-index:9000;max-width:420px;max-height:85vh;overflow:auto;background:#FBF4E4;color:#2E251D;padding:0 0 12px;box-shadow:0 6px 30px rgba(0,0,0,.4)}" +
     ".tt-fix-panel .tt-report{margin:0 0 8px}.tt-fix-panel>.btn{margin-left:14px;color:#2E251D}.tt-fix-panel .tt-r-ok{padding:14px}" +
     ".tt-fix-btn[hidden],.tt-fix-panel[hidden]{display:none}@media print{.tt-fix-btn,.tt-fix-panel{display:none}}";

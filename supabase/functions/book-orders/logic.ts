@@ -1,7 +1,7 @@
 // book-orders (Dec 14 2026): records PAID book orders from Stripe so they show on the admin Orders tab.
 // It writes one row per paid checkout, then emails the buyer a confirmation and sends Travis a short notice (once per new order). It prints nothing.
 // deno-lint-ignore-file no-explicit-any
-import { adminMail, confirmationMail, sendMail } from "./mail.ts";
+import { adminMail, confirmationMail, photoPackMail, photoPackNotice, sendMail } from "./mail.ts";
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
 function safeEq(a: string, b: string) {
@@ -69,6 +69,7 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
   let ev: any; try { ev = JSON.parse(raw); } catch { return { status: 400, body: { error: "Bad JSON" } }; }
   if (ev.type !== "checkout.session.completed" && ev.type !== "checkout.session.async_payment_succeeded") return { status: 200, body: { ok: true, ignored: ev.type } };
   const s = ev.data?.object ?? {};
+  if (/^famphotos_/.test(str(s.client_reference_id, 220))) return await photoPack(s, env, fetchFn);
   if (!/^book_/.test(str(s.client_reference_id, 220))) return { status: 200, body: { ok: true, ignored: "not a book order" } };
   if (s.payment_status !== "paid") return { status: 200, body: { ok: true, waiting: s.payment_status } };
   const h = { apikey: env.key, Authorization: "Bearer " + env.key, "Content-Type": "application/json" };
@@ -91,6 +92,39 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
     try { await emails(made, env, fetchFn, h); } catch (e) { console.error("book-orders email", String((e as Error).message).slice(0, 300)); }
   }
   return { status: 200, body: { ok: true, recorded: row.stripe_session_id, new: !!made } };
+}
+
+// Family photo pack (Dec 23 2026): 50 more family photos on one tree. The pack row is what raises the limit, so it is written first.
+// A finished row also goes in book_orders so the sale shows on the admin Orders tab (nothing to print or send).
+async function photoPack(s: any, env: Env, fetchFn: typeof fetch): Promise<{ status: number; body: any }> {
+  if (s.payment_status !== "paid") return { status: 200, body: { ok: true, waiting: s.payment_status } };
+  const h = { apikey: env.key, Authorization: "Bearer " + env.key, "Content-Type": "application/json" };
+  const tree = str(s.metadata?.tree, 60);
+  if (!UUID.test(tree)) { console.error("photo pack without a tree", str(s.id, 200)); return { status: 200, body: { ok: true, ignored: "no tree" } }; }
+  const n = Math.floor(Number(s.metadata?.photos)), photos = n >= 1 && n <= 500 ? n : 50;
+  const tr = await fetchFn(`${env.sb}/rest/v1/family_trees?id=eq.${tree}&select=id,slug,title`, { headers: h });
+  if (!tr.ok) return { status: 500, body: { error: "Could not read the tree" } };
+  const t = (await tr.json())[0] ?? null; // deleted while paying: keep the payment on record so it can be refunded
+  const money = { amount_cents: Number.isFinite(s.amount_total) ? s.amount_total : null, currency: str(s.currency, 10) || null };
+  const email = str(s.customer_details?.email, 200) || null, sid = str(s.id, 200);
+  const once = { ...h, Prefer: "resolution=ignore-duplicates,return=representation" };
+  const w = await fetchFn(`${env.sb}/rest/v1/family_photo_packs?on_conflict=stripe_session_id`, { method: "POST", headers: once, body: JSON.stringify({ stripe_session_id: sid, tree: t ? t.id : null, photos, email, ...money }) });
+  if (!w.ok) { console.error("photo pack write", (await w.text()).slice(0, 300)); return { status: 500, body: { error: "Could not save" } }; }
+  const now = new Date().toISOString();
+  const o = await fetchFn(`${env.sb}/rest/v1/book_orders?on_conflict=stripe_session_id`, { method: "POST", headers: once, body: JSON.stringify({
+    stripe_session_id: sid, edition: "photos", copies: 1, buyer_name: str(s.customer_details?.name, 200) || null, email, addons: { tree }, ...money,
+    done_at: t ? now : null, note: t ? `${photos} more family photos for "${t.title}". Added by itself, nothing to do.` : "The tree was deleted before the payment went through. Refund this in Stripe.",
+  }) });
+  if (!o.ok) { console.error("photo pack order row", (await o.text()).slice(0, 300)); return { status: 500, body: { error: "Could not save" } }; } // Stripe tries again; the pack is not added twice
+  const made = (await o.json().catch(() => []))[0]; // new only once, so emails go out once
+  if (made && env.mail && env.mail.key) {
+    const cfg = { key: env.mail.key, from: env.mail.from };
+    try {
+      if (email && t) { await sendMail(cfg, email, photoPackMail(t, photos, made), fetchFn); await fetchFn(`${env.sb}/rest/v1/book_orders?id=eq.${made.id}`, { method: "PATCH", headers: h, body: JSON.stringify({ confirm_sent_at: now }) }); }
+      if (env.mail.adminTo) await sendMail(cfg, env.mail.adminTo, photoPackNotice(t, photos, made), fetchFn);
+    } catch (e) { console.error("photo pack email", String((e as Error).message).slice(0, 300)); }
+  }
+  return { status: 200, body: { ok: true, recorded: sid, photos } };
 }
 
 async function emails(o: any, env: Env, fetchFn: typeof fetch, h: Record<string, string>) {

@@ -30,6 +30,10 @@
   },
   "rewrites": [
     {
+      "source": "/honour-example",
+      "destination": "/api/remembrance?example=1"
+    },
+    {
       "source": "/sample-book",
       "destination": "/api/extra?kind=sample"
     },
@@ -148,6 +152,10 @@
     {
       "source": "/donate/thanks",
       "destination": "/api/remembrance?donatethanks=1"
+    },
+    {
+      "source": "/family-photos/checkout",
+      "destination": "/api/extra?kind=photopack"
     },
     {
       "source": "/books/checkout",

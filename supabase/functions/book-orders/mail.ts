@@ -65,6 +65,20 @@ export function adminMail(o: any, townName: string): Mail {
   };
 }
 
+// Family photo pack: the buyer's note and Travis's note.
+export function photoPackMail(t: any, photos: number, o: any): Mail {
+  const link = "https://www.towntales.ca/#fam-edit-" + encodeURIComponent(t.slug), paid = money(o.amount_cents, o.currency);
+  return {
+    subject: `${photos} more photos for ${t.title}`,
+    html: `<div style="font:17px/1.55 Georgia,serif;color:#1E2930;max-width:560px"><p>Thank you. You can now add ${photos} more family photos to <b>${esc(t.title)}</b>.</p><p><a href="${link}" style="display:inline-block;background:#B4512C;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">Open my family tree</a></p><p>Paid once: ${esc(paid)}. There is no subscription.</p><p>Questions? Just reply to this email.<br>TownTales</p></div>`,
+    text: `Thank you. You can now add ${photos} more family photos to ${t.title}.\n\nOpen your family tree: ${link}\n\nPaid once: ${paid}. There is no subscription.\n\nQuestions? Just reply to this email.\nTownTales`,
+  };
+}
+export function photoPackNotice(t: any, photos: number, o: any): Mail {
+  const line = `${photos} more family photos, ${money(o.amount_cents, o.currency)}, from ${o.buyer_name || "(no name)"} (${o.email || "no email"})` + (t ? ` for the tree "${t.title}". Nothing to do.` : `. THE TREE WAS DELETED BEFORE THE PAYMENT WENT THROUGH: refund it in Stripe.`);
+  return { subject: t ? `Family photo pack sold: ${t.title}` : "Family photo pack needs a refund", html: `<div style="font:16px/1.5 Georgia,serif;color:#1E2930"><p>${esc(line)}</p></div>`, text: line };
+}
+
 export async function sendMail(cfg: { key: string; from: string }, to: string, m: Mail, fetchFn: typeof fetch = fetch) {
   const r = await fetchFn("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" },

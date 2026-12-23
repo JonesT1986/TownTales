@@ -96,7 +96,7 @@ function cemeteryCard(c, count) {
 function memForm(town, cems) {
   return `<section class="wrap stack rm-add" id="add">
 <h2>Add someone from your family</h2>
-<p>Know someone who rests in or near ${esc(town.name)} but isn't listed? Add them here. A volunteer checks every entry before it appears, and it's shown as <b>Community Memory</b> with you named as the source.</p>
+<p>Know someone who rests in or near ${esc(town.name)} but isn't listed? Add them here. A volunteer checks every entry before it appears, and it's shown as <b>Community Memory</b> with you named as the source. Once you've sent it, you can add their photos and life story.</p>
 <div class="notice info rm-people-only"><b>Remembrance is for people only.</b><p>This form is for a person: a burial or a family record. Have a newspaper clipping, an old photo, a story or a document instead? <a href="/${esc(town.slug)}/archive#clip">Share it in the ${esc(town.name)} archive</a>.</p></div>
 <form class="formbox" data-tt-memform data-town="${esc(town.slug)}"${honourCfg().link ? ' data-honour="1"' : ''} novalidate>
 <div class="grid2">
@@ -232,7 +232,7 @@ ${memForm(town, cems)}`;
 }
 
 function honourSection(m, h, town) {
-  const photos = Array.isArray(h.photos) ? h.photos.filter((p) => p && /^https:\/\//.test(p.url)) : [];
+  const photos = Array.isArray(h.photos) ? h.photos.filter((p) => p && /^(https:\/\/|\/honour-example\/)/.test(p.url)) : [];
   const when = monthYear(h.published_at);
   return `<section class="hn-page stack" aria-label="Honour Page">
 ${photos.length ? `<div class="hn-photos${photos.length === 1 ? ' one' : ''}">${photos.map((p, i) => `<figure${i === 0 ? ' class="lead"' : ''}><img src="${esc(p.url)}" alt="${esc(p.caption || 'Photo of ' + m.name)}" loading="${i ? 'lazy' : 'eager'}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
@@ -250,8 +250,15 @@ function honourOffer(m, town, cfg) {
 <p>Add photos, videos and a life story to this page, with a line saying your family placed it. It stays at this address for good, and you get a certificate to print and frame.</p>
 <ul class="hn-list"><li>Up to 6 family photos</li><li>Up to 3 videos (YouTube or Vimeo links)</li><li>Their life story, in your words</li><li>"Placed by" your family</li><li>A printable certificate</li></ul>
 <p><b>${esc(cfg.price)}, one time.</b> No subscription. It also helps keep TownTales free for every town.</p>
-<div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour ${fn}</a></div>
+<div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour ${fn}</a><a class="btn alt" href="/honour-example">See an example</a></div>
 </aside>`;
+}
+
+// The empty frame at the top of a page with no photo yet (Dec 22 2026).
+function photoFrame(m, town, cfg) {
+  const fn = esc(firstName(m.name) || 'this person');
+  return `<div class="rm-frame"><a class="rm-frame-in" href="#create"><span aria-hidden="true">＋</span><b>Add ${fn}'s photo</b><i>Free</i></a>
+<div class="stack" style="gap:8px"><p><b>Do you have a picture of ${fn}?</b> The first photo is free.</p>${cfg.link ? `<p>Have more to share? An <a href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour Page</a> holds 6 photos, videos and ${fn}'s life story, with a certificate to print. ${esc(cfg.price)}, one time. <a href="/honour-example">See an example</a>.</p>` : ''}</div></div>`;
 }
 
 // One free photo per person (portrait or headstone), reviewed before it shows. Honour Pages add up to 6 more.
@@ -309,19 +316,20 @@ function createForm(m, town, { hasPhoto, hasContent, cfg, videoCount = 0 }) {
   const honourUrl = `/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour`;
   const what = hasPhoto ? 'a short biography and family connections' : 'a photo, a short biography and family connections';
   return `<details class="rm-create" id="create"${hasContent ? '' : ' open'}>
-<summary><span class="btn">${hasContent ? `Add to ${fn}'s page` : 'Create this page'}</span> <span class="small muted">${hasContent ? 'Free' : `Free: add ${what}`}</span></summary>
-${hasContent ? '' : `<p>This page only has ${fn}'s name and dates so far. If you knew ${fn}, or have family records, you can give it ${what}. A volunteer checks everything before it appears.</p>`}
+<summary><span class="btn">${hasContent ? `Add to ${fn}'s page` : hasPhoto ? 'Add a few words' : `Add ${fn}'s photo`}</span> <span class="small muted">${hasContent ? 'Free' : hasPhoto ? 'Free' : 'Free, no account needed'}</span></summary>
+${hasContent ? '' : `<p>This page only has ${fn}'s name and dates so far. If you knew ${fn}, or have family records, you can add ${what}. We check everything before it appears.</p>`}
 <form class="formbox stack" data-tt-mempage data-mem="${esc(m.id)}" novalidate style="max-width:680px;margin-top:10px">
-<div class="field"><label for="cp-bio">A short biography <span class="hint">(${BIO_MIN}–${BIO_MAX} characters)</span></label><textarea id="cp-bio" name="bio" maxlength="${BIO_MAX}" rows="5" placeholder="e.g. Born here in 1902, ran the general store on Main Street for forty years and raised five children. Sang bass in the church choir and never missed a ball game."></textarea><span class="hint" id="cp-bio-n" aria-live="polite">0 / ${BIO_MAX}</span>${cfg.link ? `<span class="hint">For a full life story and up to 6 photos, there's the <a href="${honourUrl}">Honour Page</a>.</span>` : ''}</div>
-<div class="field"><label for="cp-fam">Family connections <span class="hint">(optional, up to ${FAM_MAX} characters)</span></label><textarea id="cp-fam" name="family" maxlength="${FAM_MAX}" rows="3" placeholder="e.g. Son of John and Mary Anderson. Married Annie Kerr in 1910. Children: Robert, Margaret and James."></textarea><span class="hint">Someone in the family missing from TownTales? <a href="/${esc(town.slug)}/remembrance/add">Add them as a family member</a>.</span></div>
-${videoCount < VIDEO_MAX ? `<div class="field"><label for="cp-video">Link to a memorial video <span class="hint">(optional)</span></label><input type="url" id="cp-video" name="video" maxlength="500" inputmode="url" autocomplete="off" placeholder="e.g. https://www.youtube.com/watch?v=…"><span class="hint">A tribute or service video on YouTube or Vimeo plays right on the page. Other sites, like a funeral home's, show as a link.</span></div>` : ''}
-${hasPhoto ? '' : `<div class="field"><label for="cp-file">A photo <span class="hint">(optional; JPG, PNG or WebP)</span></label><input type="file" id="cp-file" name="file" accept="image/jpeg,image/png,image/webp"><div id="cp-prev"></div></div>
+${hasPhoto ? '' : `<div class="field"><label for="cp-file">Choose a photo <span class="hint">(a phone picture of an old photo is fine)</span></label><input type="file" id="cp-file" name="file" accept="image/jpeg,image/png,image/webp"><div id="cp-prev"></div></div>
 <div class="grid2"><div class="field"><label for="cp-kind">What is the photo?</label><select id="cp-kind" name="kind"><option value="portrait">A photo of ${fn}</option><option value="headstone">Their headstone</option><option value="other">Something else</option></select></div>
 <div class="field"><label for="cp-cap">Caption <span class="hint">(optional)</span></label><input type="text" id="cp-cap" name="caption" maxlength="200" placeholder="e.g. On the farm, about 1940"></div></div>`}
-<div class="field"><label for="cp-src">How do you know this? <span class="hint">(source or credit)</span></label><input type="text" id="cp-src" name="source" maxlength="300" placeholder="e.g. Family memory; obituary in the ${esc(town.name)} paper, 1952"></div>
 <div class="grid2"><div class="field"><label for="cp-name">Your name</label><input type="text" id="cp-name" name="name" required autocomplete="name"><span class="hint">Shown as "Shared by".</span></div>
 <div class="field"><label for="cp-rel">How are you related? <span class="hint">(optional)</span></label><input type="text" id="cp-rel" name="rel" maxlength="80" placeholder="e.g. granddaughter"></div></div>
 <div class="field"><label for="cp-email">Your email</label><input type="email" id="cp-email" name="email" required autocomplete="email"><span class="hint">Never shown. Only so we can reach you about this page.</span></div>
+${hasPhoto ? '' : '<details class="rm-words"><summary>Add a few words, family connections or a video (optional)</summary><div class="stack" style="margin-top:12px">'}<div class="field"><label for="cp-bio">A short biography <span class="hint">(${BIO_MIN}–${BIO_MAX} characters)</span></label><textarea id="cp-bio" name="bio" maxlength="${BIO_MAX}" rows="5" placeholder="e.g. Born here in 1902, ran the general store on Main Street for forty years and raised five children. Sang bass in the church choir and never missed a ball game."></textarea><span class="hint" id="cp-bio-n" aria-live="polite">0 / ${BIO_MAX}</span>${cfg.link ? `<span class="hint">For a full life story and up to 6 photos, there's the <a href="${honourUrl}">Honour Page</a>.</span>` : ''}</div>
+<div class="field"><label for="cp-fam">Family connections <span class="hint">(optional, up to ${FAM_MAX} characters)</span></label><textarea id="cp-fam" name="family" maxlength="${FAM_MAX}" rows="3" placeholder="e.g. Son of John and Mary Anderson. Married Annie Kerr in 1910. Children: Robert, Margaret and James."></textarea><span class="hint">Someone in the family missing from TownTales? <a href="/${esc(town.slug)}/remembrance/add">Add them as a family member</a>.</span></div>
+${videoCount < VIDEO_MAX ? `<div class="field"><label for="cp-video">Link to a memorial video <span class="hint">(optional)</span></label><input type="url" id="cp-video" name="video" maxlength="500" inputmode="url" autocomplete="off" placeholder="e.g. https://www.youtube.com/watch?v=…"><span class="hint">A tribute or service video on YouTube or Vimeo plays right on the page. Other sites, like a funeral home's, show as a link.</span></div>` : ''}
+<div class="field"><label for="cp-src">How do you know this? <span class="hint">(source or credit)</span></label><input type="text" id="cp-src" name="source" maxlength="300" placeholder="e.g. Family memory; obituary in the ${esc(town.name)} paper, 1952"></div>
+${hasPhoto ? '' : '</div></details>'}
 <label class="hn-check"><input type="checkbox" name="ok" required> I'm family or knew ${fn}, and I have the right to share what I'm sending.</label>
 <label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="cp-err" role="alert"></p><button class="btn" type="submit">Send for review</button>
@@ -383,7 +391,7 @@ ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembra
 <h1 class="rm-title">${fullName(m)}</h1>
 ${d ? `<p class="rm-dates">${esc(d)}</p>` : ''}
 ${h ? honourSection(m, h, town) : ''}
-${!h ? freePhoto(m, town, freePhotoRow, cfg) : ''}
+${!h ? freePhoto(m, town, freePhotoRow, cfg) || photoFrame(m, town, cfg) : ''}
 ${contribSections(m, contribs)}
 ${videoSection(m, videos)}
 <div class="rm-card">
@@ -393,10 +401,10 @@ ${m.note ? `<p class="rm-note">${esc(m.note)}</p>` : ''}
 ${srcHtml(m.source, m.source_url)}
 </div>
 <p class="small muted">Dates and places are shown exactly as the source records them.</p>
-${more}
 ${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg, videoCount: videos.length })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
-<div class="btns"><a class="btn${!h && cfg.link ? ' alt' : ''}" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
+${more}
+<div class="btns"><a class="btn alt" href="/#fam-new~${esc(town.slug)}~${encodeURIComponent(m.id)}">Add ${esc(firstName(m.name) || 'them')} to my family tree</a><a class="btn alt" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
 <div class="rm-fix small"><div class="tt-r-row"><button type="button" class="btn sm alt" data-tt-report="${esc('Memorial: ' + m.name + ', ' + town.name)}" data-tt-town="${esc(town.slug)}" data-tt-link="${esc(pageUrl)}">Something wrong?</button></div>
 <noscript><p>Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></noscript>
 <div class="rm-copyrow"><code class="rm-url">${esc(pageUrl)}</code><button type="button" class="btn sm alt" data-copy-url="${esc(pageUrl)}">Copy address</button></div>
@@ -435,7 +443,7 @@ function certificatePage(res, m, h, town, cn, pageUrl) {
   const d = dates(m);
   const born = [m.birth_date_label, m.birth_place].filter(Boolean).join(', ');
   const died = [m.death_date_label, m.death_place].filter(Boolean).join(', ');
-  const photo = Array.isArray(h.photos) && h.photos[0] && /^https:\/\//.test(h.photos[0].url) ? h.photos[0].url : '';
+  const photo = Array.isArray(h.photos) && h.photos[0] && /^(https:\/\/|\/honour-example\/)/.test(h.photos[0].url) ? h.photos[0].url : '';
   const html = `<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Certificate — ${esc(plainName(m))} | TownTales</title><meta name="robots" content="noindex">
 <style>
@@ -517,7 +525,7 @@ ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembra
 <p class="eyebrow">Honour Page</p>
 <h1>Honour ${esc(tg.name)}</h1>
 ${d ? `<p class="rm-dates">${esc(d)}</p>` : ''}
-<p class="lede">Add photos, videos and their life story to ${fn}'s permanent page on TownTales, with a certificate to print for the family.</p>
+<p class="lede">Add photos, videos and their life story to ${fn}'s permanent page on TownTales, with a certificate to print for the family. <a href="/honour-example">See an example first</a>.</p>
 ${body}
 <p><a href="${back}">← Back</a></p>
 </section>`;
@@ -551,10 +559,31 @@ function donateThanksPage(res) {
   send(res, 200, page({ title: 'Thank you | TownTales', desc: 'Thank you for supporting TownTales.', main, noindex: true }), NOSTORE);
 }
 
+// /honour-example: a finished Honour Page for a made-up person (the Lindgrens from the sample book), with drawings instead of photos.
+const EX = {
+  m: { id: 'example', name: 'Elsie Lindgren', birth_date_label: '1911', death_date_label: '1994' },
+  town: { slug: 'example', name: 'a small prairie town', prov: 'SK' },
+  h: { placed_by: 'The Lindgren family (example)', published_at: '2026-12-22T12:00:00Z',
+    story: "Elsie was born in the farmhouse her father built, the third of five children. She walked two miles to school, drove a team at ten, and could back a grain truck better than any of her brothers.\n\nShe married Nils in 1934, with the whole district at the hall and her mother's saskatoon pies on every table. They farmed through the dry years and raised four children.\n\nPeople remember her kitchen: the coffee always on, a deck of cards on the windowsill, and a chair for whoever came to the door.",
+    photos: [{ url: '/honour-example/portrait.svg', caption: 'Elsie, about 1950' }, { url: '/honour-example/farm.svg', caption: 'The home place' }, { url: '/honour-example/wedding.svg', caption: 'Elsie and Nils, 1934' }] },
+};
+function examplePage(res, url) {
+  if (url.searchParams.get('certificate')) return certificatePage(res, EX.m, EX.h, EX.town, '', `${SITE}/honour-example`);
+  const cfg = honourCfg();
+  const main = `<section class="wrap stack rm rm-person" style="padding-top:22px">
+<p class="notice info"><b>This is an example.</b> Elsie and her family are made up, and the pictures are drawings. On a real page these are your own family's photos and words.</p>
+<p class="eyebrow">In memory of</p><h1 class="rm-title">${esc(EX.m.name)}</h1><p class="rm-dates">1911 – 1994</p>
+${honourSection(EX.m, EX.h, EX.town).replace(/href="[^"]*certificate=1"/, 'href="/honour-example?certificate=1"').replace('Print the certificate', 'See the certificate')}
+<aside class="hn-offer"><h2>Make one for someone you love</h2><p>Find their town, open Cemetery &amp; Remembrance, and pick their name. Not listed yet? You can add them there.</p>
+${cfg.link ? `<p><b>${esc(cfg.price)}, one time.</b> No subscription.</p>` : ''}<div class="btns"><a class="btn" href="/#towns">Find their town</a></div></aside></section>`;
+  send(res, 200, page({ title: 'Example Honour Page | TownTales', desc: 'See what a TownTales Honour Page looks like: photos, a life story and a certificate for the family.', canonical: `${SITE}/honour-example`, main }), 'public, s-maxage=3600, stale-while-revalidate=86400');
+}
+
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.searchParams.get('donatethanks')) return donateThanksPage(res);
   if (url.searchParams.get('thanks')) return thanksPage(res);
+  if (url.searchParams.get('example')) return examplePage(res, url);
   const slug = String(url.searchParams.get('slug') || '').toLowerCase();
   const id = url.searchParams.get('id');
   try {
