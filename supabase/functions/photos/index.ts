@@ -2,6 +2,7 @@
 // POST JSON, header x-admin-key:  {action:"queue"} | {action:"decide", id, ok:true|false}
 // Dec 6 2026, "Create this page": free biographies and family connections (table memorial_contributions).
 //   {action:"page-queue"} | {action:"page-decide", id, ok:true|false, body?: reviewer-edited text, title?: video title}
+//   {action:"honour-photos", id, photos:[{url, caption}]}  Dec 23 2026: which photos (up to 50) an Honour Page keeps, with captions
 //   Video links (kind "video") get an oEmbed preview in the queue; approving saves the title and a thumbnail copy.
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -62,6 +63,16 @@ Deno.serve(async (req) => {
       }
       const r = await rest("memorial_photos?id=eq." + id, { method: "PATCH", body: JSON.stringify({ status: b.ok ? "published" : "rejected", reviewed_at: new Date().toISOString() }) });
       return r.ok ? json({ ok: true }) : json({ error: "Couldn't save: " + (await r.text()).slice(0, 200) }, 500);
+    }
+    if (b.action === "honour-photos") {
+      const id = String(b.id || "");
+      if (!/^hp_[a-f0-9]{24}$/.test(id) || !Array.isArray(b.photos)) return json({ error: "Bad request" }, 400);
+      const [row] = await rest("honour_pages?id=eq." + id + "&select=photos").then((r) => r.json());
+      if (!row) return json({ error: "Not found" }, 404);
+      const own = new Set((Array.isArray(row.photos) ? row.photos : []).map((p: any) => p && p.url)); // only photos already on this page
+      const photos = b.photos.filter((p: any) => p && own.has(p.url)).slice(0, 50).map((p: any) => ({ url: p.url, caption: String(p.caption || "").trim().slice(0, 200) || null }));
+      const r = await rest("honour_pages?id=eq." + id, { method: "PATCH", body: JSON.stringify({ photos }) });
+      return r.ok ? json({ ok: true, count: photos.length }) : json({ error: "Couldn't save the photos: " + (await r.text()).slice(0, 200) }, 500);
     }
     if (b.action === "page-queue") {
       const rows = await rest("memorial_contributions?status=eq.pending&select=id,memorial_id,town,kind,body,video_provider,video_id,contributor_name,contributor_email,relationship,source,batch_code,created_at,memorial:memorials(name,birth_date_label,death_date_label)&order=created_at.asc&limit=200").then((r) => r.json());

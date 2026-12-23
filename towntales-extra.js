@@ -598,18 +598,20 @@ var TT_SHOWN = Date.now();
   /* ---------- 6: Honour Page order form (/<town>/remembrance/<id>/honour) ---------- */
   function wireHonourForm(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
-    var fi = $("#hn-files", f), prev = $("#hn-prev", f), picked = [];
+    var HN_MAX = 50, fi = $("#hn-files", f), prev = $("#hn-prev", f), picked = [];
     function draw() {
       prev.innerHTML = picked.map(function (p, i) {
         return '<div class="hn-pic"><img alt="" src="' + p.preview + '"><div class="field"><label for="hn-cap-' + i + '">Caption <span class="hint">(optional)</span></label><input type="text" id="hn-cap-' + i + '" data-cap="' + i + '" maxlength="200" value="' + esc(p.caption) + '" placeholder="e.g. Harvest, 1948"></div><button type="button" class="btn sm alt" data-rm="' + i + '">Remove</button></div>';
       }).join("");
     }
     fi.addEventListener("change", function () {
-      Array.prototype.slice.call(fi.files).forEach(function (x) { if (/^image\//.test(x.type) && picked.length < 6) picked.push({ file: x, preview: URL.createObjectURL(x), caption: "" }); });
-      fi.value = ""; fi.setAttribute("data-cam-max", 6 - picked.length); draw();
+      var had = picked.length;
+      Array.prototype.slice.call(fi.files).forEach(function (x) { if (/^image\//.test(x.type) && picked.length < HN_MAX) picked.push({ file: x, preview: URL.createObjectURL(x), caption: "" }); });
+      var over = fi.files.length - (picked.length - had); $("#hn-err", f).textContent = over > 0 && picked.length >= HN_MAX ? "An Honour Page holds " + HN_MAX + " photos. The last " + over + " weren't added." : "";
+      fi.value = ""; fi.setAttribute("data-cam-max", HN_MAX - picked.length); draw();
     });
     prev.addEventListener("input", function (e) { var i = e.target.getAttribute("data-cap"); if (i != null) picked[+i].caption = e.target.value; });
-    prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); fi.setAttribute("data-cam-max", 6 - picked.length); draw(); } });
+    prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); fi.setAttribute("data-cam-max", HN_MAX - picked.length); draw(); } });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };
@@ -624,13 +626,15 @@ var TT_SHOWN = Date.now();
       btn.disabled = true; btn.textContent = picked.length ? "Uploading photos…" : "One moment…";
       var urls = [];
       var chain = Promise.resolve();
-      picked.forEach(function (p) {
-        chain = chain.then(function () { return shrink(p.file); }).then(function (blob) {
+      picked.forEach(function (p, pi) {
+        // Already sent on an earlier try: with up to 50 photos, a dropped connection must not start over.
+        chain = chain.then(function () { btn.textContent = "Uploading photo " + (pi + 1) + " of " + picked.length + "…"; return p.url ? null : shrink(p.file); }).then(function (blob) {
+          if (p.url) { urls.push({ url: p.url, caption: p.caption.trim() }); return; }
           if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("One of the photos is too large (15 MB maximum)."), { user: 1 });
           var ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
           var path = mem + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
           return fetch(SB + "/storage/v1/object/honour/" + path, { method: "POST", headers: H({ "Content-Type": blob.type || "image/jpeg" }), body: blob })
-            .then(function (r) { if (!r.ok) throw new Error("upload"); urls.push({ url: SB + "/storage/v1/object/public/honour/" + path, caption: p.caption.trim() }); });
+            .then(function (r) { if (!r.ok) throw new Error("upload"); p.url = SB + "/storage/v1/object/public/honour/" + path; urls.push({ url: p.url, caption: p.caption.trim() }); });
         });
       });
       chain.then(function () {
@@ -1312,11 +1316,14 @@ var TT_SHOWN = Date.now();
   function hnAct(b, a) {
     var card = b.closest("[data-id]"), msg = $(".tt-msg", card), act = a.slice(3);
     if (act === "decline" && !confirm("Decline this Honour Page? If they paid, refund them in Stripe.")) return;
-    var patch = { story: $('[data-hf="story"]', card).value, placed_by: $('[data-hf="placed_by"]', card).value, photos: [] };
-    $$("[data-keep]", card).forEach(function (k) { var i = k.getAttribute("data-keep"); if (k.checked) patch.photos.push({ url: $('[data-urlx="' + i + '"]', card).value, caption: $('[data-capx="' + i + '"]', card).value }); });
+    var patch = { story: $('[data-hf="story"]', card).value, placed_by: $('[data-hf="placed_by"]', card).value }, keep = [];
+    $$("[data-keep]", card).forEach(function (k) { var i = k.getAttribute("data-keep"); if (k.checked) keep.push({ url: $('[data-urlx="' + i + '"]', card).value, caption: $('[data-capx="' + i + '"]', card).value }); });
     var final = false;
     b.disabled = true;
-    api("honour-moderate", { id: card.getAttribute("data-id"), action: act, patch: patch }).then(function (r) {
+    // Photos are saved first by the photos function (up to 50). honour-moderate would cut the list to 6, so it is never sent photos.
+    (act === "decline" ? Promise.resolve() : ph("honour-photos", { id: card.getAttribute("data-id"), photos: keep })).then(function () {
+      return api("honour-moderate", { id: card.getAttribute("data-id"), action: act, patch: patch });
+    }).then(function (r) {
       msg.className = "tt-msg ok"; final = r.status === "published" || r.status === "declined";
       msg.textContent = r.status === "published" ? "Published. It shows on their page within about 10 minutes. Email the family to let them know." : r.status === "declined" ? "Declined." : r.status === "paid" ? "Marked paid. You can publish it now." : "Saved.";
       if (final) $$("button", card).forEach(function (x) { x.disabled = true; });

@@ -94,14 +94,14 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch = fet
   return { status: 200, body: { ok: true, recorded: row.stripe_session_id, new: !!made } };
 }
 
-// Family photo pack (Dec 23 2026): 50 more family photos on one tree. The pack row is what raises the limit, so it is written first.
+// Family photo pack (Dec 23 2026): 25 more family photos on one tree. The pack row is what raises the limit, so it is written first.
 // A finished row also goes in book_orders so the sale shows on the admin Orders tab (nothing to print or send).
 async function photoPack(s: any, env: Env, fetchFn: typeof fetch): Promise<{ status: number; body: any }> {
   if (s.payment_status !== "paid") return { status: 200, body: { ok: true, waiting: s.payment_status } };
   const h = { apikey: env.key, Authorization: "Bearer " + env.key, "Content-Type": "application/json" };
   const tree = str(s.metadata?.tree, 60);
   if (!UUID.test(tree)) { console.error("photo pack without a tree", str(s.id, 200)); return { status: 200, body: { ok: true, ignored: "no tree" } }; }
-  const n = Math.floor(Number(s.metadata?.photos)), photos = n >= 1 && n <= 500 ? n : 50;
+  const n = Math.floor(Number(s.metadata?.photos)), photos = n >= 1 && n <= 500 ? n : 25;
   const tr = await fetchFn(`${env.sb}/rest/v1/family_trees?id=eq.${tree}&select=id,slug,title`, { headers: h });
   if (!tr.ok) return { status: 500, body: { error: "Could not read the tree" } };
   const t = (await tr.json())[0] ?? null; // deleted while paying: keep the payment on record so it can be refunded
