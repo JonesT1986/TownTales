@@ -301,7 +301,7 @@
     document.title = "Log in · TownTales";
     const next = sessionStorage.getItem("fam-next") || "#families";
     if (user) { location.hash = next.slice(1); return; }
-    const m = sessionStorage.getItem("fam-msg"); sessionStorage.removeItem("fam-msg");
+    const m = sessionStorage.getItem("fam-msg") || (next.startsWith("#fam-edit-") ? "Log in with the email you used to save your tree. You'll come straight back to it." : ""); sessionStorage.removeItem("fam-msg");
     paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:20px"><h1>Log in or join</h1>
       <p class="lede">Type your email and we'll send you a code. New here? The same box makes your free account.</p>
       ${m ? `<div class="notice info">${esc(m)}</div>` : ""}<div class="formbox" id="fc-box" style="max-width:560px"></div>
@@ -587,7 +587,7 @@
       p.died_label || p.died_place ? `<b>Died:</b> ${esc([p.died_label, p.died_place].filter(Boolean).join(", "))}` : "",
     ].filter(Boolean);
     return `<div class="fam-detail" id="fam-detail">
-      <div class="btns" style="justify-content:flex-end">${t.helper ? `<button type="button" class="btn sm" data-sg="edit">Suggest a change</button><button type="button" class="btn alt sm" data-sg="remove">Suggest removing</button>` : ""}<button type="button" class="btn alt sm" data-close>Close</button></div>
+      <div class="btns" style="justify-content:flex-end">${t.mine || !user ? `<a class="btn sm" data-own="${esc(id)}" href="#fam-edit-${esc(t.slug)}">${t.mine ? "Add family or edit" : "My tree: log in to edit"}</a>` : ""}${t.helper ? `<button type="button" class="btn sm" data-sg="edit">Suggest a change</button><button type="button" class="btn alt sm" data-sg="remove">Suggest removing</button>` : ""}<button type="button" class="btn alt sm" data-close>Close</button></div>
       <div class="stack" style="gap:6px"><h2>${esc(fullName(p))}</h2>${p.maiden ? `<p class="muted">née ${esc(p.maiden)}</p>` : ""}${priv ? `<p class="muted">This person is marked as living, so their details are private.</p>` : facts.map((f) => `<p>${f}</p>`).join("")}</div>
       ${!priv && p.photo_url ? `<img src="${esc(p.photo_url)}" alt="Photo of ${esc(fullName(p))}">` : ""}
       ${!priv && p.bio ? `<p style="white-space:pre-wrap">${esc(p.bio)}</p>` : ""}
@@ -610,6 +610,7 @@
       slot.scrollTop = 0;
       slot.onclick = (e) => { if (e.target === slot || e.target.closest("[data-close]")) close(); };
       $$("[data-go]", slot).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
+      $$("[data-own]", slot).forEach((b) => (b.onclick = () => sessionStorage.setItem("fam-open", b.dataset.own))); // the edit page opens at this person
       $$("[data-sg]", slot).forEach((b) => (b.onclick = () => suggestForm(t, b.dataset.sg, id)));
     };
     const tap = (el) => {
@@ -655,7 +656,8 @@
       ${t.towns.length ? `<div class="fam-rel"><b>Connected towns:</b>${t.towns.map((w) => `<a class="fam-chip" href="/${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</a>`).join("")}</div>` : ""}
       ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button><button class="btn alt sm" type="button" id="fam-leave">Stop helping with this tree</button></div><div id="fam-sg-box" class="stack" style="gap:8px"></div></div>` : ""}
       ${t.helper ? `<p class="formbox" id="fam-sgtip" hidden style="margin:0">To change someone, tap their box, then press <b>Suggest a change</b> or <b>Suggest removing</b>. To add someone, press <b>Add a person</b> on the left.</p>` : ""}
-      <p class="small muted">Tap anyone in the tree to ${t.helper ? "suggest a change or see their story" : "see their story"}.</p>
+      ${!user ? `<div class="formbox" id="fam-own" style="gap:8px"><p><b>Is this your tree?</b> You're not logged in, so you can only look at it. Log in with the email you saved it with to add family, photos and stories.</p><div class="btns"><a class="btn" href="#fam-edit-${esc(t.slug)}">Log in to add to this tree</a></div></div>` : ""}
+      <p class="small muted">Tap anyone in the tree to ${t.mine ? "add to their family, or to" : ""} ${t.helper ? "suggest a change or see their story" : "see their story"}.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
       <div id="fam-detail-slot" class="ft-modal"></div>
       ${t.photos.length ? `<div class="stack" style="gap:10px" id="fam-photos"><h2>Family photos</h2>${galleryHTML(t)}</div>` : ""}
@@ -704,6 +706,8 @@
     document.title = "Editing " + t.title + " · TownTales";
     drawEditor();
     wireHelpers();
+    const go = sessionStorage.getItem("fam-open"); sessionStorage.removeItem("fam-open");
+    if (go && t.people.some((p) => p.id === go)) { showPerson(go); familyMenu(go); }
   }
   async function reloadTree(keepOpen) {
     const { data, error } = await sb.rpc("family_get", { p_slug: ED.t.slug });

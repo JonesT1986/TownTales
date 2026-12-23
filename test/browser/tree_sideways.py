@@ -11,7 +11,7 @@ tree = {'id': 't1', 'slug': 'the-hendersons-1', 'title': 'The Henderson family',
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
-        c = await b.new_context(viewport={'width': 390, 'height': 844}); base = make_route()
+        c = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); base = make_route()
         async def route(r):
             u, m = r.request.url, r.request.method
             js = lambda o, s=200: r.fulfill(status=s, content_type='application/json', headers=CORS, body=json.dumps(o))
@@ -55,7 +55,8 @@ async def main():
         assert (tom['parent1'], tom['parent2']) == (who('Bill')['id'], who('Mary')['id']) == (ann['parent1'], ann['parent2'])
         assert amy['parent1'] == ann['id'] and amy['parent2'] == don['id'] and tree['unions'][0]['a'] == ann['id'] and tree['unions'][0]['b'] == don['id'] and tree['root'] == ann['id']
         await pg.evaluate("document.getElementById('tt-ok-pop')?.remove()")
-        tap = lambda n: pg.evaluate(f"document.querySelector('#ft-area [data-pid=\"{who(n)['id']}\"]').dispatchEvent(new MouseEvent('click',{{bubbles:true}}))")
+        async def tap(n): # a real finger tap on the box
+            g = pg.locator(f'#ft-area [data-pid="{who(n)["id"]}"]'); await pg.evaluate("document.getElementById('ft-note').innerHTML=''"); await g.scroll_into_view_if_needed(); await g.tap()
         async def add(frm, sel, name, again=False):
             await tap(frm); await pg.wait_for_selector('#fm'); 
             await pg.click('#fm ' + sel); await pg.wait_for_selector('#fp-given'); await pg.fill('#fp-given', name); await pg.click('#fp-again' if again else '#fp button[type=submit]:not(#fp-again)')
@@ -76,6 +77,13 @@ async def main():
         await tap('Amy'); await pg.click('#fm-edit'); await pg.wait_for_selector('#fp-del'); assert await pg.input_value('#fp-given') == 'Amy'; await pg.click('#fp-close')
         drawn = await pg.evaluate("document.querySelectorAll('#ft-area [data-pid]').length"); assert drawn == len(tree['people']) == 14, drawn
         if SHOTS: await pg.set_viewport_size({'width': 1300, 'height': 1000}); await pg.reload(); await pg.wait_for_selector('#ft-area [data-pid]'); await pg.click('[data-zoom=fit]'); await pg.locator('#ft-area').scroll_into_view_if_needed(); await pg.wait_for_timeout(400); await shot('side5')
+        # someone who isn't logged in is told so, and is brought back to the same person after logging in
+        tree['mine'] = False; c2 = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); await c2.route('**/*', route); pg = await c2.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(BASE + '/#fam-the-hendersons-1'); await pg.wait_for_selector('#fam-own'); await pg.locator('#fam-own').scroll_into_view_if_needed(); await shot('own')
+        g = pg.locator(f'#ft-area [data-pid="{who("Tom")["id"]}"]'); await g.scroll_into_view_if_needed(); await g.tap(); await pg.tap('[data-own]'); await pg.wait_for_selector('#fc-email'); assert 'used to save your tree' in await pg.inner_text('#view')
+        tree['mine'] = True; await pg.fill('#fc-email', 'a@b.ca'); await pg.click('#fc-box button[type=submit]'); await pg.wait_for_selector('#fc-code'); await pg.fill('#fc-code', '123456'); await pg.click('#fc-box button[type=submit]')
+        await pg.wait_for_selector('#fm'); assert 'Tom' in await pg.inner_text('#fm h2')
+        await pg.goto(BASE + '/#fam-the-hendersons-1'); await pg.wait_for_selector('.fam-hero a[href^="#fam-edit"]'); assert not await pg.locator('#fam-own').count()
         assert not errs, errs
         await b.close(); print('family trees grow every way: all checks passed')
 asyncio.run(main())
