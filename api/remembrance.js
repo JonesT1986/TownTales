@@ -234,8 +234,10 @@ ${memForm(town, cems)}`;
 function honourSection(m, h, town) {
   const photos = Array.isArray(h.photos) ? h.photos.filter((p) => p && /^(https:\/\/|\/honour-example\/)/.test(p.url)) : [];
   const when = monthYear(h.published_at);
+  // One cover photo; tapping it (or the button) opens the rest full screen (towntales-extra.js, ttPhotos). Without scripts the button unfolds them.
+  const fig = (p) => `<figure><img src="${esc(p.url)}" alt="${esc(p.caption || 'Photo of ' + m.name)}" data-cap="${esc(p.caption || '')}" loading="${p === photos[0] ? 'eager' : 'lazy'}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`;
   return `<section class="hn-page stack" aria-label="Honour Page">
-${photos.length ? `<div class="hn-photos${photos.length === 1 ? ' one' : ''}">${photos.map((p, i) => `<figure${i === 0 ? ' class="lead"' : ''}><img src="${esc(p.url)}" alt="${esc(p.caption || 'Photo of ' + m.name)}" loading="${i ? 'lazy' : 'eager'}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
+${photos.length ? `<div class="hn-photos" data-tt-gal>${photos.slice(0, 1).map(fig).join('')}${photos.length > 1 ? `<details class="hn-rest"><summary>See all ${photos.length} photos</summary><div class="hn-grid">${photos.slice(1).map(fig).join('')}</div></details>` : ''}</div>` : ''}
 ${h.story ? `<div class="hn-story"><h2>${esc(firstName(m.name))}'s story</h2>${paras(h.story)}</div>` : ''}
 <p class="hn-placed">${h.placed_by ? `Placed by ${esc(h.placed_by)}` : 'Placed by family'}${when ? ` · ${esc(when)}` : ''}</p>
 <div class="btns"><a class="btn alt" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}?certificate=1" rel="nofollow">Print the certificate</a></div>
@@ -248,7 +250,7 @@ function honourOffer(m, town, cfg) {
 <p class="eyebrow">Honour Page</p>
 <h2>Tell ${fn}'s story</h2>
 <p>A lasting page in ${fn}'s memory: their whole life in one place, for family and for everyone in ${esc(town.name)} who knew them. It stays at this address, so you can share it at a service or a reunion.</p>
-<ul class="hn-list"><li>Their life story, in your words</li><li>Up to 50 photos</li><li>Links to up to 3 YouTube or Vimeo videos</li><li>A certificate to print and frame</li><li>"Placed by" your family</li></ul>
+<ul class="hn-list"><li>Their life story, in your words</li><li>Photos of them through the years</li><li>Links to up to 3 YouTube or Vimeo videos</li><li>A certificate to print and frame</li><li>"Placed by" your family</li></ul>
 <p><b>${esc(cfg.price)}, one time.</b> No subscription. It also helps keep TownTales free for every town.</p>
 <div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour ${fn}</a><a class="btn alt" href="/honour-example">See an example</a></div>
 </aside>`;
@@ -258,10 +260,10 @@ function honourOffer(m, town, cfg) {
 function photoFrame(m, town, cfg) {
   const fn = esc(firstName(m.name) || 'this person');
   return `<div class="rm-frame"><a class="rm-frame-in" href="#create"><span aria-hidden="true">＋</span><b>Add ${fn}'s photo</b><i>Free</i></a>
-<div class="stack" style="gap:8px"><p><b>Do you have a picture of ${fn}?</b> The first photo is free.</p>${cfg.link ? `<p>Have more to share? An <a href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour Page</a> holds up to 50 photos, video links and ${fn}'s life story, with a certificate to print. ${esc(cfg.price)}, one time. <a href="/honour-example">See an example</a>.</p>` : ''}</div></div>`;
+<div class="stack" style="gap:8px"><p><b>Do you have a picture of ${fn}?</b> The first photo is free.</p>${cfg.link ? `<p>Have more to share? An <a href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour Page</a> holds more photos, video links and ${fn}'s life story, with a certificate to print. ${esc(cfg.price)}, one time. <a href="/honour-example">See an example</a>.</p>` : ''}</div></div>`;
 }
 
-// One free photo per person (portrait or headstone), reviewed before it shows. Honour Pages add up to 50 more.
+// One free photo per person (portrait or headstone), reviewed before it shows. Honour Pages add up to 20 more.
 function freePhoto(m, town, ph, cfg) {
   if (!ph) return '';
   return `<figure class="rm-photo"><img src="${esc(ph.url)}" alt="${ph.kind === 'headstone' ? 'Headstone of ' : 'Photo of '}${esc(plainName(m))}" loading="lazy">
@@ -325,7 +327,7 @@ ${hasPhoto ? '' : `<div class="field"><label for="cp-file">Choose a photo <span 
 <div class="grid2"><div class="field"><label for="cp-name">Your name</label><input type="text" id="cp-name" name="name" required autocomplete="name"><span class="hint">Shown as "Shared by".</span></div>
 <div class="field"><label for="cp-rel">How are you related? <span class="hint">(optional)</span></label><input type="text" id="cp-rel" name="rel" maxlength="80" placeholder="e.g. granddaughter"></div></div>
 <div class="field"><label for="cp-email">Your email</label><input type="email" id="cp-email" name="email" required autocomplete="email"><span class="hint">Never shown. Only so we can reach you about this page.</span></div>
-${hasPhoto ? '' : '<details class="rm-words"><summary>Add a few words, family connections or a video (optional)</summary><div class="stack" style="margin-top:12px">'}<div class="field"><label for="cp-bio">A short biography <span class="hint">(${BIO_MIN}–${BIO_MAX} characters)</span></label><textarea id="cp-bio" name="bio" maxlength="${BIO_MAX}" rows="5" placeholder="e.g. Born here in 1902, ran the general store on Main Street for forty years and raised five children. Sang bass in the church choir and never missed a ball game."></textarea><span class="hint" id="cp-bio-n" aria-live="polite">0 / ${BIO_MAX}</span>${cfg.link ? `<span class="hint">For a full life story and up to 50 photos, there's the <a href="${honourUrl}">Honour Page</a>.</span>` : ''}</div>
+${hasPhoto ? '' : '<details class="rm-words"><summary>Add a few words, family connections or a video (optional)</summary><div class="stack" style="margin-top:12px">'}<div class="field"><label for="cp-bio">A short biography <span class="hint">(${BIO_MIN}–${BIO_MAX} characters)</span></label><textarea id="cp-bio" name="bio" maxlength="${BIO_MAX}" rows="5" placeholder="e.g. Born here in 1902, ran the general store on Main Street for forty years and raised five children. Sang bass in the church choir and never missed a ball game."></textarea><span class="hint" id="cp-bio-n" aria-live="polite">0 / ${BIO_MAX}</span>${cfg.link ? `<span class="hint">For a full life story and more photos, there's the <a href="${honourUrl}">Honour Page</a>.</span>` : ''}</div>
 <div class="field"><label for="cp-fam">Family connections <span class="hint">(optional, up to ${FAM_MAX} characters)</span></label><textarea id="cp-fam" name="family" maxlength="${FAM_MAX}" rows="3" placeholder="e.g. Son of John and Mary Anderson. Married Annie Kerr in 1910. Children: Robert, Margaret and James."></textarea><span class="hint">Someone in the family missing from TownTales? <a href="/${esc(town.slug)}/remembrance/add">Add them as a family member</a>.</span></div>
 ${videoCount < VIDEO_MAX ? `<div class="field"><label for="cp-video">Link to a memorial video <span class="hint">(optional)</span></label><input type="url" id="cp-video" name="video" maxlength="500" inputmode="url" autocomplete="off" placeholder="e.g. https://www.youtube.com/watch?v=…"><span class="hint">A tribute or service video on YouTube or Vimeo plays right on the page. Other sites, like a funeral home's, show as a link.</span></div>` : ''}
 <div class="field"><label for="cp-src">How do you know this? <span class="hint">(source or credit)</span></label><input type="text" id="cp-src" name="source" maxlength="300" placeholder="e.g. Family memory; obituary in the ${esc(town.name)} paper, 1952"></div>
@@ -500,7 +502,7 @@ async function honourFormPage(req, res, town, id) {
     body = `${tg.status === 'pending' ? `<p class="notice info">We're still checking ${fn}'s record. Your Honour Page goes live together with it.</p>` : ''}
 <form class="formbox hn-form" data-tt-honourform data-mem="${esc(tg.id)}" data-link="${esc(cfg.link)}" novalidate>
 <div class="field"><label for="hn-story">${fn}'s story</label><textarea id="hn-story" name="story" maxlength="6000" rows="9" placeholder="Where they grew up, who they married, the work they did, what people remember about them."></textarea><span class="hint">Plain words are perfect. Leave a blank line between paragraphs.</span></div>
-<div class="field"><label for="hn-files">Photos <span class="hint">(up to 50)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple data-cam-max="50"><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
+<div class="field"><label for="hn-files">Photos <span class="hint">(up to 20)</span></label><input type="file" id="hn-files" name="files" accept="image/*" multiple data-cam-max="20"><span class="hint">The first photo is shown largest and goes on the certificate.</span><div class="hn-prev" id="hn-prev"></div></div>
 <div class="field"><label for="hn-v1">Video links <span class="hint">(optional, up to 3)</span></label>
 <input type="url" id="hn-v1" name="video1" inputmode="url" placeholder="Paste a YouTube or Vimeo link">
 <input type="url" name="video2" inputmode="url" placeholder="Another video link (optional)" aria-label="Second video link">

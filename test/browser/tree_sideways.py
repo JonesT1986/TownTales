@@ -9,6 +9,7 @@ CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
 USER = {'id': '11111111-1111-1111-1111-111111111111', 'aud': 'authenticated', 'role': 'authenticated', 'email': 'a@b.ca', 'user_metadata': {}, 'app_metadata': {}, 'created_at': '2026-12-22T00:00:00Z'}
 tree = {'id': 't1', 'slug': 'the-hendersons-1', 'title': 'The Henderson family', 'surname': 'Henderson', 'intro': '', 'owner_name': 'Ann', 'status': 'published', 'mine': True, 'towns': [], 'people': [], 'unions': [], 'root': None, 'pos': {}}
 room = {'used': 0, 'limit': 10}
+gallery = []
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
@@ -32,6 +33,8 @@ async def main():
                 if t == 'family_trees': tree.update({k: v for k, v in body.items() if k in ('root', 'title')})
                 return await js({'id': 't1', 'slug': tree['slug']}, 201 if m == 'POST' else 200)
             if 'rpc/family_get' in u: return await js(tree)
+            if '/ph/' in u: return await r.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#%s"/><circle cx="400" cy="260" r="120" fill="#eadfc4"/></svg>' % ('7a5a3c' if 'cover' in u else '4f7d34'))
+            if 'family_photos_get' in u: return await js(gallery)
             if 'family_photo_room' in u: return await js(room)
             if '/rpc/' in u and 'family' in u: return await js([])
             return await base(r)
@@ -86,7 +89,7 @@ async def main():
         tree['mine'] = True; await pg.fill('#fc-email', 'a@b.ca'); await pg.click('#fc-box button[type=submit]'); await pg.wait_for_selector('#fc-code'); await pg.fill('#fc-code', '123456'); await pg.click('#fc-box button[type=submit]')
         await pg.wait_for_selector('#fm'); assert 'Tom' in await pg.inner_text('#fm h2')
         await pg.goto(BASE + '/#fam-the-hendersons-1'); await pg.wait_for_selector('.fam-hero a[href^="#fam-edit"]'); assert not await pg.locator('#fam-own').count()
-        # 10 free family photos, then the $9.99 offer; coming back from paying opens the new spaces
+        # 10 free family photos, then the $29.99 offer; coming back from paying opens the new spaces
         async def photos(used, limit, q=''):
             room.update(used=used, limit=limit); await pg.goto('about:blank'); await pg.goto(BASE + '/' + q + '#fam-edit-the-hendersons-1'); await pg.wait_for_selector('#ft-area [data-pid]')
             if not q: await pg.tap('#fe-photos summary')
@@ -94,8 +97,21 @@ async def main():
         await photos(9, 10); assert await pg.is_visible('#fph-buy')
         await pg.set_input_files('#fph-file', [{'name': f'{i}.png', 'mimeType': 'image/png', 'buffer': b'x'} for i in range(2)]); await pg.evaluate("document.querySelector('#fe-pf').requestSubmit()"); await pg.wait_for_selector('#fph-err:not([hidden])'); assert 'You chose 2 photos and there is 1 space' in await pg.inner_text('#fph-err')
         await photos(10, 10); assert not await pg.is_visible('#fe-pf') and (await pg.get_attribute('#fph-buy', 'href')) == '/family-photos/checkout?tree=t1'; await pg.locator('#fph-room').scroll_into_view_if_needed(); await shot('ph2')
-        room.update(used=10, limit=10); await pg.goto('about:blank'); await pg.goto(BASE + '/?photos=paid#fam-edit-the-hendersons-1'); await pg.wait_for_selector('.ft-note'); room['limit'] = 35
-        await pg.wait_for_function("document.querySelector('#ft-note').innerText.includes('25 more family photos')", timeout=9000); assert await pg.is_visible('#fe-pf') and 'photos=' not in pg.url; await shot('ph3')
+        room.update(used=10, limit=10); await pg.goto('about:blank'); await pg.goto(BASE + '/?photos=paid#fam-edit-the-hendersons-1'); await pg.wait_for_selector('.ft-note'); room['limit'] = 60
+        await pg.wait_for_function("document.querySelector('#ft-note').innerText.includes('50 more family photos')", timeout=9000); assert await pg.is_visible('#fe-pf') and 'photos=' not in pg.url; await shot('ph3')
+        # a cover photo; tapping it goes through the person's other photos
+        tom = who('Tom'); tom['photo_url'] = 'https://x.supabase.co/ph/cover.svg'
+        gallery.extend([{'id': 'g1', 'url': 'https://x.supabase.co/ph/wed.svg', 'caption': 'Wedding of Tom and Kay', 'year': '1968', 'people': [tom['id'], who('Kay')['id']]}, {'id': 'g2', 'url': 'https://x.supabase.co/ph/farm.svg', 'caption': 'The farm', 'year': None, 'people': [tom['id']]}, {'id': 'g3', 'url': 'https://x.supabase.co/ph/other.svg', 'caption': 'Not Tom', 'year': None, 'people': [who('Ann')['id']]}])
+        async def viewer(name):
+            assert 'See all 3 photos' in await pg.inner_text('[data-photos]'); await pg.wait_for_timeout(300); await shot(name + '1'); await pg.tap('[data-photos]'); await pg.wait_for_selector('.ttv')
+            assert 'Photo 1 of 3' in await pg.inner_text('.ttv'); await pg.tap('.ttv-f'); assert 'Wedding of Tom and Kay (1968)' in await pg.inner_text('.ttv-cap'); await pg.wait_for_timeout(200); await shot(name + '2')
+            await pg.tap('.ttv-f'); assert 'The farm' in await pg.inner_text('.ttv-cap'); await pg.keyboard.press('ArrowRight'); assert 'Photo 1 of 3' in await pg.inner_text('.ttv-n')
+            bx = await pg.locator('.ttv').bounding_box(); assert bx['width'] == 390 and bx['height'] == 844, bx
+            await pg.tap('.ttv-x'); assert not await pg.locator('.ttv').count()
+        await pg.goto('about:blank'); await pg.goto(BASE + '/#fam-edit-the-hendersons-1'); await pg.wait_for_selector('#ft-area [data-pid]'); await tap('Tom'); await viewer('cov')
+        await pg.tap('#fm-photos'); assert await pg.is_checked(f'.fam-tagpick input[value="{tom["id"]}"]') and await pg.locator('.fam-tagpick input:checked').count() == 1 and await pg.is_visible('#fph-file')
+        await pg.goto('about:blank'); await pg.goto(BASE + '/#fam-the-hendersons-1'); await pg.wait_for_selector('#ft-area [data-pid]'); g = pg.locator(f'#ft-area [data-pid="{tom["id"]}"]'); await g.scroll_into_view_if_needed(); await g.tap(); await viewer('vis')
+        await pg.tap('#fam-detail [data-close]'); await pg.locator('#fam-photos img').nth(2).tap(); assert 'Photo 3 of 3' in await pg.inner_text('.ttv-n'); await pg.keyboard.press('Escape'); assert not await pg.locator('.ttv').count()
         assert not errs, errs
         await b.close(); print('family trees grow every way: all checks passed')
 asyncio.run(main())

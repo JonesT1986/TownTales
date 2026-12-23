@@ -65,7 +65,7 @@
   var ROW = "border-bottom:1px solid var(--rule);padding:7px 2px;overflow-wrap:anywhere";
   var MINI = "border:0;background:none;padding:6px 8px;font:700 .85rem var(--body);cursor:pointer;text-decoration:underline;color:";
   // Orders (Dec 14 2026): every paid book order, recorded by the book-orders function. Nothing here prints or emails anything.
-  var EDN = { paperback: "Paperback", hardcover: "Hardcover", digital: "Digital (PDF)", photos: "25 more family photos" };
+  var EDN = { paperback: "Paperback", hardcover: "Hardcover", digital: "Digital (PDF)", photos: "50 more family photos" };
   function when(t) { try { return new Date(t).toLocaleString("en-CA", { timeZone: "America/Regina", dateStyle: "medium", timeStyle: "short" }); } catch (e) { return String(t).slice(0, 16); } }
   function money(c, cur) { return c == null ? "" : "$" + (c / 100).toFixed(2) + " " + String(cur || "cad").toUpperCase(); }
   function addonLines(a) {
