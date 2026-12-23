@@ -1,11 +1,11 @@
--- Dec 23 2026: family trees get 10 free family photos; $9.99 once adds 50 more to that tree. Additive; safe to run twice.
+-- Dec 23 2026: family trees get 10 free family photos; $9.99 once adds 25 more to that tree. Additive; safe to run twice.
 -- Run this LAST, after the book-orders function is deployed: it is the switch that turns the limit and the offer on.
 -- One photo per person (family_people.photo_url) stays free and is not counted. Nothing already added is ever hidden or removed.
 create table if not exists public.family_photo_packs (
   id uuid primary key default gen_random_uuid(),
   stripe_session_id text not null unique,          -- one pack per payment, however often Stripe repeats itself
   tree uuid references public.family_trees(id) on delete set null,
-  photos int not null default 50 check (photos between 1 and 500),
+  photos int not null default 25 check (photos between 1 and 500),
   email text, amount_cents int, currency text,
   paid_at timestamptz not null default now()
 );
@@ -42,7 +42,7 @@ begin
   if tg_op = 'UPDATE' and new.tree = old.tree then return new; end if;
   perform pg_advisory_xact_lock(hashtext('family_photos:' || new.tree::text)); -- two uploads at once can't both take the last space
   if (select count(*) from family_photos where tree = new.tree) >= family_photo_limit(new.tree) then
-    raise exception 'This tree has no family photo spaces left. You can add 50 more for $9.99 on the page where you edit your tree.' using errcode = 'P0001';
+    raise exception 'This tree has no family photo spaces left. You can add 25 more for $9.99 on the page where you edit your tree.' using errcode = 'P0001';
   end if;
   return new;
 end $$;

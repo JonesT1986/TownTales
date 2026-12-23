@@ -1,8 +1,8 @@
-// /family-photos/checkout?tree=<tree id> → Stripe Checkout: 50 more family photos for one tree, $9.99 once (Dec 23 2026).
+// /family-photos/checkout?tree=<tree id> → Stripe Checkout: 25 more family photos for one tree, $9.99 once (Dec 23 2026).
 // The price lives here, not on the page. The book-orders webhook adds the photos to the tree once Stripe says it is paid.
 const { SITE, SB, KEY } = require('./_shell');
 const bp = require('./_bookprice');
-const PRICE_CENTS = 999, PHOTOS = 50;
+const PRICE_CENTS = 999, PHOTOS = 25;
 
 module.exports = async (req, res) => {
   const id = String(new URL(req.url, 'http://localhost').searchParams.get('tree') || '');
