@@ -47,10 +47,12 @@
   ];
   A.today = function () {
     var n = need("today"); if (n) return n;
-    var rows = data.today.rows.filter(function (r) { return r.n; });
+    var FIRST = ["urgent", "orders", "honour", "uploads", "memphotos", "pages", "memorials", "reports"], GO = window.ttAdminGo || {}; // paid work and private-info reports come first
+    var rank = function (r) { var i = FIRST.indexOf(r.key); return i < 0 ? 99 : i; };
+    var rows = data.today.rows.filter(function (r) { return r.n; }).sort(function (a, b) { return rank(a) - rank(b); });
     var list = rows.length ? rows.map(function (r) {
-      return '<div class="qitem"><div class="top"><h3>' + r.n + " · " + esc(r.label) + "</h3>" + (r.tab ? '<button class="btn sm" data-act="tab" data-t="' + r.tab + '">Open</button>' : "") + "</div>" +
-        (r.tab ? "" : '<p class="small muted">Look further down this page.</p>') + "</div>";
+      return '<div class="qitem"><div class="top"><h3>' + r.n + " · " + esc(r.label) + "</h3>" + (r.tab ? '<button class="btn sm" data-act="tab" data-t="' + r.tab + '">Open</button>' : GO[r.key] ? '<button class="btn sm" data-ttgo="' + esc(r.key) + '">Open</button>' : "") + "</div>" +
+        (r.tab || GO[r.key] ? "" : '<p class="small muted">Look further down this page.</p>') + "</div>";
     }).join("") : '<div class="empty">Nothing new. You\'re caught up.</div>';
     var failed = data.today.rows.some(function (r) { return r.n === null; }) ? '<p class="small muted">Some counts couldn\'t load.</p>' : "";
     return '<p><button class="btn sm alt" data-hub="retry" data-n="today">Refresh</button></p><div class="stack">' + list + "</div>" + failed +
