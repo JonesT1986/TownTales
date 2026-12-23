@@ -1,4 +1,4 @@
-// 25 more family photos for $9.99: the payment page and what happens after Stripe says it is paid. Run: node --experimental-strip-types test/photo-pack.mjs
+// 50 more family photos for $9.99: the payment page and what happens after Stripe says it is paid. Run: node --experimental-strip-types test/photo-pack.mjs
 import { createHmac } from 'node:crypto'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
 import { handle } from '../supabase/functions/book-orders/logic.ts';
 const T = '11111111-2222-3333-4444-555555555555', S = 'whsec_test', now = Date.now();
@@ -16,10 +16,10 @@ function world({ tree = true, failOrder = false } = {}) {
   }; return w;
 }
 const env = { secret: S, sb: 'http://db', key: 'k', mail: { key: 'r', from: 'f', adminTo: 'admin@x.ca' } };
-const sess = (o = {}) => ({ id: 'cs_1', client_reference_id: 'famphotos_' + T, payment_status: 'paid', amount_total: 999, currency: 'cad', customer_details: { email: 'b@x.ca', name: 'Bea' }, metadata: { tree: T, photos: '25' }, ...o });
+const sess = (o = {}) => ({ id: 'cs_1', client_reference_id: 'famphotos_' + T, payment_status: 'paid', amount_total: 999, currency: 'cad', customer_details: { email: 'b@x.ca', name: 'Bea' }, metadata: { tree: T, photos: '50' }, ...o });
 const send = (w, s) => { const raw = JSON.stringify({ type: 'checkout.session.completed', data: { object: s } }), t = Math.floor(now / 1000); return handle(new Request('http://x', { method: 'POST', body: raw, headers: { 'stripe-signature': `t=${t},v1=${createHmac('sha256', S).update(`${t}.${raw}`).digest('hex')}` } }), env, w.f, now); };
 let w = world(); await send(w, sess()); await send(w, sess());
-assert.equal(w.packs.length, 1); assert.equal(w.packs[0].tree, T); assert.equal(w.packs[0].photos, 25); assert.equal(w.orders.length, 1); assert(w.orders[0].done_at); assert.equal(w.orders[0].amount_cents, 999);
+assert.equal(w.packs.length, 1); assert.equal(w.packs[0].tree, T); assert.equal(w.packs[0].photos, 50); assert.equal(w.orders.length, 1); assert(w.orders[0].done_at); assert.equal(w.orders[0].amount_cents, 999);
 assert.deepEqual(w.mails.map((m) => m.to[0]), ['b@x.ca', 'admin@x.ca']); assert(/\$9\.99 CAD/.test(w.mails[0].text) && /fam-edit-the-jones-1/.test(w.mails[0].text));
 w = world(); await send(w, sess({ payment_status: 'unpaid' })); assert.equal(w.packs.length, 0);
 w = world({ failOrder: true }); assert.equal((await send(w, sess())).status, 500); w.failOrder = false; assert.equal((await send(w, sess())).status, 200); assert.equal(w.packs.length, 1); assert.equal(w.orders.length, 1); assert.equal(w.mails.length, 2);

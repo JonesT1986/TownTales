@@ -94,8 +94,8 @@ async def main():
         await photos(9, 10); assert await pg.is_visible('#fph-buy')
         await pg.set_input_files('#fph-file', [{'name': f'{i}.png', 'mimeType': 'image/png', 'buffer': b'x'} for i in range(2)]); await pg.evaluate("document.querySelector('#fe-pf').requestSubmit()"); await pg.wait_for_selector('#fph-err:not([hidden])'); assert 'You chose 2 photos and there is 1 space' in await pg.inner_text('#fph-err')
         await photos(10, 10); assert not await pg.is_visible('#fe-pf') and (await pg.get_attribute('#fph-buy', 'href')) == '/family-photos/checkout?tree=t1'; await pg.locator('#fph-room').scroll_into_view_if_needed(); await shot('ph2')
-        room.update(used=10, limit=10); await pg.goto('about:blank'); await pg.goto(BASE + '/?photos=paid#fam-edit-the-hendersons-1'); await pg.wait_for_selector('.ft-note'); room['limit'] = 35
-        await pg.wait_for_function("document.querySelector('#ft-note').innerText.includes('25 more family photos')", timeout=9000); assert await pg.is_visible('#fe-pf') and 'photos=' not in pg.url; await shot('ph3')
+        room.update(used=10, limit=10); await pg.goto('about:blank'); await pg.goto(BASE + '/?photos=paid#fam-edit-the-hendersons-1'); await pg.wait_for_selector('.ft-note'); room['limit'] = 60
+        await pg.wait_for_function("document.querySelector('#ft-note').innerText.includes('50 more family photos')", timeout=9000); assert await pg.is_visible('#fe-pf') and 'photos=' not in pg.url; await shot('ph3')
         assert not errs, errs
         await b.close(); print('family trees grow every way: all checks passed')
 asyncio.run(main())

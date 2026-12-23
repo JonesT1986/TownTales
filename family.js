@@ -725,10 +725,10 @@
   function roomHTML() {
     if (!ED.room) return "";
     const { used, limit } = ED.room, left = spaces(), free = limit <= 10;
-    const buy = `<a class="btn${left ? " alt" : ""}" id="fph-buy" href="/family-photos/checkout?tree=${encodeURIComponent(ED.t.id)}">Add 25 more photos for $9.99</a>`;
+    const buy = `<a class="btn${left ? " alt" : ""}" id="fph-buy" href="/family-photos/checkout?tree=${encodeURIComponent(ED.t.id)}">Add 50 more photos for $9.99</a>`;
     return `<div class="formbox" id="fph-room" style="gap:8px;margin-top:16px"><p><b>${used} of ${limit} ${free ? "free " : ""}family photos used.</b> ${left ? "" : "Everything you've added stays. "}Each person's own photo is free and doesn't count.</p>
       <div role="img" aria-label="${used} of ${limit} used" style="height:10px;border:1.5px solid var(--ink);background:#fff"><div style="height:100%;width:${Math.min(100, Math.round((used / limit) * 100))}%;background:var(--red)"></div></div>
-      ${left <= 3 ? `<p>Got more weddings, farm pictures and reunions? Pay once, no subscription.</p><div class="btns">${buy}</div>` : `<p class="small muted">Need more later? 25 more photos are $9.99, paid once.</p>`}</div>`;
+      ${left <= 3 ? `<p>Got more weddings, farm pictures and reunions? Pay once, no subscription.</p><div class="btns">${buy}</div>` : `<p class="small muted">Need more later? 50 more photos are $9.99, paid once.</p>`}</div>`;
   }
   // Back from paying: Stripe tells our database a moment later, so look a few times before saying anything is slow.
   async function photoPaid() {
@@ -827,7 +827,7 @@
       const files = [...$("#fph-file").files];
       if (!files.length) { err.textContent = "Please choose a photo."; err.hidden = false; return; }
       const todo = files.filter((f) => !f.ttSaved).length;
-      if (todo > spaces()) { err.textContent = `You chose ${todo} photos and there ${spaces() === 1 ? "is 1 space" : `are ${spaces()} spaces`} left. Choose fewer, or add 25 more photos for $9.99.`; err.hidden = false; return; }
+      if (todo > spaces()) { err.textContent = `You chose ${todo} photos and there ${spaces() === 1 ? "is 1 space" : `are ${spaces()} spaces`} left. Choose fewer, or add 50 more photos for $9.99.`; err.hidden = false; return; }
       btn.disabled = true;
       try {
         const tags = $$(".fam-tagpick input:checked").map((c) => c.value);

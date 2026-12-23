@@ -598,7 +598,7 @@ var TT_SHOWN = Date.now();
   /* ---------- 6: Honour Page order form (/<town>/remembrance/<id>/honour) ---------- */
   function wireHonourForm(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
-    var HN_MAX = 50, fi = $("#hn-files", f), prev = $("#hn-prev", f), picked = [];
+    var HN_MAX = 20, fi = $("#hn-files", f), prev = $("#hn-prev", f), picked = [];
     function draw() {
       prev.innerHTML = picked.map(function (p, i) {
         return '<div class="hn-pic"><img alt="" src="' + p.preview + '"><div class="field"><label for="hn-cap-' + i + '">Caption <span class="hint">(optional)</span></label><input type="text" id="hn-cap-' + i + '" data-cap="' + i + '" maxlength="200" value="' + esc(p.caption) + '" placeholder="e.g. Harvest, 1948"></div><button type="button" class="btn sm alt" data-rm="' + i + '">Remove</button></div>';
@@ -627,7 +627,7 @@ var TT_SHOWN = Date.now();
       var urls = [];
       var chain = Promise.resolve();
       picked.forEach(function (p, pi) {
-        // Already sent on an earlier try: with up to 50 photos, a dropped connection must not start over.
+        // Already sent on an earlier try: with many photos, a dropped connection must not start over.
         chain = chain.then(function () { btn.textContent = "Uploading photo " + (pi + 1) + " of " + picked.length + "…"; return p.url ? null : shrink(p.file); }).then(function (blob) {
           if (p.url) { urls.push({ url: p.url, caption: p.caption.trim() }); return; }
           if (blob.size > 15 * 1024 * 1024) throw Object.assign(new Error("One of the photos is too large (15 MB maximum)."), { user: 1 });

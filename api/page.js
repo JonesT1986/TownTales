@@ -3,12 +3,12 @@
 // town.js is left untouched; if anything here fails the page is served as before.
 const town = require('./town');
 const { secureBox } = require('./_shell');
-const TAG = '<script src="/towntales-tree.js?v=7" defer></script>\n<script src="/api/fam?v=22" defer></script>';
+const TAG = '<script src="/towntales-tree.js?v=7" defer></script>\n<script src="/api/fam?v=23" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=3" defer></script>';
 const COMMUNITY_TAG = '<script src="/towntales-community.js?v=3" defer></script>';
-const EXTRA_TAG = '<script src="/towntales-extra.js?v=49" defer></script>';
+const EXTRA_TAG = '<script src="/towntales-extra.js?v=50" defer></script>';
 const CAMERA_TAG = '<script src="/towntales-camera.js?v=1" defer></script>';
-const ADMIN_TAG = '<script src="/towntales-admin.js?v=16" defer></script>\n<script src="/towntales-ai.js?v=4" defer></script>\n<script src="/towntales-hub.js?v=13" defer></script>\n<script src="/towntales-admin-groups.js?v=1" defer></script>';
+const ADMIN_TAG = '<script src="/towntales-admin.js?v=16" defer></script>\n<script src="/towntales-ai.js?v=4" defer></script>\n<script src="/towntales-hub.js?v=14" defer></script>\n<script src="/towntales-admin-groups.js?v=1" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
 const FOLLOW_TAG = '<script src="/towntales-follow.js?v=6" defer></script>';
 const MORE_TAG = '<script src="/towntales-more.js?v=7" defer></script>';
