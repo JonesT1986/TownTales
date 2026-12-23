@@ -108,6 +108,8 @@
 .ft-note{position:fixed;left:8px;right:8px;top:8px;pointer-events:none;z-index:1200;background:var(--ink);color:var(--paper);border-radius:4px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;font-weight:700}
 .ft-modal:not(:empty){position:fixed;inset:0;z-index:1100;background:rgba(20,26,30,.6);overflow:auto;padding:16px 12px 40px;-webkit-overflow-scrolling:touch}
 .ft-modal>*{max-width:760px;margin:0 auto!important}
+.fm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.fm-grid .btn{width:100%;text-align:left;justify-content:flex-start}
+.fp-more>summary{cursor:pointer;padding:8px 0}
 #ft-print{display:none}
 @media print{body.ft-printing>*:not(#ft-print){display:none!important}body.ft-printing #ft-print{display:block}#ft-print svg{display:block;width:100%;height:auto;max-height:10.4in;page-break-after:always;break-after:page}#ft-print svg:last-child{page-break-after:auto;break-after:auto}@page{size:letter portrait;margin:.25in}}
 .fam-detail{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
@@ -316,17 +318,27 @@
   function getDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && d.p) return d; } catch (e) {} return draftMem || { p: {}, town: "" }; }
   function setDraft(d) { draftMem = d; try { if (d) localStorage.setItem(DRAFT, JSON.stringify(d)); else localStorage.removeItem(DRAFT); } catch (e) {} }
   const draftHas = (d) => Object.values(d.p).some((x) => x && (x.given || "").trim());
+  // People beside and below you: d.x = [{ r: "partner" | "child" | "sib", given, surname, gone }]
+  const SIDE = { partner: ["Your husband, wife or partner", "+ Husband, wife or partner"], child: ["Your son or daughter", "+ Son or daughter"], sib: ["Your brother or sister", "+ Brother or sister"] };
   // Rows for the picture and for saving, oldest first so a parent always exists before their child.
   function draftPeople(d) {
     const on = (k) => d.p[k] && (d.p[k].given || "").trim() && (!k || on(k.slice(0, -1)));
-    return SEATS.map((s) => s[0]).filter(on).sort((a, b) => b.length - a.length).map((k) => {
+    const side = (r) => (d.x || []).map((x, i) => ({ x, i })).filter((q) => q.x.r === r && (q.x.given || "").trim() && on(""));
+    const beside = (q, p1, p2) => ({ id: "x" + q.i, given: q.x.given.trim().slice(0, 80), surname: (q.x.surname || "").trim().slice(0, 80), sex: "", living: !q.x.gone, parent1: p1 || null, parent2: p2 || null });
+    const line = SEATS.map((s) => s[0]).filter(on).sort((a, b) => b.length - a.length).map((k) => {
       const x = d.p[k], row = { id: "s" + k, given: x.given.trim().slice(0, 80), surname: (x.surname || "").trim().slice(0, 80), sex: !k ? "" : k.slice(-1) === "0" ? "M" : "F", living: !k || !x.gone };
       row.parent1 = on(k + "0") ? "s" + k + "0" : on(k + "1") ? "s" + k + "1" : null;
       row.parent2 = on(k + "0") && on(k + "1") ? "s" + k + "1" : null;
       if (x.mem) { row.memorial_id = x.mem; row.town = x.memTown; row.born_label = (x.born || "").slice(0, 40); row.died_label = (x.died || "").slice(0, 40); row.born_year = yearOf(x.born); row.died_year = yearOf(x.died); }
       return row;
     });
+    const me = line[line.length - 1], mate = side("partner")[0];
+    if (me && (me.parent1 || me.parent2)) side("sib").forEach((q) => line.push(beside(q, me.parent1, me.parent2)));
+    if (mate) line.push(beside(mate));
+    side("child").forEach((q) => line.push(beside(q, "s", mate ? "x" + mate.i : null)));
+    return line;
   }
+  const draftUnions = (d) => draftPeople(d).filter((p) => p.id[0] === "x" && d.x[+p.id.slice(1)].r === "partner").map((p) => ({ a: "s", b: p.id }));
   async function saveDraft(d) {
     const rows = draftPeople(d), you = d.p[""], last = (you.surname || "").trim();
     const title = (d.title || "").trim() || (last ? `The ${last} family` : `${you.given.trim()}'s family`);
@@ -340,6 +352,7 @@
         const { data, error: e } = await sb.from("family_people").insert(row).select("id").single(); if (e) throw e;
         ids[r.id] = data.id;
       }
+      for (const u of draftUnions(d)) { const { error: e } = await sb.from("family_unions").insert({ tree: t.id, a: ids[u.a], b: ids[u.b], label: "" }); if (e) throw e; }
       await sb.from("family_trees").update({ root: ids.s }).eq("id", t.id);
     } catch (e) { await sb.from("family_trees").delete().eq("id", t.id); throw e; }
     return t;
@@ -364,7 +377,9 @@
       <p class="lede">Type the names you know and watch it grow. It's free, and you don't need an account to start.${tn ? ` It will be connected to <b>${esc(tn)}</b>.` : ""}</p>
       ${mem ? `<div class="notice info" id="fs-mem"><p><b>Who was ${esc(mem.name)} to you?</b></p><div class="fam-rel">${SEATS.slice(1).map(([k, l]) => `<button type="button" class="fam-chip" data-who="${k}">${esc(l.replace("Your d", "My d").replace("Your m", "My m"))}</button>`).join("")}<button type="button" class="fam-chip" data-who="no">Someone else</button></div></div>` : ""}
       <div class="ft-start"><div class="stack" style="gap:12px"><p class="notice info" id="fs-tip" role="status" hidden></p>${SEATS.map(seat).join("")}
-        <p><button type="button" class="btn alt sm" id="fs-more" hidden>+ Add grandparents</button></p></div>
+        <div id="fs-side" class="stack" style="gap:12px"></div>
+        <div class="stack" id="fs-adds" style="gap:8px" hidden><b>Who else is in your family?</b><div class="btns"><button type="button" class="btn alt sm" id="fs-more" hidden>+ Grandparents</button>${Object.keys(SIDE).map((r) => `<button type="button" class="btn alt sm" data-side="${r}">${SIDE[r][1]}</button>`).join("")}</div>
+        <p class="small muted">Aunts, uncles, cousins, nieces, nephews and second marriages: save your tree, then tap anyone to add their family.</p></div></div>
         <div><div class="fam-chart" id="fs-pic" aria-hidden="true" style="overflow:hidden"></div></div></div>
       <div class="formbox" id="fs-save" style="max-width:640px"><h2>Save your tree</h2><p>Saving lets you add photos, stories and more relatives, and share it with family.</p><div id="fs-savebox"></div><p class="fam-err" id="fs-err" role="alert" hidden></p></div>
       <p class="fam-fine">Saved trees can be seen by anyone. Living people show by first name only. You can make your tree private, rename it or delete it any time.</p></section>`);
@@ -374,18 +389,31 @@
     const draw = () => {
       if ($("#fs-tip").dataset.k && named($("#fs-tip").dataset.k)) $("#fs-tip").hidden = true;
       const people = draftPeople(d);
-      const pic = $("#fs-pic"); if (pic && TT()) pic.innerHTML = TT().screen({ people, unions: [], root: d.p[""] && (d.p[""].given || "").trim() ? "s" : undefined }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/g, "$1").replace(/ tabindex='0'/g, "").replace(/class='ft-svg'/g, "class='ft-svg' style='width:100%;height:auto'");
+      const pic = $("#fs-pic"); if (pic && TT()) pic.innerHTML = TT().screen({ people, unions: draftUnions(d), root: d.p[""] && (d.p[""].given || "").trim() ? "s" : undefined }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/g, "$1").replace(/ tabindex='0'/g, "").replace(/class='ft-svg'/g, "class='ft-svg' style='width:100%;height:auto'");
       $$("[data-seat]", form).forEach((f) => { const k = f.dataset.seat; if (k.length === 2) f.hidden = !named(k) && !(d.more && named(k[0])); });
       $("#fs-more").hidden = !!d.more || !(named("0") || named("1"));
+      $("#fs-adds").hidden = !named("");
+      $$("[data-side]", form).forEach((b) => (b.hidden = b.dataset.side === "partner" ? (d.x || []).some((x) => x.r === "partner") : b.dataset.side === "sib" ? !(named("0") || named("1")) : false));
     };
+    const drawSide = (focus) => {
+      $("#fs-side").innerHTML = (d.x || []).map((x, i) => `<fieldset class="field ft-seat" data-x="${i}" style="border:2px solid var(--rule);padding:12px 14px"><legend><b>${SIDE[x.r][0]}</b></legend>
+        <div class="grid2"><div class="field"><label for="fx-g${i}">First name</label><input type="text" id="fx-g${i}" data-f="given" maxlength="80" autocomplete="off" value="${esc(x.given || "")}"></div>
+        <div class="field"><label for="fx-s${i}">Last name</label><input type="text" id="fx-s${i}" data-f="surname" maxlength="80" autocomplete="off" value="${esc(x.surname || "")}"></div></div>
+        <div class="fam-rel" style="justify-content:space-between"><label class="fam-check"><input type="checkbox" data-f="gone"${x.gone ? " checked" : ""}><span>Has passed away</span></label><button type="button" class="fam-chip" data-rmx="${i}">Remove</button></div></fieldset>`).join("");
+      $$("[data-rmx]", form).forEach((b) => (b.onclick = () => { d.x.splice(+b.dataset.rmx, 1); setDraft(d); drawSide(); draw(); }));
+      if (focus) $("#fx-g" + (d.x.length - 1)).focus();
+    };
+    $$("[data-side]", form).forEach((b) => (b.onclick = () => { (d.x = d.x || []).push({ r: b.dataset.side }); setDraft(d); drawSide(true); draw(); }));
     let tm; form.addEventListener("input", (e) => {
-      const f = e.target.closest("[data-seat]"), k = f && f.dataset.seat, n = e.target.dataset.f; if (!f || !n) return;
-      const x = d.p[k] || (d.p[k] = {}); x[n] = n === "gone" ? e.target.checked : e.target.value;
+      const f = e.target.closest("[data-seat],[data-x]"), n = e.target.dataset.f; if (!f || !n) return;
+      const k = f.dataset.seat, x = f.dataset.x ? d.x[+f.dataset.x] : d.p[k] || (d.p[k] = {}); x[n] = n === "gone" ? e.target.checked : e.target.value;
       if (x.mem && n === "given") { delete x.mem; } // a different person now
       setDraft(d); clearTimeout(tm); tm = setTimeout(draw, 150);
     });
     // Dads and dads' parents usually share the last name: fill it in when the box is empty, still easy to change.
     form.addEventListener("focusin", (e) => {
+      const sx = e.target.closest("[data-x]"), kin = sx && d.x[+sx.dataset.x];
+      if (kin && kin.r !== "partner" && e.target.dataset.f === "surname" && !e.target.value && (d.p[""] || {}).surname) { e.target.value = d.p[""].surname; e.target.dispatchEvent(new Event("input", { bubbles: true })); e.target.select(); return; }
       const f = e.target.closest("[data-seat]"), k = f && f.dataset.seat; if (!k || e.target.dataset.f !== "surname" || e.target.value || k.slice(-1) !== "0") return;
       const from = d.p[k.slice(0, -1)], s = from && from.surname; if (s) { e.target.value = s; e.target.dispatchEvent(new Event("input", { bubbles: true })); e.target.select(); }
     });
@@ -400,13 +428,13 @@
       draw(); if (up) { $("#fs-tip").hidden = false; $("#fs-tip").dataset.k = k[0]; $("#fs-tip").textContent = `Now add your ${k[0] === "0" ? "dad" : "mom"}'s name and ${mem.name} will join the tree.`; $("#fs-g" + k[0]).focus(); } else $("#fs-g").focus();
     }));
     const err = (m) => { const p = $("#fs-err"); p.textContent = m; p.hidden = !m; };
-    const ready = () => { if (!((d.p[""] || {}).given || "").trim()) { err("Please type your own first name first, at the top."); $("#fs-g").focus(); return false; } err(""); return true; };
+    const ready = () => { if (!((d.p[""] || {}).given || "").trim()) { err("Please type your own first name first, at the top."); $("#fs-g").focus(); return false; } if (!named("0") && !named("1") && (d.x || []).some((x) => x.r === "sib" && (x.given || "").trim())) { err("Please add your dad's or mom's name, so your brother or sister can join the tree."); $("#fs-g0").focus(); return false; } err(""); return true; };
     const finish = async () => {
       const box = $("#fs-savebox"); box.innerHTML = `<p role="status">Saving your tree…</p>`;
       try {
         const t = await saveDraft(d); setDraft(null);
         location.hash = "fam-edit-" + t.slug;
-        if (window.ttConfirm) window.ttConfirm("Your tree is saved", "Tap anyone to add a photo or a story, or keep growing it.");
+        if (window.ttConfirm) window.ttConfirm("Your tree is saved", "Tap anyone to add their family, a photo or a story.");
       } catch (x) { saveUi(); err(errMsg(x)); }
     };
     const saveUi = () => {
@@ -415,7 +443,7 @@
       codeLogin(box, "Save my tree", finish);
       box.addEventListener("submit", (e) => { if (!ready()) { e.preventDefault(); e.stopPropagation(); } }, true);
     };
-    saveUi(); draw();
+    saveUi(); drawSide(); draw();
   }
 
   /* ---------- login ---------- */
@@ -504,7 +532,7 @@
     if (t.helper && t.pos === undefined) t.pos = {};
     withPos(t);
     if (!edit && !t.people.length) return `<div class="fam-chart"><p class="muted" style="padding:22px">No one has been added to this tree yet.</p></div>`;
-    const d = (drawn = TT().screen(t, { edit, split: true }));
+    const d = (drawn = TT().screen(t, { edit, plus: edit, split: true }));
     const tools = [
       t.helper ? tool("sgadd", "⊞", "Add a person") + `<button type="button" data-sgtip><b aria-hidden="true">✎</b>Change someone</button>` : "",
       edit ? tool("add", "⊞", "Add box") + tool("arrow", "↑", "Arrow", true) + tool("partner", "♥", "Partner", true) + tool("move", "✥", "Move", true) + tool("erase", "✕", "Erase arrow", true) + tool("tidy", "↺", "Tidy up") : "",
@@ -522,7 +550,7 @@
     if (keepBottom) {
       const start = $(".ft-slot.start", svg) || $(`[data-pid="${keepBottom}"]`, svg);
       c.scrollTop = c.scrollHeight;
-      if (start) { const r = start.getBoundingClientRect(), b = c.getBoundingClientRect(); c.scrollLeft += r.left + r.width / 2 - b.left - b.width / 2; }
+      if (start) { const r = start.getBoundingClientRect(), b = c.getBoundingClientRect(); c.scrollLeft += r.left + r.width / 2 - b.left - b.width / 2; if (r.top < b.top + 8) c.scrollTop += r.top + r.height / 2 - b.top - b.height / 2; }
     }
   }
   function printTree(t) {
@@ -697,7 +725,7 @@
         <p class="fam-err" id="fe-del-err" hidden></p>
         <div class="btns"><button type="button" class="btn" id="fe-del-yes" style="background:var(--bad);border-color:var(--bad)">Yes, delete it</button><button type="button" class="btn alt" id="fe-del-no">Keep it</button></div></div>
       <div id="fe-form-slot" class="ft-modal"></div>
-      <div class="stack" style="gap:10px"><p class="fam-fine"><b>Start at the bottom.</b> Tap the glowing box and add yourself (or the youngest person). Then fill Dad and Mom, and keep going up. Tap anyone to add a photo and story. Use the tools on the side to add boxes, draw arrows and move things around (with a mouse you can just drag a box).</p>
+      <div class="stack" style="gap:10px"><p class="fam-fine">${t.people.length ? `<b>Tap anyone</b> to add their parents, partner, children, brothers or sisters, or to change their details, photo and story. Every person can grow in every direction.` : `<b>Tap the glowing box</b> and add yourself. Then tap your own box to add parents, a partner, children, brothers and sisters.`} The tools on the side can also draw arrows and move boxes around.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
       ${t.people.length ? `<details class="formbox"><summary><b>Everyone in this tree, as a list</b></summary><div class="fam-plist" style="margin-top:14px">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button></div></div>`).join("")}</div></details>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
@@ -742,7 +770,7 @@
         return note(`Now tap the ${ED.tool === "arrow" ? "parent" : "partner"} of ${fullName(p)}.`, true);
       }
       if (ED.tool === "erase") return;
-      personForm(id); // Move tool too: a drag moves the box, a tap opens it
+      familyMenu(id); // Move tool too: a drag moves the box, a tap opens it
     }, (path, locked) => {
       if (ED.connect) return note("Tap a person who is already on the tree, or press Cancel.", true);
       if (ED.tool === "arrow" || ED.tool === "partner" || ED.tool === "erase") return note("That box is empty, so there is nothing to connect yet. Press Add box (or switch the tool off and tap it to fill it in).", false);
@@ -945,6 +973,13 @@
     const c = $("#ft-cancel"); if (c) c.onclick = () => { ED.connect = null; n.innerHTML = ""; };
     if (!keep) noteTimer = setTimeout(() => (n.innerHTML = ""), 4500);
   }
+  // Bring someone just added into view and light them up for a moment.
+  function showPerson(id) {
+    const c = $("#fam-chart"), g = c && $(`[data-pid="${id}"]`, c); if (!g) return;
+    const r = g.getBoundingClientRect(), b = c.getBoundingClientRect();
+    c.scrollLeft += r.left + r.width / 2 - b.left - b.width / 2; c.scrollTop += r.top + r.height / 2 - b.top - b.height / 2;
+    g.classList.add("on"); setTimeout(() => g.classList.remove("on"), 2500);
+  }
   function startArrow(from, kind) {
     const p = ED.t.people.find((q) => q.id === from);
     ED.connect = { from, kind };
@@ -1027,6 +1062,34 @@
     const t = ED.t;
     return t.unions.filter((u) => u.a === p.id || u.b === p.id).map((u) => t.people.find((q) => q.id === (u.a === p.id ? u.b : u.a))).filter(Boolean);
   }
+  // Partners, plus anyone they share a child with (a mom and dad may never have been joined with a heart).
+  function matesOf(p) {
+    const t = ED.t, out = partnersOf(p);
+    t.people.forEach((k) => { const o = k.parent1 === p.id ? k.parent2 : k.parent2 === p.id ? k.parent1 : null, q = o && t.people.find((x) => x.id === o); if (q && !out.includes(q)) out.push(q); });
+    return out;
+  }
+  // Tapping a box: what do you want to do? Every direction is offered, for every person.
+  function familyMenu(pid) {
+    const t = ED.t, P = related(t).P, p = P[pid]; if (!p) return;
+    if (p.given === TT().BLANK) return personForm(pid);
+    const slot = $("#fe-form-slot"), [dad, mom] = TT().slotsFor(P, p), mates = matesOf(p), full = related(t).parentsOf(p).length > 1, first = p.given.split(" ")[0];
+    const b = (rel, label, extra) => `<button type="button" class="btn alt" data-add="${rel}"${extra || ""}>+ ${label}</button>`;
+    slot.innerHTML = `<div class="formbox" id="fm" role="dialog" aria-label="${esc(fullName(p))}" style="max-width:520px">
+      <div class="btns" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(fullName(p))}</h2><button type="button" class="btn alt sm" id="fm-close">Close</button></div>
+      <button type="button" class="btn" id="fm-edit">Change details, photo or story</button>
+      <b>Add to ${esc(first)}'s family</b>
+      <div class="fm-grid">${!full && !dad ? b("parent", "Father", ' data-side="0"') : ""}${!full && !mom ? b("parent", "Mother", ' data-side="1"') : ""}${b("sibling", "Brother or sister")}${b("spouse", mates.length ? "Another partner" : "Husband, wife or partner")}${mates.length ? mates.map((q) => b("child", "Child with " + esc(q.given.split(" ")[0]), ` data-with="${esc(q.id)}"`)).join("") + b("child", "Child with someone else", ' data-with="none"') : b("child", "Son or daughter")}</div>
+      <p class="fam-fine">Half-brother or half-sister? Tap the parent you share and add a child there.</p></div>`;
+    slot.scrollTop = 0;
+    const shut = () => { slot.innerHTML = ""; $$("[data-pid].on").forEach((n) => n.classList.remove("on")); };
+    $("#fm-close").onclick = shut; slot.onclick = (e) => { if (e.target === slot && $("#fm")) shut(); };
+    $("#fm-edit").onclick = () => personForm(pid);
+    $$("[data-add]", slot).forEach((x) => (x.onclick = () => {
+      const rel = x.dataset.add;
+      if (rel === "sibling" && !related(t).parentsOf(p).length) return personForm(null, { rel: "parent", of: pid, side: 0, why: `First add a parent of ${fullName(p)}. That's how the tree knows who is a brother or sister. Then tap ${first} again.` });
+      personForm(null, { rel, of: pid, side: x.dataset.side ? +x.dataset.side : undefined, with: x.dataset.with });
+    }));
+  }
   function personForm(pid, ctx) {
     const t = ED.t, P = {}; t.people.forEach((p) => (P[p.id] = p));
     const p = pid ? P[pid] : null;
@@ -1035,13 +1098,13 @@
     if (ctx && of) {
       if (ctx.rel === "child") {
         pre.parent1 = of.id;
-        const sp = t.unions.filter((u) => u.a === of.id || u.b === of.id).map((u) => (u.a === of.id ? u.b : u.a));
-        if (ctx.with) pre.parent2 = ctx.with; else if (sp.length === 1) pre.parent2 = sp[0];
-        pre.surname = of.sex === "F" && sp.length === 1 && P[sp[0]] ? P[sp[0]].surname || "" : of.surname || "";
+        const sp = matesOf(of).map((q) => q.id);
+        if (ctx.with) { if (ctx.with !== "none") pre.parent2 = ctx.with; } else if (sp.length === 1) pre.parent2 = sp[0];
+        const o2 = P[pre.parent2]; pre.surname = of.sex === "F" && o2 ? o2.surname || of.surname || "" : of.surname || "";
       }
       if (ctx.rel === "parent") {
         // father's side keeps the family name; a mother's maiden name is usually different, so leave hers blank
-        if (ctx.side === 1) pre.sex = "F"; else { pre.surname = of.surname || ""; if (ctx.side === 0) pre.sex = "M"; }
+        if (ctx.side === 1) pre.sex = "F"; else { pre.surname = of.maiden || of.surname || ""; if (ctx.side === 0) pre.sex = "M"; }
       }
       if (ctx.rel === "sibling") Object.assign(pre, { parent1: of.parent1, parent2: of.parent2, surname: of.surname || "" });
     }
@@ -1051,13 +1114,14 @@
     const myUnions = p ? t.unions.filter((u) => u.a === p.id || u.b === p.id) : [];
     if (p && p.given === TT().BLANK) v.given = "";
     const word = { parent: "parent", child: "child", spouse: "partner", sibling: "brother or sister" };
-    const title = p ? fullName(p) : ctx && ctx.rel === "root" ? "Start here: add yourself (or the youngest person)" : ctx && of ? `Add ${ctx.side === 0 ? "the father" : ctx.side === 1 ? "the mother" : "a " + word[ctx.rel]} of ${fullName(of)}${ctx.with && P[ctx.with] ? " and " + fullName(P[ctx.with]) : ""}` : "Add a new tag";
-    const more = p ? `<div class="stack" style="gap:8px"><div class="fam-rel"><b>Add:</b>${[["parent", "Parent", related(t).parentsOf(p).length < 2], ["child", "Child", partnersOf(p).length < 2], ["spouse", "Partner", true], ["sibling", "Brother or sister", related(t).parentsOf(p).length > 0]].filter((x) => x[2]).map((x) => `<button type="button" class="fam-chip" data-add="${x[0]}">+ ${x[1]}</button>`).join("")}${partnersOf(p).length > 1 ? partnersOf(p).map((q) => `<button type="button" class="fam-chip" data-add="child" data-with="${esc(q.id)}">+ Child with ${esc(q.given)}</button>`).join("") : ""}</div>
+    const title = p ? fullName(p) : ctx && ctx.rel === "root" ? "Start here: add yourself (or the youngest person)" : ctx && of ? `Add ${ctx.rel === "parent" && ctx.side === 0 ? "the father" : ctx.rel === "parent" && ctx.side === 1 ? "the mother" : "a " + word[ctx.rel]} of ${fullName(of)}${ctx.with && P[ctx.with] ? " and " + fullName(P[ctx.with]) : ""}` : "Add a new tag";
+    const more = p ? `<div class="stack" style="gap:8px"><div class="fam-rel"><b>Add:</b>${[["parent", "Parent", related(t).parentsOf(p).length < 2], ["child", "Child", matesOf(p).length < 2], ["spouse", "Partner", true], ["sibling", "Brother or sister", related(t).parentsOf(p).length > 0]].filter((x) => x[2]).map((x) => `<button type="button" class="fam-chip" data-add="${x[0]}">+ ${x[1]}</button>`).join("")}${matesOf(p).length > 1 ? matesOf(p).map((q) => `<button type="button" class="fam-chip" data-add="child" data-with="${esc(q.id)}">+ Child with ${esc(q.given)}</button>`).join("") : ""}</div>
       <div class="fam-rel"><b>Draw an arrow:</b><button type="button" class="fam-chip" data-arrow="childOf">To their parent</button><button type="button" class="fam-chip" data-arrow="parentOf">To their child</button><button type="button" class="fam-chip" data-arrow="partner">To their partner</button></div>
       ${hasLinks() && TT().pickRoot(t) !== p.id ? `<div class="fam-rel"><button type="button" class="fam-chip" id="fp-root">Start the tree from this person (bottom box)</button></div>` : ""}</div>` : "";
+    const again = !p && ctx && of && (ctx.rel === "child" || ctx.rel === "sibling"); // big families: straight on to the next one
     const slot = $("#fe-form-slot");
     slot.innerHTML = `<form class="formbox" id="fp" novalidate style="max-width:none">
-      <div class="btns" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(title)}</h2><button type="button" class="btn alt sm" id="fp-close">Close</button></div>${more}
+      <div class="btns" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(title)}</h2><button type="button" class="btn alt sm" id="fp-close">Close</button></div>${more}${ctx && ctx.why ? `<p class="notice info">${esc(ctx.why)}</p>` : ""}
       <div class="grid2"><div class="field"><label for="fp-given">First and middle names</label><input type="text" id="fp-given" maxlength="80" value="${esc(v.given)}" required></div>
       <div class="field"><label for="fp-surname">Last name</label><input type="text" id="fp-surname" maxlength="80" value="${esc(v.surname)}"></div>
       <div class="field"><label for="fp-maiden">Maiden name <span class="muted small">(if different)</span></label><input type="text" id="fp-maiden" maxlength="80" value="${esc(v.maiden)}"></div>
@@ -1067,9 +1131,9 @@
       <div class="field"><label for="fp-died">Died</label><input type="text" id="fp-died" maxlength="40" value="${esc(v.died_label)}"></div>
       <div class="field"><label for="fp-dplace">Place of death or burial</label><input type="text" id="fp-dplace" maxlength="120" value="${esc(v.died_place)}"></div></div>
       <label class="fam-check"><input type="checkbox" id="fp-living"${v.living ? " checked" : ""}><span><b>This person is living</b><br><span class="small muted">Visitors will see a first name only: no dates, places, photo or story. We tick this automatically for anyone without a death date who was born in the last 100 years.</span></span></label>
-      <div class="field"><label for="fp-bio">A few words about them <span class="muted small">(optional, shows only when someone taps their box)</span></label><textarea id="fp-bio" maxlength="8000" placeholder="Where they farmed, what they did, memories, how they came to town…">${esc(v.bio)}</textarea></div>
+      ${p ? "" : `<details class="fp-more"><summary><b>Photo, story and links</b> <span class="small muted">(optional, you can add these later)</span></summary><div class="stack" style="gap:16px;margin-top:12px">`}<div class="field"><label for="fp-bio">A few words about them <span class="muted small">(optional, shows only when someone taps their box)</span></label><textarea id="fp-bio" maxlength="8000" placeholder="Where they farmed, what they did, memories, how they came to town…">${esc(v.bio)}</textarea></div>
       <div class="field"><label for="fp-photo">Photo <span class="muted small">(optional, JPG, PNG or WebP)</span></label>${v.photo_url ? `<div class="fam-rel" id="fp-curphoto"><img src="${esc(v.photo_url)}" alt="" style="width:72px;height:72px;object-fit:cover;border:2px solid var(--ink)"><button type="button" class="fam-chip" id="fp-rmphoto">Remove photo</button></div>` : ""}<input type="file" id="fp-photo" accept="image/jpeg,image/png,image/webp"></div>
-      ${linksFields(v)}
+      ${linksFields(v)}${p ? "" : `</div></details>`}
       <div class="grid2"><div class="field"><label for="fp-p1">Parent</label><select id="fp-p1">${opt(v.parent1)}</select></div>
       <div class="field"><label for="fp-p2">Other parent</label><select id="fp-p2">${opt(v.parent2)}</select></div></div>
       ${ctx && ctx.rel === "parent" ? `<p class="small muted">After saving, this person will be set as a parent of ${esc(fullName(of))}.</p>` : ""}
@@ -1077,7 +1141,7 @@
       ${p ? `<div class="field"><span class="lbl">Spouses and partners</span><div class="stack" style="gap:6px" id="fp-unions">${myUnions.length ? myUnions.map((u) => { const q = P[u.a === p.id ? u.b : u.a]; return `<div class="fam-rel"><span>${esc(q ? fullName(q) : "?")}</span>${u.label ? `<span class="small muted">${esc(u.label)}</span>` : ""}<button type="button" class="fam-x" data-unlink="${esc(u.id)}">Remove link</button></div>`; }).join("") : `<span class="small muted">None yet.</span>`}</div>
         <div class="grid2"><select id="fp-newsp"><option value="">Link a spouse already in this tree…</option>${others.filter((q) => !myUnions.some((u) => u.a === q.id || u.b === q.id)).map((q) => `<option value="${esc(q.id)}">${esc(fullName(q))}</option>`).join("")}</select><input type="text" id="fp-newsplabel" maxlength="120" placeholder="Marriage, e.g. m. 1912, Wapella"></div></div>` : ""}
       <p class="fam-err" id="fp-err" hidden></p>
-      <div class="btns"><button class="btn" type="submit">${p ? "Save changes" : "Add to tree"}</button><button type="button" class="btn alt sm" id="fp-cancel">Cancel</button>${p ? `<button type="button" class="btn alt sm" id="fp-del" style="border-color:var(--bad);color:var(--bad)">Remove from tree</button>` : ""}</div>
+      <div class="btns"><button class="btn" type="submit">${p ? "Save changes" : "Add to tree"}</button>${again ? `<button class="btn alt" type="submit" id="fp-again">Add, then add another</button>` : ""}<button type="button" class="btn alt sm" id="fp-cancel">Cancel</button>${p ? `<button type="button" class="btn alt sm" id="fp-del" style="border-color:var(--bad);color:var(--bad)">Remove from tree</button>` : ""}</div>
     </form>`;
     slot.scrollTop = 0;
     if (!p) setTimeout(() => { const g = $("#fp-given"); if (g) g.focus({ preventScroll: true }); }, 250);
@@ -1115,7 +1179,7 @@
       await reloadTree();
     };
     $("#fp").onsubmit = async (e) => {
-      e.preventDefault(); const err = $("#fp-err"); err.hidden = true;
+      e.preventDefault(); const err = $("#fp-err"); err.hidden = true; const more1 = !!(e.submitter && e.submitter.id === "fp-again");
       const btn = $("#fp button[type=submit]"); btn.disabled = true; btn.textContent = "Saving…";
       try {
         const given = $("#fp-given").value.trim(); if (!given) throw new Error("Please enter at least a first name.");
@@ -1150,6 +1214,8 @@
           const { error } = await sb.from("family_unions").insert({ tree: t.id, a: p.id, b: $("#fp-newsp").value, label: $("#fp-newsplabel").value.trim() }); if (error) throw error;
         }
         await reloadTree();
+        if (!p) showPerson(id);
+        if (more1) { personForm(null, ctx); note(`${given} is on the tree.`); }
       } catch (x) { err.textContent = errMsg(x); err.hidden = false; btn.disabled = false; btn.textContent = p ? "Save changes" : "Add to tree"; }
     };
   }

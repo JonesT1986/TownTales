@@ -80,7 +80,10 @@
       n.x = n.parents.length ? n.parents.reduce(function (s, q) { return s + q.x; }, 0) / n.parents.length : col++;
       add(n); return n;
     }
-    core(rootId && P[rootId] ? rootId : null, [], null);
+    var rootBox = core(rootId && P[rootId] ? rootId : null, [], null);
+    // Screen (and a hand-arranged page): keep every family together. Printed branch pages keep the packed layout below.
+    var families = !o.print || !!o.arranged;
+    if (families) { nodes = []; rows = {}; placed = {}; arrange(t, P, rootBox, maxDepth).forEach(add); }
 
     function free(depth, x) { return !(rows[depth] || []).some(function (n) { return Math.abs(n.x - x) < 0.999; }); }
     function span(x) { var lo = x, hi = x; nodes.forEach(function (n) { lo = Math.min(lo, n.x); hi = Math.max(hi, n.x); }); return hi - lo + 1; }
@@ -148,7 +151,8 @@
     var maxY = Math.max.apply(null, nodes.map(function (n) { return Math.max(n.cy, n.hy) + BH / 2; }));
     // The trunk stays where the tidy tree puts it, and the crown is centred on it, so the tree always looks like a normal tree
     // and just gets bigger as people are added. Dragging a box around never moves the trunk or the ground.
-    var tx = rootNode.hx, ty = rootNode.hy;
+    // Children and grandchildren hang below the start person, so on screen the trunk begins under the lowest row.
+    var tx = rootNode.hx, ty = o.print ? rootNode.hy : Math.max.apply(null, nodes.filter(function (n) { return !n.loose; }).map(function (n) { return n.hy; }));
     var reach = Math.max.apply(null, nodes.map(function (n) { return Math.abs(n.hx - tx) + bw / 2; })); // tidy places only, so dragging never skews the crown
     // the crown fills out a little with every person added
     var half = Math.max(reach + (o.print ? 6 : 44), 250) + (o.print ? 0 : Math.min((t.people || []).length, 60) * 5), edge = o.print ? 30 : 6;
@@ -162,6 +166,122 @@
       ax: ax + shiftX + shift, ay: ay + shiftY, gy: gy, loose: loose, tx: tx, ty: ty, half: half,
       w: w, h: Math.max(gy + (o.print ? 30 : 56), maxY + 30),
     };
+  }
+
+  /* Family by family. Everyone is worked out as a block: a person with their partners beside them and their children
+     underneath, brothers and sisters next to each other, parents centred above. Blocks are then packed so rows never overlap.
+     Dad's brothers and sisters go out to the left, Mom's to the right. In-laws' own families are added last, in the nearest gap. */
+  function arrange(t, P, rootBox, maxDepth) {
+    var used = {}, kidsOf = {}, matesOf = {};
+    function push(m, k, v) { m[k] = m[k] || []; if (m[k].indexOf(v) < 0) m[k].push(v); }
+    t.people.forEach(function (p) {
+      var ps = parentsOf(P, p); ps.forEach(function (i) { push(kidsOf, i, p.id); });
+    });
+    (t.unions || []).forEach(function (u) { if (P[u.a] && P[u.b] && u.a !== u.b) { push(matesOf, u.a, u.b); push(matesOf, u.b, u.a); } });
+    t.people.forEach(function (p) { var ps = parentsOf(P, p); if (ps.length === 2) { push(matesOf, ps[0], ps[1]); push(matesOf, ps[1], ps[0]); } });
+    function open(list) { return (list || []).filter(function (i) { return !used[i]; }); }
+    function byAge(list) { return list.every(function (i) { return P[i].born_year; }) ? list.slice().sort(function (a, b) { return P[a].born_year - P[b].born_year; }) : list; }
+
+    function blk(nodes) { var b = { nodes: nodes, lo: {}, hi: {} }; nodes.forEach(function (n) { grow(b, n.depth, n.x, n.x); }); return b; }
+    function grow(b, d, lo, hi) { b.lo[d] = b.lo[d] === undefined ? lo : Math.min(b.lo[d], lo); b.hi[d] = b.hi[d] === undefined ? hi : Math.max(b.hi[d], hi); }
+    function slide(b, dx) { if (!dx) return b; b.nodes.forEach(function (n) { n.x += dx; }); Object.keys(b.lo).forEach(function (d) { b.lo[d] += dx; b.hi[d] += dx; }); return b; }
+    function join(a, b) { a.nodes = a.nodes.concat(b.nodes); Object.keys(b.lo).forEach(function (d) { grow(a, d, b.lo[d], b.hi[d]); }); return a; }
+    // how far b must move right to clear a (negative = it could come closer)
+    function clear(a, b) { var m = null; Object.keys(b.lo).forEach(function (d) { if (a.hi[d] !== undefined) { var g = a.hi[d] + 1 - b.lo[d]; m = m === null ? g : Math.max(m, g); } }); return m; }
+    function pack(list) {
+      return list.reduce(function (a, b) { if (!a) return b; var g = clear(a, b); return join(a, slide(b, g === null ? 0 : g)); }, null) || blk([]);
+    }
+    function mid(ns) { var x = ns.map(function (n) { return n.x; }); return (Math.min.apply(null, x) + Math.max.apply(null, x)) / 2; }
+
+    // a person, their partners and everyone below them
+    function down(id, depth, dir, node) {
+      used[id] = 1;
+      var self = node || { id: id, parents: [], side: true }; self.depth = depth; self.x = 0;
+      var row = [self], order = [id];
+      open(matesOf[id]).forEach(function (m, i) {
+        used[m] = 1;
+        var q = { id: m, depth: depth, x: 0, parents: [], side: true }, right = (i % 2 === 0) === (dir > 0);
+        if (right) { row.push(q); order.push(m); } else { row.unshift(q); order.unshift(m); }
+      });
+      row.forEach(function (n, i) { n.x = i; });
+      var me = order.indexOf(id), groups = order.map(function () { return []; }), alone = [];
+      byAge(open(kidsOf[id])).forEach(function (k) {
+        var other = parentsOf(P, P[k]).filter(function (x) { return x !== id; })[0], at = order.indexOf(other);
+        used[k] = 1; (at < 0 ? alone : groups[at]).push(k);
+      });
+      order.forEach(function (m, i) { // a partner's children from before
+        if (m !== id) byAge(open(kidsOf[m])).forEach(function (k) { used[k] = 1; if (i < me) groups[i].unshift(k); else groups[i].push(k); });
+      });
+      groups[me] = alone;
+      var kids = [].concat.apply([], groups), top = blk(row);
+      if (!kids.length) return { b: top, n: self };
+      var made = kids.map(function (k) { return down(k, depth - 1, 1); }), under = pack(made.map(function (k) { return k.b; }));
+      var parentsX = kids.length && order.length === 2 ? (alone.length === kids.length ? self.x : 0.5) : mid(row);
+      slide(under, parentsX - mid(made.map(function (k) { return k.n; })));
+      return { b: join(top, under), n: self };
+    }
+    // someone on the direct line, with their brothers and sisters beside them and both parents' families above
+    function up(n) {
+      var last = n.path ? n.path[n.path.length - 1] : n.turn, dir = last === 0 ? -1 : 1, S, group = [n];
+      if (n.id) {
+        var ps = parentsOf(P, P[n.id]), me = P[n.id].born_year;
+        var sibs = ps.length ? byAge(open([].concat.apply([], ps.map(function (i) { return kidsOf[i] || []; })).filter(function (i, k, a) {
+          return i !== n.id && a.indexOf(i) === k && parentsOf(P, P[i]).every(function (x) { return ps.indexOf(x) >= 0; }); // half brothers and sisters go with their own parents
+        }))) : [];
+        sibs.forEach(function (i) { used[i] = 1; });
+        var self = n.fixed ? null : down(n.id, n.depth, dir, n);
+        var blocks = sibs.map(function (i) { var b = down(i, n.depth, dir); group.push(b.n); return { id: i, b: b.b }; });
+        var left = blocks.filter(function (b) { return last === undefined ? !(me && P[b.id].born_year > me) : last === 0; });
+        var right = blocks.filter(function (b) { return left.indexOf(b) < 0; });
+        S = pack(left.map(function (b) { return b.b; }).concat(self ? [self.b] : [], right.map(function (b) { return b.b; })));
+      } else { n.x = 0; S = blk([n]); }
+      if (!n.parents.length) return { b: S, n: n };
+      var ups = n.parents.map(up);
+      if (ups.length === 2) { var g = clear(ups[0].b, ups[1].b); slide(ups[1].b, Math.max(g, ups[0].n.x + 1 - ups[1].n.x)); }
+      if (n.fixed) group = group.slice(1);
+      var want = group.length ? mid(group) : 0, move = want - mid(n.parents);
+      ups.forEach(function (q) { slide(q.b, move); });
+      ups.forEach(function (q, i) {
+        var isLeft = ups.length === 2 ? i === 0 : side(n.parents[0]) === 0;
+        if (!S.nodes.length) return;
+        if (isLeft) { var a = clear(q.b, S); if (a > 0) slide(q.b, -a); } else { var c = clear(S, q.b); if (c > 0) slide(q.b, c); }
+      });
+      ups.forEach(function (q) { join(S, q.b); });
+      return { b: S, n: n };
+    }
+    function side(n) { return n.path ? n.path[n.path.length - 1] : n.turn; }
+
+    (function mark(n) { if (n.id) used[n.id] = 1; n.parents.forEach(mark); })(rootBox);
+    var all = up(rootBox).b, seen = {}, queue = all.nodes.slice();
+    // Put a finished block as near as possible to where it belongs without covering anyone.
+    function fit(b, x0) {
+      var taken = {}; all.nodes.forEach(function (n) { (taken[n.depth] = taken[n.depth] || []).push(n.x); });
+      function ok(dx) { return b.nodes.every(function (n) { return !(taken[n.depth] || []).some(function (x) { return Math.abs(x - n.x - dx) < 0.999; }); }); }
+      for (var k = 0; k < 4000; k++) {
+        if (ok(x0 + k / 2)) { slide(b, x0 + k / 2); break; }
+        if (ok(x0 - k / 2)) { slide(b, x0 - k / 2); break; }
+      }
+      join(all, b); queue = queue.concat(b.nodes);
+    }
+    for (var i = 0; i < queue.length; i++) {
+      var n = queue[i], id = n.id; if (!id || seen[id]) continue; seen[id] = 1;
+      open(matesOf[id]).forEach(function (m) { if (used[m]) return; var d = down(m, n.depth, 1); fit(d.b, n.x + 1 - d.n.x); });
+      open(kidsOf[id]).forEach(function (k) { if (used[k]) return; var d = down(k, n.depth - 1, 1); fit(d.b, n.x - d.n.x); });
+      if (n.depth < maxDepth && open(parentsOf(P, P[id])).length) { // an in-law's own parents, brothers and sisters
+        var h = { id: id, depth: n.depth, fixed: true, turn: 1, parents: line(id, n.depth) };
+        var above = h.parents.slice(), B = up(h).b;
+        fit(B, n.x - mid(above));
+      }
+    }
+    function line(id, depth) {
+      if (depth >= maxDepth) return [];
+      return slotsFor(P, P[id]).map(function (pid, k) {
+        if (!pid || used[pid]) return null; used[pid] = 1;
+        var q = { id: pid, depth: depth + 1, side: true, turn: k, parents: [], line: null }; q.line = line(pid, depth + 1); return q;
+      }).filter(Boolean).map(function (q) { q.parents = q.line; return q; });
+    }
+    all.nodes.forEach(function (n) { if (n.side) n.parents = []; }); // their arrows are drawn from the family links
+    return all.nodes;
   }
 
   function nameOf(p, o) {
@@ -279,6 +399,9 @@
     return out.join("");
   }
 
+  // The small green + that says "tap to add their family"
+  function plus(x, y) { return "<circle cx='" + f(x) + "' cy='" + f(y) + "' r='11' fill='#2f6b34' stroke='#fdf7e9' stroke-width='1.5'/><path d='M" + f(x - 5.5) + " " + f(y) + " h11 M" + f(x) + " " + f(y - 5.5) + " v11' stroke='#fff' stroke-width='2.4' stroke-linecap='round'/>"; }
+
   function shown(node, o) { return node.id || o.edit || (o.print && node.child && node.child.id) || (o.print && !node.child); }
 
   // Where two partners meet: between them when they sit side by side, else on the curve just under them.
@@ -394,6 +517,7 @@
       out.push("<rect x='" + f(x + 3) + "' y='" + f(y + 4) + "' width='" + BW + "' height='" + BH + "' rx='14' fill='#1d2b12' opacity='.28'/>");
       out.push("<rect class='ft-plate' x='" + f(x) + "' y='" + f(y) + "' width='" + BW + "' height='" + BH + "' rx='14' fill='" + (priv ? "#f1efe9" : PLATE) + "' stroke='" + BARK + "' stroke-width='2'/>");
       if (blank) {
+        if (o.plus) out.push(plus(node.cx + BW / 2 - 15, y + BH - 15));
         out.push(text(node.cx, y + 62, "New box", 15, "font-weight='bold' fill='" + INK + "'") + text(node.cx, y + 84, "tap to name", 12, "fill='" + MUTED + "' font-style='italic'") + "</g>");
         return;
       }
@@ -412,6 +536,7 @@
       var marks = more ? "see page " + more : priv ? "" : [p.town_name ? wrap(p.town_name, 16, 1)[0] : "", p.memorial ? "✚" : "", p.history_family ? "❧" : ""].filter(Boolean).join(" ");
       if (more) out.push("<rect x='" + f(node.cx - 40) + "' y='" + f(y + BH + 2) + "' width='80' height='17' rx='8' fill='#fdf7e9'/>" + text(node.cx, y + BH + 15, marks, 13, "fill='" + RED + "'"));
       else if (marks && !o.print) out.push(text(node.cx, y + 123, marks, 11, "fill='" + RED + "'"));
+      if (o.plus) out.push(plus(node.cx + BW / 2 - 15, y + BH - 15));
       out.push("</g>");
     });
     out.push("<g class='ft-hearts' pointer-events='none'>" + hearts(t, L, o) + "</g></g>");
@@ -433,7 +558,7 @@
     // On screen the empty boxes only show one step above someone already filled in, so the tree stays compact and grows as it is built.
     if (o.template === undefined && !o.print) { o.template = 1; o.grow = true; }
     var L = layout(t, o), rn = L.rootNode;
-    var sign = o.edit ? "<rect x='" + f(L.tx - 170) + "' y='" + f(L.gy + 30) + "' width='340' height='24' rx='12' fill='#fdf7e9'/>" + text(L.tx, L.gy + 47, "▲ Start at the bottom. Your tree grows up.", 15, "font-weight='bold' fill='" + BARK + "' font-family='Georgia,serif'") : "";
+    var sign = o.edit ? "<rect x='" + f(L.tx - 170) + "' y='" + f(L.gy + 30) + "' width='340' height='24' rx='12' fill='#fdf7e9'/>" + text(L.tx, L.gy + 47, "Tap anyone to add their family", 15, "font-weight='bold' fill='" + BARK + "' font-family='Georgia,serif'") : "";
     var box = "viewBox='0 0 " + f(L.w) + " " + f(L.h) + "' width='" + f(L.w) + "' height='" + f(L.h) + "'";
     if (o.split) {
       // Two pictures stacked: the leaves never change while a box is dragged, so the browser only repaints the boxes.

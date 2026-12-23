@@ -3,7 +3,7 @@
 // town.js is left untouched; if anything here fails the page is served as before.
 const town = require('./town');
 const { secureBox } = require('./_shell');
-const TAG = '<script src="/towntales-tree.js?v=6" defer></script>\n<script src="/api/fam?v=18" defer></script>';
+const TAG = '<script src="/towntales-tree.js?v=7" defer></script>\n<script src="/api/fam?v=19" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=3" defer></script>';
 const COMMUNITY_TAG = '<script src="/towntales-community.js?v=3" defer></script>';
 const EXTRA_TAG = '<script src="/towntales-extra.js?v=48" defer></script>';
