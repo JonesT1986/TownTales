@@ -154,6 +154,10 @@
       "destination": "/api/remembrance?donatethanks=1"
     },
     {
+      "source": "/family-photos/checkout",
+      "destination": "/api/extra?kind=photopack"
+    },
+    {
       "source": "/books/checkout",
       "destination": "/api/extra?kind=book&checkout=1"
     },

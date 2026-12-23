@@ -705,7 +705,7 @@
     await loadEdPhotos();
     document.title = "Editing " + t.title + " · TownTales";
     drawEditor();
-    wireHelpers();
+    wireHelpers(); photoPaid();
     const go = sessionStorage.getItem("fam-open"); sessionStorage.removeItem("fam-open");
     if (go && t.people.some((p) => p.id === go)) { showPerson(go); familyMenu(go); }
   }
@@ -717,6 +717,35 @@
   async function loadEdPhotos() {
     const { data } = await sb.rpc("family_photos_get", { p_slug: ED.t.slug });
     ED.t.photos = Array.isArray(data) ? data : [];
+    // How many family photos fit. Before the database has the limit this gives an error, and nothing about it is shown.
+    const r = await sb.rpc("family_photo_room", { p_tree: ED.t.id }).then((x) => x, () => null);
+    ED.room = r && !r.error && r.data && r.data.limit ? r.data : null;
+  }
+  const spaces = () => (ED.room ? Math.max(0, ED.room.limit - ED.room.used) : 99);
+  function roomHTML() {
+    if (!ED.room) return "";
+    const { used, limit } = ED.room, left = spaces(), free = limit <= 10;
+    const buy = `<a class="btn${left ? " alt" : ""}" id="fph-buy" href="/family-photos/checkout?tree=${encodeURIComponent(ED.t.id)}">Add 50 more photos for $9.99</a>`;
+    return `<div class="formbox" id="fph-room" style="gap:8px;margin-top:16px"><p><b>${used} of ${limit} ${free ? "free " : ""}family photos used.</b> ${left ? "" : "Everything you've added stays. "}Each person's own photo is free and doesn't count.</p>
+      <div role="img" aria-label="${used} of ${limit} used" style="height:10px;border:1.5px solid var(--ink);background:#fff"><div style="height:100%;width:${Math.min(100, Math.round((used / limit) * 100))}%;background:var(--red)"></div></div>
+      ${left <= 3 ? `<p>Got more weddings, farm pictures and reunions? Pay once, no subscription.</p><div class="btns">${buy}</div>` : `<p class="small muted">Need more later? 50 more photos are $9.99, paid once.</p>`}</div>`;
+  }
+  // Back from paying: Stripe tells our database a moment later, so look a few times before saying anything is slow.
+  async function photoPaid() {
+    const m = /[?&]photos=(paid|unavailable)/.exec(location.search); if (!m) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    const d = $("#fe-photos"); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); }
+    if (m[1] === "unavailable") return note("The payment page isn't working just now. You haven't been charged. Please try again later.", true);
+    const clearLater = () => setTimeout(() => { const n = $("#ft-note"); if (n) n.innerHTML = ""; }, 12000);
+    const was = ED.t.id, before = ED.room ? ED.room.limit : 0;
+    note("Thank you! Adding your photo spaces…", true);
+    for (let i = 0; i < 10; i++) {
+      const r = await sb.rpc("family_photo_room", { p_tree: was }).then((x) => x.data, () => null);
+      if (!ED.t || ED.t.id !== was) return;
+      if (r && r.limit > 10 && (r.limit > before || i > 2)) { ED.room = r; drawEditor(); wireHelpers(); const d2 = $("#fe-photos"); if (d2) { d2.open = true; d2.scrollIntoView({ block: "start" }); } clearLater(); return note(`Thank you! You can now add ${spaces()} more family photos.`, true); }
+      await new Promise((ok) => setTimeout(ok, 2000));
+    }
+    note("Thank you! Your payment is still going through. Your new photo spaces will show here soon. If they don't, email towntalesinfo@gmail.com.", true); clearLater();
   }
   function drawEditor(openPid) {
     const t = ED.t;
@@ -733,7 +762,8 @@
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
       ${t.people.length ? `<details class="formbox"><summary><b>Everyone in this tree, as a list</b></summary><div class="fam-plist" style="margin-top:14px">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button></div></div>`).join("")}</div></details>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
-        <form id="fe-pf" class="stack" style="gap:14px;margin-top:16px" novalidate>
+        ${roomHTML()}
+        <form id="fe-pf" class="stack" style="gap:14px;margin-top:16px" novalidate${spaces() ? "" : " hidden"}>
           <div class="field"><label for="fph-file">Photos <span class="muted small">(JPG, PNG or WebP. You can add several at once.)</span></label><input type="file" id="fph-file" accept="image/jpeg,image/png,image/webp" multiple data-cam-max="12"></div>
           <div class="grid2"><div class="field"><label for="fph-cap">Caption</label><input type="text" id="fph-cap" maxlength="200" placeholder="e.g. Wedding of John and Mary"></div>
           <div class="field"><label for="fph-year">Year <span class="muted small">(optional)</span></label><input type="text" id="fph-year" maxlength="30" placeholder="e.g. 1948 or about 1920"></div></div>
@@ -796,6 +826,8 @@
       e.preventDefault(); const err = $("#fph-err"), btn = $("#fe-pf button[type=submit]"); err.hidden = true;
       const files = [...$("#fph-file").files];
       if (!files.length) { err.textContent = "Please choose a photo."; err.hidden = false; return; }
+      const todo = files.filter((f) => !f.ttSaved).length;
+      if (todo > spaces()) { err.textContent = `You chose ${todo} photos and there ${spaces() === 1 ? "is 1 space" : `are ${spaces()} spaces`} left. Choose fewer, or add 50 more photos for $9.99.`; err.hidden = false; return; }
       btn.disabled = true;
       try {
         const tags = $$(".fam-tagpick input:checked").map((c) => c.value);
@@ -806,7 +838,7 @@
           const url = await uploadPhoto(file);
           const { data: ph, error } = await sb.from("family_photos").insert({ tree: t.id, url, caption: $("#fph-cap").value.trim() || null, year_label: $("#fph-year").value.trim() || null }).select("id").single();
           if (error) throw error;
-          file.ttSaved = true;
+          file.ttSaved = true; if (ED.room) ED.room.used++;
           if (tags.length) { const { error: e2 } = await sb.from("family_photo_people").insert(tags.map((person) => ({ photo: ph.id, person }))); if (e2) throw e2; }
         }
         await reloadTree(); const d = $("#fe-photos"); if (d) d.open = true;

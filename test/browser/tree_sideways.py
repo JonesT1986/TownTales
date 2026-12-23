@@ -8,6 +8,7 @@ SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
 CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*'}
 USER = {'id': '11111111-1111-1111-1111-111111111111', 'aud': 'authenticated', 'role': 'authenticated', 'email': 'a@b.ca', 'user_metadata': {}, 'app_metadata': {}, 'created_at': '2026-12-22T00:00:00Z'}
 tree = {'id': 't1', 'slug': 'the-hendersons-1', 'title': 'The Henderson family', 'surname': 'Henderson', 'intro': '', 'owner_name': 'Ann', 'status': 'published', 'mine': True, 'towns': [], 'people': [], 'unions': [], 'root': None, 'pos': {}}
+room = {'used': 0, 'limit': 10}
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
@@ -31,6 +32,7 @@ async def main():
                 if t == 'family_trees': tree.update({k: v for k, v in body.items() if k in ('root', 'title')})
                 return await js({'id': 't1', 'slug': tree['slug']}, 201 if m == 'POST' else 200)
             if 'rpc/family_get' in u: return await js(tree)
+            if 'family_photo_room' in u: return await js(room)
             if '/rpc/' in u and 'family' in u: return await js([])
             return await base(r)
         await c.route('**/*', route)
@@ -84,6 +86,16 @@ async def main():
         tree['mine'] = True; await pg.fill('#fc-email', 'a@b.ca'); await pg.click('#fc-box button[type=submit]'); await pg.wait_for_selector('#fc-code'); await pg.fill('#fc-code', '123456'); await pg.click('#fc-box button[type=submit]')
         await pg.wait_for_selector('#fm'); assert 'Tom' in await pg.inner_text('#fm h2')
         await pg.goto(BASE + '/#fam-the-hendersons-1'); await pg.wait_for_selector('.fam-hero a[href^="#fam-edit"]'); assert not await pg.locator('#fam-own').count()
+        # 10 free family photos, then the $9.99 offer; coming back from paying opens the new spaces
+        async def photos(used, limit, q=''):
+            room.update(used=used, limit=limit); await pg.goto('about:blank'); await pg.goto(BASE + '/' + q + '#fam-edit-the-hendersons-1'); await pg.wait_for_selector('#ft-area [data-pid]')
+            if not q: await pg.tap('#fe-photos summary')
+        await photos(4, 10); assert '4 of 10 free' in await pg.inner_text('#fph-room') and not await pg.locator('#fph-buy').count() and await pg.is_visible('#fe-pf'); await pg.locator('#fph-room').scroll_into_view_if_needed(); await shot('ph1')
+        await photos(9, 10); assert await pg.is_visible('#fph-buy')
+        await pg.set_input_files('#fph-file', [{'name': f'{i}.png', 'mimeType': 'image/png', 'buffer': b'x'} for i in range(2)]); await pg.evaluate("document.querySelector('#fe-pf').requestSubmit()"); await pg.wait_for_selector('#fph-err:not([hidden])'); assert 'You chose 2 photos and there is 1 space' in await pg.inner_text('#fph-err')
+        await photos(10, 10); assert not await pg.is_visible('#fe-pf') and (await pg.get_attribute('#fph-buy', 'href')) == '/family-photos/checkout?tree=t1'; await pg.locator('#fph-room').scroll_into_view_if_needed(); await shot('ph2')
+        room.update(used=10, limit=10); await pg.goto('about:blank'); await pg.goto(BASE + '/?photos=paid#fam-edit-the-hendersons-1'); await pg.wait_for_selector('.ft-note'); room['limit'] = 60
+        await pg.wait_for_function("document.querySelector('#ft-note').innerText.includes('50 more family photos')", timeout=9000); assert await pg.is_visible('#fe-pf') and 'photos=' not in pg.url; await shot('ph3')
         assert not errs, errs
         await b.close(); print('family trees grow every way: all checks passed')
 asyncio.run(main())
