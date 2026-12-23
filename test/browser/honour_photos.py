@@ -32,5 +32,11 @@ async def main():
         await pg.click('.hn-form button[type=submit]'); await pg.wait_for_function("document.querySelector('#hn-err').textContent.includes('try again')"); assert len(up) == 12 and not sent
         await pg.click('.hn-form button[type=submit]'); await pg.wait_for_url('**buy.stripe.com**'); assert len(up) == 20, len(up)
         ph = sent[0]['p_photos']; assert len(ph) == 20 and ph[19]['caption'] == 'Last one' and len({x['url'] for x in ph}) == 20
+        # a finished page: one cover photo, tap to see the rest
+        await pg.goto(BASE + '/honour-example'); await pg.wait_for_selector('.hn-photos img'); assert await pg.locator('.hn-photos img:visible').count() == 1
+        if S: await pg.locator('.hn-photos').scroll_into_view_if_needed(); await pg.screenshot(path=f'{S}/hon2.png')
+        n = await pg.locator('.hn-photos img').count(); assert n > 1; await pg.click('.hn-rest summary'); assert f'Photo 1 of {n}' in await pg.inner_text('.ttv-n'); await pg.click('.ttv-f'); await pg.wait_for_timeout(300)
+        if S: await pg.screenshot(path=f'{S}/hon3.png')
+        await pg.keyboard.press('Escape'); await pg.click('.hn-photos > figure img'); assert await pg.is_visible('.ttv'); await pg.click('.ttv-x')
         assert not errs, errs; await b.close(); print('honour photos: all checks passed')
 asyncio.run(main())

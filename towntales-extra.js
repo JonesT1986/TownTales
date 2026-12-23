@@ -1642,6 +1642,45 @@ var TT_SHOWN = Date.now();
     back.querySelector("button").focus();
   }
   window.ttConfirm = ttConfirm;
+
+  /* ---------- photo viewer (Dec 23 2026): one cover photo, tap it to go through the rest full screen ---------- */
+  // ttPhotos([{ url, cap }], start). Used by Honour Pages and family trees.
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  var TTV_CSS = ".ttv{position:fixed;inset:0;z-index:1400;background:#14100c;color:#FFF8EC;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom));gap:10px;touch-action:pan-y pinch-zoom}.ttv-top{display:flex;justify-content:space-between;align-items:center;font-weight:700}.ttv img{width:100%;height:100%;min-height:0;object-fit:contain}.ttv-cap{margin:0;text-align:center;font-size:1.1rem;line-height:1.4;max-height:22vh;overflow:auto;color:#FFF8EC}.ttv-nav{display:flex;gap:10px;justify-content:center}.ttv button{min-height:48px;padding:10px 20px;font:700 1.05rem var(--body);background:#FFF8EC;color:#2B2118;border:0;border-radius:3px;cursor:pointer}.ttv-nav button{flex:1;max-width:220px}.ttv button:focus-visible{outline:3px solid #E3B34A;outline-offset:2px}"; // here, not in the stylesheet: the main app page does not load that file
+  function ttPhotos(list, start) {
+    if (!$("#ttv-css")) { var st = document.createElement("style"); st.id = "ttv-css"; st.textContent = TTV_CSS; document.head.appendChild(st); }
+    list = (list || []).filter(function (p) { return p && /^(https:\/\/|\/)/.test(p.url); }); if (!list.length) return;
+    var i = Math.max(0, Math.min(start || 0, list.length - 1)), from = document.activeElement, many = list.length > 1, x0 = null, y0 = 0;
+    var v = document.createElement("div"); v.className = "ttv"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Photos");
+    v.innerHTML = '<div class="ttv-top"><span class="ttv-n" aria-live="polite"></span><button type="button" class="ttv-x">Close</button></div><img alt=""><p class="ttv-cap"></p>' + (many ? '<div class="ttv-nav"><button type="button" class="ttv-p">Back</button><button type="button" class="ttv-f">Next</button></div>' : "<span></span>");
+    var img = $("img", v), was = document.body.style.overflow;
+    function show(n) {
+      i = (n + list.length) % list.length; var p = list[i];
+      img.src = p.url; img.alt = p.cap || "Photo " + (i + 1); $(".ttv-cap", v).textContent = p.cap || ""; $(".ttv-n", v).textContent = many ? "Photo " + (i + 1) + " of " + list.length : "";
+      if (many) new Image().src = list[(i + 1) % list.length].url; // the next one is ready before it's asked for
+    }
+    function shut() { document.removeEventListener("keydown", key, true); document.body.style.overflow = was; v.remove(); if (from && from.focus && document.contains(from)) from.focus({ preventScroll: true }); }
+    function key(e) {
+      if (e.key === "Escape") shut(); else if (many && e.key === "ArrowRight") show(i + 1); else if (many && e.key === "ArrowLeft") show(i - 1);
+      else if (e.key === "Tab") { var b = $$("button", v), at = b.indexOf(document.activeElement); e.preventDefault(); b[(at + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); return; } else return;
+      e.preventDefault(); e.stopPropagation();
+    }
+    $(".ttv-x", v).onclick = shut;
+    if (many) {
+      $(".ttv-p", v).onclick = function () { show(i - 1); }; $(".ttv-f", v).onclick = function () { show(i + 1); }; img.onclick = function () { show(i + 1); };
+      v.addEventListener("touchstart", function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+      v.addEventListener("touchend", function (e) { if (x0 === null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(i + (dx < 0 ? 1 : -1)); }, { passive: true });
+    }
+    document.addEventListener("keydown", key, true); document.body.style.overflow = "hidden"; document.body.appendChild(v); show(i); $(".ttv-x", v).focus();
+  }
+  window.ttPhotos = ttPhotos;
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest && e.target.closest("[data-tt-gal]"); if (!g) return;
+    var im = e.target.closest("img"), sum = e.target.closest("summary"); if (!im && !sum) return;
+    e.preventDefault(); var all = $$("img", g);
+    ttPhotos(all.map(function (x) { return { url: x.getAttribute("src"), cap: x.getAttribute("data-cap") || "" }; }), im ? all.indexOf(im) : 0);
+  });
   new MutationObserver(function (changes) {
     changes.forEach(function (m) {
       if (!m.target.closest || !m.target.closest('[id$="-done"], [data-done]')) return;

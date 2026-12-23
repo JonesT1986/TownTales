@@ -114,6 +114,9 @@
 @media print{body.ft-printing>*:not(#ft-print){display:none!important}body.ft-printing #ft-print{display:block}#ft-print svg{display:block;width:100%;height:auto;max-height:10.4in;page-break-after:always;break-after:page}#ft-print svg:last-child{page-break-after:auto;break-after:auto}@page{size:letter portrait;margin:.25in}}
 .fam-detail{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .fam-detail img{max-width:260px;border:2px solid var(--ink)}
+.fam-cover button{position:relative;display:block;padding:0;border:2px solid var(--ink);background:var(--sunk);cursor:pointer;max-width:100%}
+.fam-cover img{display:block;width:260px;max-width:100%;height:260px;object-fit:cover;border:0}
+.fam-cover span{position:absolute;left:0;right:0;bottom:0;padding:10px;background:rgba(20,16,12,.78);color:#FFF8EC;font:700 1rem var(--body)}
 .fam-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:14px}
 .fam-gal figure{margin:0}
 .fam-gal img{width:100%;height:170px;object-fit:cover;display:block;border:2px solid var(--ink);max-width:none}
@@ -566,8 +569,15 @@
     const list = (t.photos || []).filter((f) => !only || (f.people || []).includes(only));
     if (!list.length) return "";
     const nameOf = (pid) => { const q = t.people.find((x) => x.id === pid); return q ? fullName(q) : ""; };
-    return `<div class="fam-gal">${list.map((f) => `<figure><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.caption || "Family photo")}" loading="lazy"></a><figcaption>${f.caption ? esc(f.caption) : ""}${f.year ? ` <span class="muted">(${esc(f.year)})</span>` : ""}${(f.people || []).length && !only ? `<span class="fam-tags">${f.people.map((pid) => nameOf(pid) ? `<button type="button" class="fam-chip" data-go="${esc(pid)}">${esc(nameOf(pid))}</button>` : "").join("")}</span>` : ""}</figcaption></figure>`).join("")}</div>`;
+    return `<div class="fam-gal">${list.map((f) => `<figure><a href="${esc(f.url)}" target="_blank" rel="noopener" data-gal-url="${esc(f.url)}"><img src="${esc(f.url)}" alt="${esc(f.caption || "Family photo")}" loading="lazy"></a><figcaption>${f.caption ? esc(f.caption) : ""}${f.year ? ` <span class="muted">(${esc(f.year)})</span>` : ""}${(f.people || []).length && !only ? `<span class="fam-tags">${f.people.map((pid) => nameOf(pid) ? `<button type="button" class="fam-chip" data-go="${esc(pid)}">${esc(nameOf(pid))}</button>` : "").join("")}</span>` : ""}</figcaption></figure>`).join("")}</div>`;
   }
+  // Everything we have of one person: their own photo first (the cover), then every family photo they're tagged in.
+  function photosOf(t, p) {
+    const out = (t.photos || []).filter((f) => (f.people || []).includes(p.id) && f.url !== p.photo_url).map((f) => ({ url: f.url, cap: [f.caption, f.year ? `(${f.year})` : ""].filter(Boolean).join(" ") }));
+    return p.photo_url ? [{ url: p.photo_url, cap: fullName(p) }].concat(out) : out;
+  }
+  const coverHTML = (t, p) => { const l = photosOf(t, p); return l.length ? `<div class="fam-cover"><button type="button" data-photos="${esc(p.id)}" aria-label="See ${l.length === 1 ? "the photo" : `all ${l.length} photos`} of ${esc(fullName(p))}"><img src="${esc(l[0].url)}" alt=""><span>${l.length === 1 ? "See photo" : `See all ${l.length} photos`}</span></button></div>` : ""; };
+  const wireCover = (t, root) => $$("[data-photos]", root).forEach((b) => (b.onclick = () => { const p = t.people.find((q) => q.id === b.dataset.photos); if (p && window.ttPhotos) window.ttPhotos(photosOf(t, p), 0); }));
   function linksHTML(p) {
     const out = [];
     if (p.town && p.town_name) out.push(`<a class="fam-chip" href="/${esc(p.town)}">${esc(p.town_name)}</a>`);
@@ -589,10 +599,9 @@
     return `<div class="fam-detail" id="fam-detail">
       <div class="btns" style="justify-content:flex-end">${t.mine || !user ? `<a class="btn sm" data-own="${esc(id)}" href="#fam-edit-${esc(t.slug)}">${t.mine ? "Add family or edit" : "My tree: log in to edit"}</a>` : ""}${t.helper ? `<button type="button" class="btn sm" data-sg="edit">Suggest a change</button><button type="button" class="btn alt sm" data-sg="remove">Suggest removing</button>` : ""}<button type="button" class="btn alt sm" data-close>Close</button></div>
       <div class="stack" style="gap:6px"><h2>${esc(fullName(p))}</h2>${p.maiden ? `<p class="muted">née ${esc(p.maiden)}</p>` : ""}${priv ? `<p class="muted">This person is marked as living, so their details are private.</p>` : facts.map((f) => `<p>${f}</p>`).join("")}</div>
-      ${!priv && p.photo_url ? `<img src="${esc(p.photo_url)}" alt="Photo of ${esc(fullName(p))}">` : ""}
+      ${!priv ? coverHTML(t, p) : ""}
       ${!priv && p.bio ? `<p style="white-space:pre-wrap">${esc(p.bio)}</p>` : ""}
       ${!priv ? linksHTML(p) : ""}
-      ${!priv && galleryHTML(t, id) ? `<div class="stack" style="gap:6px"><b>Photos</b>${galleryHTML(t, id)}</div>` : ""}
       ${parents.length ? `<div class="fam-rel"><b>Parents:</b>${parents.map(chip).join("")}</div>` : ""}
       ${sp.length ? `<div class="fam-rel"><b>Spouse${sp.length > 1 ? "s" : ""}:</b>${sp.map((x) => chip(x.q) + (x.label ? `<span class="small muted">${esc(x.label)}</span>` : "")).join("")}</div>` : ""}
       ${kids.length ? `<div class="fam-rel"><b>Children:</b>${kids.map(chip).join("")}</div>` : ""}
@@ -610,6 +619,7 @@
       slot.scrollTop = 0;
       slot.onclick = (e) => { if (e.target === slot || e.target.closest("[data-close]")) close(); };
       $$("[data-go]", slot).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
+      wireCover(t, slot);
       $$("[data-own]", slot).forEach((b) => (b.onclick = () => sessionStorage.setItem("fam-open", b.dataset.own))); // the edit page opens at this person
       $$("[data-sg]", slot).forEach((b) => (b.onclick = () => suggestForm(t, b.dataset.sg, id)));
     };
@@ -669,6 +679,7 @@
     const sgAdd = $("#fam-sg-add", root); if (sgAdd) { sgAdd.onclick = () => suggestForm(t, "add", ""); helperBox(t); }
     $$("[data-do=sgadd]", root).forEach((b) => (b.onclick = () => suggestForm(t, "add", "")));
     $$("[data-sgtip]", root).forEach((b) => (b.onclick = () => { const n = $("#fam-sgtip", root); if (n) { n.hidden = false; n.scrollIntoView({ block: "center", behavior: "smooth" }); } }));
+    $$("#fam-photos [data-gal-url]", root).forEach((a, i) => (a.onclick = (e) => { if (!window.ttPhotos) return; e.preventDefault(); window.ttPhotos(t.photos.map((f) => ({ url: f.url, cap: [f.caption, f.year ? `(${f.year})` : ""].filter(Boolean).join(" ") })), i); }));
     $$("#fam-photos [data-go]", root).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
     $("#fam-share").onclick = async () => { try { await navigator.clipboard.writeText(link); $("#fam-share").textContent = "Link copied"; } catch (e) { prompt("Copy this link:", link); } };
   }
@@ -725,10 +736,10 @@
   function roomHTML() {
     if (!ED.room) return "";
     const { used, limit } = ED.room, left = spaces(), free = limit <= 10;
-    const buy = `<a class="btn${left ? " alt" : ""}" id="fph-buy" href="/family-photos/checkout?tree=${encodeURIComponent(ED.t.id)}">Add 50 more photos for $9.99</a>`;
+    const buy = `<a class="btn${left ? " alt" : ""}" id="fph-buy" href="/family-photos/checkout?tree=${encodeURIComponent(ED.t.id)}">Add 50 more photos for $29.99</a>`;
     return `<div class="formbox" id="fph-room" style="gap:8px;margin-top:16px"><p><b>${used} of ${limit} ${free ? "free " : ""}family photos used.</b> ${left ? "" : "Everything you've added stays. "}Each person's own photo is free and doesn't count.</p>
       <div role="img" aria-label="${used} of ${limit} used" style="height:10px;border:1.5px solid var(--ink);background:#fff"><div style="height:100%;width:${Math.min(100, Math.round((used / limit) * 100))}%;background:var(--red)"></div></div>
-      ${left <= 3 ? `<p>Got more weddings, farm pictures and reunions? Pay once, no subscription.</p><div class="btns">${buy}</div>` : `<p class="small muted">Need more later? 50 more photos are $9.99, paid once.</p>`}</div>`;
+      ${left <= 3 ? `<p>Got more weddings, farm pictures and reunions? 50 more photos, for anyone in your tree. Pay once, no subscription.</p><div class="btns">${buy}</div>` : `<p class="small muted">Need more later? 50 more photos are $29.99, paid once, for anyone in your tree.</p>`}</div>`;
   }
   // Back from paying: Stripe tells our database a moment later, so look a few times before saying anything is slow.
   async function photoPaid() {
@@ -827,7 +838,7 @@
       const files = [...$("#fph-file").files];
       if (!files.length) { err.textContent = "Please choose a photo."; err.hidden = false; return; }
       const todo = files.filter((f) => !f.ttSaved).length;
-      if (todo > spaces()) { err.textContent = `You chose ${todo} photos and there ${spaces() === 1 ? "is 1 space" : `are ${spaces()} spaces`} left. Choose fewer, or add 50 more photos for $9.99.`; err.hidden = false; return; }
+      if (todo > spaces()) { err.textContent = `You chose ${todo} photos and there ${spaces() === 1 ? "is 1 space" : `are ${spaces()} spaces`} left. Choose fewer, or add 50 more photos for $29.99.`; err.hidden = false; return; }
       btn.disabled = true;
       try {
         const tags = $$(".fam-tagpick input:checked").map((c) => c.value);
@@ -1112,7 +1123,9 @@
     const b = (rel, label, extra) => `<button type="button" class="btn alt" data-add="${rel}"${extra || ""}>+ ${label}</button>`;
     slot.innerHTML = `<div class="formbox" id="fm" role="dialog" aria-label="${esc(fullName(p))}" style="max-width:520px">
       <div class="btns" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(fullName(p))}</h2><button type="button" class="btn alt sm" id="fm-close">Close</button></div>
-      <button type="button" class="btn" id="fm-edit">Change details, photo or story</button>
+      ${coverHTML(t, p)}
+      <button type="button" class="btn" id="fm-edit">Change details, ${p.photo_url ? "cover photo" : "photo"} or story</button>
+      <button type="button" class="btn alt" id="fm-photos">+ Add photos of ${esc(first)} (wedding, farm, family)</button>
       <b>Add to ${esc(first)}'s family</b>
       <div class="fm-grid">${!full && !dad ? b("parent", "Father", ' data-side="0"') : ""}${!full && !mom ? b("parent", "Mother", ' data-side="1"') : ""}${b("sibling", "Brother or sister")}${b("spouse", mates.length ? "Another partner" : "Husband, wife or partner")}${mates.length ? mates.map((q) => b("child", "Child with " + esc(q.given.split(" ")[0]), ` data-with="${esc(q.id)}"`)).join("") + b("child", "Child with someone else", ' data-with="none"') : b("child", "Son or daughter")}</div>
       <p class="fam-fine">Half-brother or half-sister? Tap the parent you share and add a child there.</p></div>`;
@@ -1120,6 +1133,12 @@
     const shut = () => { slot.innerHTML = ""; $$("[data-pid].on").forEach((n) => n.classList.remove("on")); };
     $("#fm-close").onclick = shut; slot.onclick = (e) => { if (e.target === slot && $("#fm")) shut(); };
     $("#fm-edit").onclick = () => personForm(pid);
+    wireCover(t, slot);
+    $("#fm-photos").onclick = () => { // the family photo form, with this person already ticked
+      shut(); const d = $("#fe-photos"); d.open = true;
+      $$(".fam-tagpick input").forEach((c) => (c.checked = c.value === pid));
+      d.scrollIntoView({ block: "start" }); if (spaces()) note(`Choose the photos. ${first} is already ticked under “Who's in this photo?”`);
+    };
     $$("[data-add]", slot).forEach((x) => (x.onclick = () => {
       const rel = x.dataset.add;
       if (rel === "sibling" && !related(t).parentsOf(p).length) return personForm(null, { rel: "parent", of: pid, side: 0, why: `First add a parent of ${fullName(p)}. That's how the tree knows who is a brother or sister. Then tap ${first} again.` });
@@ -1168,7 +1187,7 @@
       <div class="field"><label for="fp-dplace">Place of death or burial</label><input type="text" id="fp-dplace" maxlength="120" value="${esc(v.died_place)}"></div></div>
       <label class="fam-check"><input type="checkbox" id="fp-living"${v.living ? " checked" : ""}><span><b>This person is living</b><br><span class="small muted">Visitors will see a first name only: no dates, places, photo or story. We tick this automatically for anyone without a death date who was born in the last 100 years.</span></span></label>
       ${p ? "" : `<details class="fp-more"><summary><b>Photo, story and links</b> <span class="small muted">(optional, you can add these later)</span></summary><div class="stack" style="gap:16px;margin-top:12px">`}<div class="field"><label for="fp-bio">A few words about them <span class="muted small">(optional, shows only when someone taps their box)</span></label><textarea id="fp-bio" maxlength="8000" placeholder="Where they farmed, what they did, memories, how they came to town…">${esc(v.bio)}</textarea></div>
-      <div class="field"><label for="fp-photo">Photo <span class="muted small">(optional, JPG, PNG or WebP)</span></label>${v.photo_url ? `<div class="fam-rel" id="fp-curphoto"><img src="${esc(v.photo_url)}" alt="" style="width:72px;height:72px;object-fit:cover;border:2px solid var(--ink)"><button type="button" class="fam-chip" id="fp-rmphoto">Remove photo</button></div>` : ""}<input type="file" id="fp-photo" accept="image/jpeg,image/png,image/webp"></div>
+      <div class="field"><label for="fp-photo">Cover photo <span class="muted small">(optional. The one that shows on the tree.)</span></label>${v.photo_url ? `<div class="fam-rel" id="fp-curphoto"><img src="${esc(v.photo_url)}" alt="" style="width:72px;height:72px;object-fit:cover;border:2px solid var(--ink)"><button type="button" class="fam-chip" id="fp-rmphoto">Remove photo</button></div>` : ""}<input type="file" id="fp-photo" accept="image/jpeg,image/png,image/webp"></div>
       ${linksFields(v)}${p ? "" : `</div></details>`}
       <div class="grid2"><div class="field"><label for="fp-p1">Parent</label><select id="fp-p1">${opt(v.parent1)}</select></div>
       <div class="field"><label for="fp-p2">Other parent</label><select id="fp-p2">${opt(v.parent2)}</select></div></div>

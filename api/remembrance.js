@@ -234,8 +234,10 @@ ${memForm(town, cems)}`;
 function honourSection(m, h, town) {
   const photos = Array.isArray(h.photos) ? h.photos.filter((p) => p && /^(https:\/\/|\/honour-example\/)/.test(p.url)) : [];
   const when = monthYear(h.published_at);
+  // One cover photo; tapping it (or the button) opens the rest full screen (towntales-extra.js, ttPhotos). Without scripts the button unfolds them.
+  const fig = (p) => `<figure><img src="${esc(p.url)}" alt="${esc(p.caption || 'Photo of ' + m.name)}" data-cap="${esc(p.caption || '')}" loading="${p === photos[0] ? 'eager' : 'lazy'}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`;
   return `<section class="hn-page stack" aria-label="Honour Page">
-${photos.length ? `<div class="hn-photos${photos.length === 1 ? ' one' : ''}">${photos.map((p, i) => `<figure${i === 0 ? ' class="lead"' : ''}><img src="${esc(p.url)}" alt="${esc(p.caption || 'Photo of ' + m.name)}" loading="${i ? 'lazy' : 'eager'}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
+${photos.length ? `<div class="hn-photos" data-tt-gal>${photos.slice(0, 1).map(fig).join('')}${photos.length > 1 ? `<details class="hn-rest"><summary>See all ${photos.length} photos</summary><div class="hn-grid">${photos.slice(1).map(fig).join('')}</div></details>` : ''}</div>` : ''}
 ${h.story ? `<div class="hn-story"><h2>${esc(firstName(m.name))}'s story</h2>${paras(h.story)}</div>` : ''}
 <p class="hn-placed">${h.placed_by ? `Placed by ${esc(h.placed_by)}` : 'Placed by family'}${when ? ` · ${esc(when)}` : ''}</p>
 <div class="btns"><a class="btn alt" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}?certificate=1" rel="nofollow">Print the certificate</a></div>
