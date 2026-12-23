@@ -598,7 +598,7 @@ var TT_SHOWN = Date.now();
   /* ---------- 6: Honour Page order form (/<town>/remembrance/<id>/honour) ---------- */
   function wireHonourForm(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
-    var HN_MAX = 20, fi = $("#hn-files", f), prev = $("#hn-prev", f), picked = [];
+    var HN_MAX = 5, fi = $("#hn-files", f), prev = $("#hn-prev", f), picked = [];
     function draw() {
       prev.innerHTML = picked.map(function (p, i) {
         return '<div class="hn-pic"><img alt="" src="' + p.preview + '"><div class="field"><label for="hn-cap-' + i + '">Caption <span class="hint">(optional)</span></label><input type="text" id="hn-cap-' + i + '" data-cap="' + i + '" maxlength="200" value="' + esc(p.caption) + '" placeholder="e.g. Harvest, 1948"></div><button type="button" class="btn sm alt" data-rm="' + i + '">Remove</button></div>';
@@ -612,6 +612,7 @@ var TT_SHOWN = Date.now();
     });
     prev.addEventListener("input", function (e) { var i = e.target.getAttribute("data-cap"); if (i != null) picked[+i].caption = e.target.value; });
     prev.addEventListener("click", function (e) { var i = e.target.getAttribute("data-rm"); if (i != null) { picked.splice(+i, 1); fi.setAttribute("data-cam-max", HN_MAX - picked.length); draw(); } });
+    f.addEventListener("input", function () { f.ttSaved = null; }); prev.addEventListener("click", function () { f.ttSaved = null; });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };
@@ -638,17 +639,21 @@ var TT_SHOWN = Date.now();
         });
       });
       chain.then(function () {
-        if (!vids.length) return null;
+        if (f.ttSaved || !vids.length) return null; // saved on an earlier try: straight to payment
         return rpc("submit_honour_videos", { p_memorial_id: mem, p_urls: vids, p_name: v("name"), p_email: v("email"), p_relation: v("rel") }).then(function (r) {
           if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save the video links."), { user: 1 });
         });
       }).then(function () {
-        return rpc("submit_honour", { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") });
+        return f.ttSaved || rpc("submit_honour", { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
         if (window.ttConsent) window.ttConsent(f, "honour page");
-        btn.textContent = "Opening secure payment…";
-        location.href = f.getAttribute("data-link") + "?client_reference_id=" + encodeURIComponent(r.id) + "&prefilled_email=" + encodeURIComponent(v("email"));
+        f.ttSaved = r; btn.textContent = "Opening secure payment…";
+        return fetch(f.getAttribute("data-link"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id, email: v("email"), back: location.pathname }) })
+          .then(function (x) { return x.json(); }).then(function (x) {
+            if (!x || !/^https:\/\/checkout\.stripe\.com\//.test(x.url || "")) throw Object.assign(new Error("Your page is saved, but the payment page didn't open. You haven't been charged. Please press the button again."), { user: 1 });
+            location.href = x.url;
+          });
       }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Continue to payment"; });
     });
   }

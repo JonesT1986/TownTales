@@ -4,7 +4,7 @@ const OUT = process.argv[2] || '/tmp/tt-out';
 fs.mkdirSync(OUT, { recursive: true });
 const { mockFetch } = require('./fixtures');
 global.fetch = mockFetch;
-if (!process.env.NO_HONOUR) process.env.HONOUR_PAYMENT_LINK = process.env.HONOUR_PAYMENT_LINK || 'https://buy.stripe.com/test_abc123';
+if (!process.env.NO_HONOUR) process.env.HONOUR_PAYMENT_LINK = process.env.HONOUR_PAYMENT_LINK || 'https://buy.stripe.com/test_abc123'; if (!process.env.NO_HONOUR) process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'rk_test_abc';
 
 function call(handler, reqUrl) {
   return new Promise((resolve) => {

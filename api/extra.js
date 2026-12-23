@@ -10,6 +10,7 @@
 //   ?kind=history      → /family-history            (_family-history.js)
 //   ?kind=sample       → /sample-book               (_sample-book.js)
 //   ?kind=photopack    → /family-photos/checkout  (_photo-pack.js)
+//   ?kind=honourpay    → /honour/checkout          (_honour-pay.js)
 //   ?kind=help|review  → /help, /review/<token>     (_help.js)
 const PAGES = {
   boot: () => require('./_boot'),
@@ -24,6 +25,7 @@ const PAGES = {
   milestones: () => require('./_milestones-page'),
   sample: () => require('./_sample-book'),
   photopack: () => require('./_photo-pack'),
+  honourpay: () => require('./_honour-pay'),
   help: () => require('./_help'),
   review: () => require('./_help'),
 };

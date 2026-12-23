@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { mockFetch } = require('./fixtures');
 globalThis.fetch = mockFetch;
-process.env.HONOUR_PAYMENT_LINK = 'https://buy.stripe.com/test_abc123';
+process.env.HONOUR_PAYMENT_LINK = 'https://buy.stripe.com/test_abc123'; process.env.STRIPE_SECRET_KEY = 'rk_test_abc';
 const rem = require('../api/remembrance');
 
 const call = (url) => new Promise((resolve) => {

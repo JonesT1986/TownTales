@@ -6,7 +6,7 @@ const { secureBox } = require('./_shell');
 const TAG = '<script src="/towntales-tree.js?v=7" defer></script>\n<script src="/api/fam?v=25" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=3" defer></script>';
 const COMMUNITY_TAG = '<script src="/towntales-community.js?v=3" defer></script>';
-const EXTRA_TAG = '<script src="/towntales-extra.js?v=51" defer></script>';
+const EXTRA_TAG = '<script src="/towntales-extra.js?v=52" defer></script>';
 const CAMERA_TAG = '<script src="/towntales-camera.js?v=1" defer></script>';
 const ADMIN_TAG = '<script src="/towntales-admin.js?v=16" defer></script>\n<script src="/towntales-ai.js?v=4" defer></script>\n<script src="/towntales-hub.js?v=14" defer></script>\n<script src="/towntales-admin-groups.js?v=1" defer></script>';
 const MS_TAG = '<script src="/towntales-milestones.js?v=1" defer></script>';
