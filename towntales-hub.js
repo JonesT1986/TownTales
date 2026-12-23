@@ -43,7 +43,7 @@
     ["When is the book ready?", "Hi, thanks for asking! Your town's book gets built once enough history has been gathered. You're on the list and will get an email when it's ready. Photos and family stories get it there faster."],
     ["Mistake fixed", "Hi, thanks for catching that. It's been fixed."],
     ["Remove something", "Hi, thanks for letting us know. We've taken it down."],
-    ["Printed book timing", "Hi, printed books are made after you order and take 4 to 6 weeks to arrive. If yours arrives damaged or misprinted, we replace it free."],
+    ["Printed book timing", "Hi, printed books are made after you order and take 4 to 6 weeks to arrive. If yours arrives damaged or misprinted, email us photos within 14 days of delivery and we'll arrange a replacement copy."],
   ];
   A.today = function () {
     var n = need("today"); if (n) return n;

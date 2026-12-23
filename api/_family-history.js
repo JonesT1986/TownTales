@@ -105,7 +105,7 @@ ${items.length ? items.map(entry).join('') : `<div class="empty">Nothing is publ
 ${how}
 <p><a class="btn" href="#send">Send your family's history</a></p>
 ${list.length ? `<h2>Families on TownTales</h2><ul class="rm-names">${list.map((r) => `<li><a href="${esc(famUrl(r.town, r.family))}"><b class="rm-name">${label(r)}</b></a></li>`).join('')}</ul>` : ''}
-<p class="small">Want to show who's related to whom? <a href="/#families">Build a family tree</a>. Have the whole book? <a href="/share-a-book">Send every page here</a>.</p>
+<p class="small">Want to show who's related to whom? <a href="/#fam-new${town ? `~${esc(town.slug)}` : ""}">Build a family tree</a>. Have the whole book? <a href="/share-a-book">Send every page here</a>.</p>
 </section>${form(town, '')}</div>${tail}`;
     send(res, 200, page({
       title: town ? `Family histories of ${town.name}, ${PROV[town.prov] || town.prov} | TownTales` : 'Family histories: share and update your family\'s story | TownTales',

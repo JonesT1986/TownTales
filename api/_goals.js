@@ -38,6 +38,7 @@ const CSS = `<style>
 .gl-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .gl-lv div{border:2px solid var(--rule);padding:12px}.gl-lv div.ok{border-color:var(--ok);background:#EEF3EA}.gl-lv b{display:block;font:900 1.35rem/1.1 var(--display);text-transform:uppercase}
 .gl-sum{border-collapse:collapse;max-width:420px;font-size:1.1rem}.gl-sum td{padding:6px 10px;border-bottom:1px solid var(--rule)}.gl-sum td:last-child{text-align:right}.gl-ed{font-size:1.1rem}.gl-step4{font-size:1.25rem}.gl-pnote{border:2px solid #B00020;background:#FDECEC;padding:10px 12px;font-size:1.1rem;margin:0}
+.gl-early>summary{cursor:pointer;font-weight:700;font-size:1.1rem;color:var(--denim);padding:10px 0}.gl-early[open]>summary{margin-bottom:8px}
 .gl-now{font-size:2rem;color:var(--red)}.gl-steps{margin:0;padding-left:1.4em;font-size:1.1rem}.gl-steps li{margin:4px 0}.gl-go{font-size:1.2rem;padding:14px 28px}#gl-buy .btn{font-size:1.15rem}
 .gl-vote{border-top:3px dashed var(--ink);padding-top:14px;scroll-margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .gl-addons{border:2px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.gl-addons legend{font-weight:700;padding:0 6px}.gl-off{opacity:.55}.gl-off select,.gl-off input{cursor:not-allowed}.gl-lock{margin:0}.gl-rem-list{list-style:none;padding:0;margin:4px 0;max-height:260px;overflow:auto}.gl-rem-list li{margin:3px 0}.gl-x{margin-left:6px;font-size:.85em;padding:1px 8px;cursor:pointer}
@@ -132,7 +133,7 @@ function addonsBlock(p) {
   const lock = (t) => `<p class="small muted gl-lock">${t}</p>`;
   const tree = trees.length
     ? `<div class="field"><label for="gl-tree">Family tree page</label><select id="gl-tree" name="tree"><option value="">Don't add one</option>${trees.map((t) => `<option value="${esc(t.id)}">${esc(t.title || 'Family tree')}</option>`).join('')}</select></div>`
-    : `<div class="field gl-off"><label>Family tree page</label><select disabled><option>Not available yet</option></select>${lock(`No family tree has been built for ${name} yet. <a href="/#families">Build one</a> and it unlocks here.`)}</div>`;
+    : `<div class="field gl-off"><label>Family tree page</label><select disabled><option>Not available yet</option></select>${lock(`No family tree has been built for ${name} yet. <a href="/#fam-new~${esc(p.town)}">Build one</a> and it unlocks here.`)}</div>`;
   const hs = hist.length
     ? `<div class="field"><label for="gl-hist">Family history pages</label><select id="gl-hist" name="history"><option value="">Don't add one</option>${hist.map((h) => `<option value="${esc(h)}">The ${esc(h)} family</option>`).join('')}</select></div>`
     : `<div class="field gl-off"><label>Family history pages</label><select disabled><option>Not available yet</option></select>${lock(`No family history has been sent in for ${name} yet. <a href="/${esc(p.town)}/family-history">Send one</a> and it unlocks here.`)}</div>`;
@@ -155,13 +156,22 @@ ${rem <= 1500
 ${tree}${hs}${rm}</fieldset>`;
 }
 
+// A link to #accept (including coming back from Stripe) opens the folded box.
+const EARLY_JS = '<script>(function(){var d=document.getElementById("accept");function o(){if(location.hash==="#accept"&&d&&!d.open){d.open=true;d.scrollIntoView()}}o();addEventListener("hashchange",o);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href="#accept"]\');if(a&&d)d.open=true})})()</script>';
+
 function acceptBlock(p, eds) {
   eds = eds || [];
   const name = esc(p.name), have = (p.levels[0] && p.levels[0].have) || 0, full = (p.levels[0] && p.levels[0].pages) || 64;
   const prices = eds.map((e) => `${esc(e.name.toLowerCase())} ${esc(e.price || '')}`.trim()).join(', ');
   const buy = eds.length ? eds.map((e) => `<a class="btn" href="${esc(e.url)}" rel="noopener">Buy the ${esc(e.name.toLowerCase())}${e.price ? ' · ' + esc(e.price) : ''}</a>`).join('') : '';
-  return `<div class="gl-vote" id="accept"><h3 class="gl-now">Buy the ${name} book now</h3>
-<p>You don't have to wait for the full book. You can buy ${name}'s book as it is today. It only takes 3 steps:</p>
+  // Dec 22 2026 (Travis): under the full page count, waiting is the normal path. Buying early is still possible, folded away under "Can't wait?".
+  const early = have < full;
+  const top = early
+    ? `<details class="gl-vote gl-early" id="accept"><summary>Can't wait? We can make you one as it is today</summary>
+<p>We suggest waiting: at ${full} pages it will be a much better book. If you'd still like ${name}'s book now, here is how:</p>`
+    : `<div class="gl-vote" id="accept"><h3 class="gl-now">Buy the ${name} book now</h3>
+<p>${name}'s book has reached its ${full} pages. It only takes 3 steps to order yours:</p>`;
+  return `${top}
 <ol class="gl-steps"><li>Read the red box below.</li><li>Type your name and email, and tick the box.</li><li>Press <b>Continue to payment</b>, then pick your book and pay.</li></ol>
 <div class="gl-warn"><p><b>Please read before you pay. This is what you are paying for:</b></p><ul>
 <li>Only what is on ${name}'s timeline and archive <b>today</b> will be printed: about <b>${have} pages</b>${have < full ? `, not the full ${full}-page book` : ''}.</li>
@@ -176,7 +186,7 @@ ${printNote(have, eds) ? `<li>${printNote(have, eds)}</li>` : ''}
 <div class="field"><label for="gl-email">Your email</label><input type="email" id="gl-email" name="email" autocomplete="email"><span class="hint">Never shown. Use the same email when you pay.</span></div></div>
 ${addonsBlock(p)}
 <label class="bk-check gl-warn-check"><input type="checkbox" name="ok"> I understand I'm buying the ${name} book exactly as it is today, about ${have} pages, and that history added later won't be in my copy.</label>
-<div class="btns"><button class="btn gl-go" type="submit">Continue to payment</button><button class="btn alt" type="button" id="gl-chg" hidden>Change my add-ons</button><a class="btn alt" href="/#upload">Add more history first</a></div>
+<div class="btns"><button class="btn gl-go" type="submit">Continue to payment</button><button class="btn alt" type="button" id="gl-chg" hidden>Change my add-ons</button><a class="btn alt" href="/#door-${esc(p.town)}">Add more history first</a></div>
 <p class="msg" id="gl-msg" role="status"></p></form>
 ${ONE && eds.length ? oneCheckout(eds, have) : `<div id="gl-buy" class="stack" hidden><div class="btns">${buy || '<p>Ordering isn\'t switched on yet. Email towntalesinfo@gmail.com and we\'ll sort it out.</p>'}</div><div id="gl-addbuy" class="stack" hidden><p><b>Your add-ons</b></p><div class="btns">
 <a class="btn alt" data-k="tree" hidden href="https://buy.stripe.com/8x23cocXY9kp91Neyb2oE0i" rel="noopener">Pay for the family tree page · $9.99</a>
@@ -185,7 +195,7 @@ ${ONE && eds.length ? oneCheckout(eds, have) : `<div id="gl-buy" class="stack" h
 ${REM_LINK ? `<a class="btn alt" data-k="rem" hidden href="${esc(REM_LINK)}" rel="noopener">Pay for the remembrance pages · ${REM_PRICE}</a>` : `<p class="small muted" data-k="rem" hidden>Remembrance pages (${REM_PRICE}): we'll email you a payment link.</p>`}
 <p class="small muted">At checkout, type your town and the family name exactly as you picked it.</p></div>
 ${eds.some((e) => !/digital/i.test(e.name)) ? '<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>' : ''}</div>`}
-${ACCEPT_JS}</div>`;
+${ACCEPT_JS}${early ? EARLY_JS + '</details>' : '</div>'}`;
 }
 
 function progressSection(p, eds) {
@@ -199,14 +209,14 @@ function progressSection(p, eds) {
 <div class="gl"><p class="gl-big">${all ? 'Big Book reached' : `${n.have} of ${n.pages} pages toward the ${esc(n.label)}`}</p>
 <div class="gl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n.pages}" aria-valuenow="${Math.min(n.have, n.pages)}" aria-label="Pages gathered"><i style="width:${pct(n.have, n.pages)}%"></i></div>
 <ul class="gl-list">
-${need(!!p.mainStreet, p.mainStreet ? 'Old Main Street photo: found' : `<b>Wanted: an old photo of ${name}'s Main Street</b> for the cover. <a href="/#upload">Send one</a> · <a href="/${esc(p.town)}/book/wanted">Print the poster</a>`)}
+${need(!!p.mainStreet, p.mainStreet ? 'Old Main Street photo: found' : `<b>Wanted: an old photo of ${name}'s Main Street</b> for the cover. <a href="/#door-${esc(p.town)}">Send one</a> · <a href="/${esc(p.town)}/book/wanted">Print the poster</a>`)}
 ${need(n.have >= n.pages, `${n.pages} pages (${Math.max(0, n.pages - n.have)} to go)`)}
 ${need(p.photos >= n.photos, `${n.photos} photos from people (${p.photos} so far)`)}
 ${need(p.chaptersDone >= n.chapters, `${n.chapters} of 8 chapters with real history (${p.chaptersDone} so far)${p.chaptersDone < n.chapters && missing.length ? '. Still thin: ' + esc(missing.join(', ')) : ''}`)}
 </ul>
 <div class="gl-lv">${p.levels.map((l) => `<div class="${l.met ? 'ok' : ''}"><b>${esc(l.label)}</b><span class="small">${l.pages} pages · ${l.chapters} chapters · ${l.photos} photos<br>${{ book: 'Paperback or hardcover', big: 'Family pages, a “Built by” page, Main Street then and now' }[l.key]}</span></div>`).join('')}</div>
-<p class="small muted">Everything shared counts: photos, stories, documents and names. History gathered automatically can fill up to 40% of a book; the rest comes from people.</p>
-<div class="btns"><a class="btn" href="/#upload">Add to ${name}'s book</a></div>
+<p class="small muted">Everything shared counts: photos, stories, documents and names. History gathered automatically can fill up to 40% of a book; the rest comes from people. Every 2 photos or documents add about a page.</p>
+<div class="btns"><a class="btn" href="/#door-${esc(p.town)}">Add to ${name}'s book</a><a class="btn alt" href="#request">Join the free waiting list</a></div>
 ${acceptBlock(p, eds)}</div>${CSS}</section>`;
 }
 
@@ -215,9 +225,9 @@ async function closestSection(limit = 6) {
   try { list = await rpc('books_closest', { p_limit: limit }); } catch (e) { return ''; }
   list = (Array.isArray(list) ? list : []).filter((p) => p && p.levels);
   if (!list.length) return '';
-  return `<section class="wrap stack" id="closest"><h2>Towns closest to a book</h2>
+  return `<section class="wrap stack" id="closest"><h2>Books people are building</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px">${list.map((p) => { const n = nextLevel(p); return `<a class="gl" style="text-decoration:none;color:inherit;padding:16px;gap:8px" href="/${esc(p.town)}/book#goals"><b class="gl-big" style="font-size:1.5rem">${esc(p.name)}</b><span class="gl-bar"><i style="width:${pct(n.have, n.pages)}%"></i></span><span class="small">${n.have} of ${n.pages} pages · ${p.mainStreet ? 'Main Street photo found' : 'Main Street photo wanted'}</span></a>`; }).join('')}</div>
-<p class="small muted">A town needs 64 pages for a book (hardcover from 75) and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
+<p class="small muted">A town needs 64 pages for a book and 120 for a Big Book, plus an old Main Street photo.</p>${CSS}</section>`;
 }
 
 function wantedPage(res, town) {

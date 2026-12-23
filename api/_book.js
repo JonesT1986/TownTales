@@ -82,7 +82,7 @@ function orderSection(town, eds) {
 <div class="bk-eds">${eds.map((e) => `<div class="rm-cem"><h3>${esc(e.name)}${e.price ? ` <span class="muted">${esc(e.price)}</span>` : ''}</h3><p>${esc(e.blurb)}</p>
 <p style="margin-top:10px"><a class="btn" href="${esc(orderUrl(e.link, town.slug, e.key))}" rel="noopener">Buy the ${esc(e.name.toLowerCase())}${e.price ? ' · ' + esc(e.price) : ''}</a></p></div>`).join('')}</div>
 ${hasPrint(eds) ? `<p><b>Allow 4 to 6 weeks for your printed copy to arrive.</b> Each copy is printed after you order, with ${esc(town.name)}'s history as it stands that day, and shipping anywhere in Canada is included in the price.</p>${lulu}` : ''}
-${payNote(hasPrint(eds) ? 'Printed books arrive in 4 to 6 weeks. Damaged or misprinted? We replace it free.' : 'The PDF is emailed to you, usually within a day.')}
+${payNote(hasPrint(eds) ? 'Printed books arrive in 4 to 6 weeks. Arrived damaged or misprinted? Email us photos within 14 days of delivery and we\'ll arrange a replacement copy.' : 'The PDF is emailed to you, usually within a day.')}
 </section>`;
 }
 function lookPage(res, town, book, eds) {
@@ -94,7 +94,7 @@ function lookPage(res, town, book, eds) {
 <div class="bk-hero"><figure class="bk-fig"><img class="lk-cover" src="${base}cover.jpg" alt="Front cover of ${esc(L.title)}" width="936" height="1212"></figure>
 <div class="stack"><p class="eyebrow">Look inside</p><h1>${esc(L.title)}</h1>
 <p class="lede">Turn through real pages from the printed book: ${esc(L.format)}. Every fact is sourced, and the Roll of Remembrance names ${esc(town.name)}’s people one by one.</p>
-${buy}<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>${eds.length ? payNote('Damaged or misprinted? We replace it free.') : ''}</div></div></section>
+${buy}<p class="small muted">Printed when you order. Allow 4 to 6 weeks for delivery. Shipping anywhere in Canada is included.</p>${eds.length ? payNote('Arrived damaged or misprinted? Email us photos within 14 days of delivery and we\'ll arrange a replacement copy.') : ''}</div></div></section>
 <section class="wrap stack"><h2>Sample pages</h2><p class="small muted">Tap a page to see it full size.</p>
 <div class="lk-grid">${L.pages.map(([f, cap], i) => `<figure class="lk-pg"><a href="${base}${f}.jpg" target="_blank" rel="noopener"><img src="${base}${f}.jpg" alt="Page: ${esc(cap)}" loading="${i < 3 ? 'eager' : 'lazy'}" width="935" height="1210"></a><figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div></section>
 <section class="wrap stack" id="order"><h2>Get your copy</h2>${buy}<p><a href="/${esc(town.slug)}/book">More about the book</a></p></section>
@@ -170,10 +170,10 @@ async function booksIndex(res) {
 <p><b>The more history is added to a town's page, the better its book will be.</b> Every photo, story, clipping and name shared on TownTales goes into that town's next revision. <a href="/#upload">Share something about your town</a>.</p>
 <p class="small muted">A book's revision number goes up each time it is updated with new history from its town's page. The number under each book tells you which version you'd get.</p>
 <h2>${done.length ? 'Books you can buy now' : 'No books are finished yet'}</h2>
-${done.length ? `<div class="bk-shelf">${done.map(shelfCard).join('')}</div>` : '<p>The first books are being finished. Request your town\'s below and we\'ll email you the day it is ready.</p>'}
+${done.length ? `<div class="bk-shelf">${done.map(shelfCard).join('')}</div>` : '<p>A town\'s book is ready at 64 pages. Pick a town below to help finish its book, or join its free waiting list and we\'ll email you when it is ready.</p>'}
 ${closest.replace('class="wrap stack"', 'class="stack"')}
 <h2>Don't see your town's book yet?</h2>
-<p>Find your town and request its book. When it's finished we'll email you a link to look through it first.</p>
+<p>Find your town and join its free waiting list. When the book is ready we'll email you.</p>
 <p><a class="btn" href="/">Find my town</a></p>
 ${next ? `<h3>Towns people are asking for</h3><ul class="bk-next">${next}</ul>` : ''}
 ${SHELF_CSS}</section>`;
@@ -717,17 +717,23 @@ function earlyEditions(slug, prog) {
 function waitlist(res, town, asked, prog) {
   const prov = PROV[town.prov] || town.prov;
   const pageUrl = `${SITE}/${town.slug}/book`;
+  const lv = prog && prog.levels && prog.levels[0], early = !!lv && lv.have < lv.pages; // not at the full page count yet: waiting comes first
   const share = encodeURIComponent(`Know someone from ${town.name}? A history book about ${town.name} is on the way if enough people ask: ${pageUrl}`);
   const main = `<section class="wrap stack" style="padding-top:22px">
 <p class="crumbs"><a href="/">TownTales</a> › <a href="/province/${esc(PROV_SLUG[town.prov] || '')}">${esc(prov)}</a> › <a href="/${esc(town.slug)}">${esc(town.name)}</a> › Book</p>
 <div class="bk-hero">${cover(town, prov, prog && !prog.demo && prog.mainStreet ? { image: prog.mainStreet, credit: prog.mainStreetCredit || '' } : undefined)}<div class="stack">
 <p class="eyebrow">The ${esc(town.name)} Book</p>
 <h1>The ${esc(town.name)} history book</h1>
-<p class="lede">There are two ways to get it. Pick one:</p>
+${early ? `<p class="lede">${esc(town.name)}'s book is ready at ${lv.pages} pages. It has about ${lv.have} so far. Photos and stories from people who know the town get it there.</p>
+<div class="bk-ways">
+<a class="bk-way bk-way-now" href="#request"><b>Get the full book</b><span>Free. Join the waiting list and we'll email you when the ${esc(town.name)} book is ready.</span><i>Join the waiting list &rarr;</i></a>
+<a class="bk-way" href="/#door-${esc(town.slug)}"><b>Help finish it</b><span>Send an old photo, a story or a clipping. Every 2 photos add about a page.</span><i>Add to the book &rarr;</i></a>
+</div>
+<p class="small"><a href="#accept">Can't wait? We can make you one as it is today.</a></p>` : `<p class="lede">There are two ways to get it. Pick one:</p>
 <div class="bk-ways">
 <a class="bk-way bk-way-now" href="#accept"><b>1. Buy it now</b><span>Get the book as it is today${prog && prog.levels && prog.levels[0] ? `, about ${prog.levels[0].have} pages` : ''}. You'll see exactly what you're paying for before you pay.</span><i>Buy the book now &rarr;</i></a>
 <a class="bk-way" href="#request"><b>2. Wait for the full book</b><span>Free. Join the waiting list and we'll email you when the full ${esc(town.name)} book is ready. No pressure to buy.</span><i>Join the waiting list &rarr;</i></a>
-</div>
+</div>`}
 ${asked >= 5 ? `<p class="small"><b>${asked} people</b> have asked for the ${esc(town.name)} book.</p>` : ''}
 <p><a href="/${esc(town.slug)}/book/sample">See what a book looks like</a></p>
 <style>.bk-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.bk-way{display:flex;flex-direction:column;gap:8px;padding:18px;border:3px solid var(--ink);background:var(--card);color:var(--ink);text-decoration:none;box-shadow:4px 4px 0 var(--sunk);font-size:1.08rem}.bk-way b{font:900 1.6rem/1.1 var(--display);text-transform:uppercase}.bk-way i{font-style:normal;font-weight:700;color:var(--denim);margin-top:auto;font-size:1.15rem}.bk-way-now{border-color:var(--red);background:#FBF0EA;box-shadow:4px 4px 0 var(--red)}.bk-way-now i{display:block;text-align:center;background:var(--red);color:#FFF8EC;padding:12px;border-radius:3px}.bk-way:hover{color:var(--ink);background:var(--sunk)}.bk-way-now:hover{background:#F6E1D6}</style>
@@ -743,10 +749,10 @@ ${qtyFields()}
 <input type="hidden" name="updates" value="on">
 <label class="bk-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="bk-err" role="alert"></p>
-<button class="btn" type="submit">Request the book</button>
+<button class="btn" type="submit">Join the waiting list</button>
 </form>
 <div id="bk-done" role="status"></div>
-<p>The more ${esc(town.name)} has on its page, the fuller its book will be. Have a photo, a family story, or a history book on a shelf? <a href="/#upload">Share a photo, a story or a clipping</a> or <a href="/share-a-book">share a history book</a>.</p>
+<p>The more ${esc(town.name)} has on its page, the fuller its book will be. Have a photo, a family story, or a history book on a shelf? <a href="/#door-${esc(town.slug)}">Share a photo, a story or a clipping</a> or <a href="/share-a-book">share a history book</a>.</p>
 </section>`;
   send(res, 200, page({
     title: `${town.name}, ${prov} history book | TownTales`,

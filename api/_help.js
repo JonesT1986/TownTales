@@ -8,8 +8,9 @@ const CSS = `<style>.hp-grid{display:grid;gap:12px;grid-template-columns:repeat(
 const HOW = [
   ['/#upload', 'Share a photo or story', 'Pick your town, add it, press send. No account needed.'],
   ['/share-a-book', 'Send a town history book', 'Photograph the pages with your phone.'],
-  ['/#towns', 'Get my town\'s book', 'Find your town, then tap Request the book.'],
-  ['/#towns', 'Add someone to a memorial', 'Find your town, then Cemetery & Remembrance.'],
+  ['/#towns', 'Get my town\'s book', 'Find your town, open Book, then join the waiting list.'],
+  ['/#fam-new', 'Build my family tree', 'Start with yourself, then your parents. Free.'],
+  ['/#towns', 'Remember someone who has died', 'Find their town, then Cemetery & Remembrance. Add a photo or a life story there.'],
   ['/#corrections', 'Fix a mistake or remove something', 'Or tap "Something wrong?" beside it.'],
   ['/#addtown', 'Add my town', 'If you can\'t find it in the list.'],
   ['/#status-', 'Check on something I sent', 'Use the code you were given.'],
