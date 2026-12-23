@@ -63,7 +63,7 @@ function filt(rows, params) {
     if (['select', 'order', 'limit'].includes(k)) continue;
     if (k === 'or') {
       const conds = v.replace(/^\(|\)$/g, '').split(',').map((c) => c.split('.'));
-      rows = rows.filter((r) => conds.some(([col, op, ...rest]) => op === 'ilike' && String(r[col] || '').toLowerCase().includes(decodeURIComponent(rest.join('.')).replace(/\*/g, '').toLowerCase())));
+      rows = rows.filter((r) => conds.some(([col, op, ...rest]) => op === 'ilike' && String(r[col] || '').toLowerCase().includes(decodeURIComponent(rest.join('.')).replace(/[*"]/g, '').toLowerCase())));
       continue;
     }
     const m = v.match(/^(eq|neq)\.(.*)$/); if (!m) continue;

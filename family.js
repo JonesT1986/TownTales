@@ -37,7 +37,7 @@
             user = session ? session.user : null;
             if (ev === "PASSWORD_RECOVERY") { location.hash = "fam-reset"; }
             if (ev === "SIGNED_IN" && /[?&]code=/.test(location.search)) {
-              try { history.replaceState(null, "", location.pathname + "#families"); } catch (e) {}
+              try { history.replaceState(null, "", location.pathname + (draftHas(getDraft()) ? "#fam-new" : "#families")); } catch (e) {}
               render();
             }
           });
@@ -88,6 +88,7 @@
 @keyframes ft-pulse{50%{stroke-width:7}}
 @media (prefers-reduced-motion:reduce){.ft-svg .ft-slot.start rect{animation:none}}
 .ft-work{display:flex;gap:8px;align-items:flex-start}
+.ft-start{display:grid;gap:18px;align-items:start}@media(min-width:900px){.ft-start{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ft-start>div:last-child{position:sticky;top:12px}}.ft-seat legend{padding:0 6px}.ft-seat .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.ft-seat .fam-check{margin-top:4px}@media(max-width:899px){.ft-start>div:last-child{order:-1}#fs-pic svg{max-height:300px}}.ft-seat[hidden]{display:none}
 .ft-work>.fam-chart{flex:1;min-width:0}
 .ft-tools{display:flex;flex-direction:column;gap:6px;width:78px;flex:none;position:sticky;top:8px}
 .ft-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;padding:4px 2px;border:2px solid var(--ink);border-radius:4px;background:var(--paper);color:var(--ink);font-family:inherit;font-weight:700;font-size:12px;line-height:1.15;cursor:pointer}
@@ -185,10 +186,10 @@
       await loadSB();
       if (seq !== renderSeq) return;
       if (r === "families") await pageList(seq);
-      else if (r === "fam-login") pageLogin();
+      else if (r === "fam-login") pageCode();
       else if (r === "fam-reset") pageReset();
       else if (r.startsWith("fam-join-")) await pageJoin(seq, r.slice(9));
-      else if (r.startsWith("fam-new")) await pageNew(seq, r.split("~")[1] || "");
+      else if (r.startsWith("fam-new")) await pageStart(seq, r.split("~")[1] || "", decodeURIComponent(r.split("~")[2] || ""));
       else if (r.startsWith("fam-edit-")) await pageEdit(seq, r.slice(9));
       else await pageTree(seq, r.slice(4));
     } catch (e) {
@@ -223,11 +224,11 @@
     const my = (mine && mine.data) || [];
     paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:24px">
       <div class="fam-hero"><div class="stack" style="gap:10px"><p class="eyebrow">Family trees</p><h1>The families who built these towns</h1><p class="lede">Browse family trees from small towns across Canada, or build your own. Free to view, free to build.</p></div>
-      <div class="btns">${user ? `<a class="btn" href="#fam-new">Build a family tree</a><button class="btn alt sm" id="fam-out" type="button">Sign out</button>` : `<a class="btn" href="#fam-login">Sign in to build a tree</a>`}</div></div>
+      <div class="btns">${user ? `<a class="btn" href="#fam-new">Build a family tree</a><button class="btn alt sm" id="fam-out" type="button">Sign out</button>` : `<a class="btn" href="#fam-new">Start your family tree</a>`}</div></div>
       ${user ? `<div class="fam-home formbox" style="max-width:620px;gap:10px"><h2 style="font-size:1.3rem">Your home town</h2><p class="small">Pick your home town and the train on the front page will stop there whenever you visit while signed in.</p><div class="fam-home-row"><select id="fam-home" aria-label="Your home town"><option value="">Loading towns…</option></select><button class="btn sm" id="fam-home-save" type="button">Save</button></div><p class="small" id="fam-home-msg" role="status"></p></div>` : ""}
       ${my.length ? `<div class="stack" style="gap:10px"><h2>Your trees</h2><div class="fam-plist">${my.map((t) => `<div class="fam-prow"><div class="who"><b>${esc(t.title)}</b><span class="small muted">${t.status === "published" ? "Published" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View</a><a class="btn sm" href="#fam-edit-${esc(t.slug)}">Edit</a></div></div>`).join("")}</div></div>` : ""}
       ${helps.length ? `<div class="stack" style="gap:10px"><h2>Trees you help with</h2><div class="fam-plist">${helps.map((h) => `<div class="fam-prow"><div class="who"><b>${esc(h.title)}</b><span class="small muted">Built by ${esc(h.owner_name || "a family member")}. Your changes are sent to them to accept.</span></div><div class="btns"><a class="btn alt sm" href="#fam-${esc(h.slug)}">Open</a><button class="btn alt sm" type="button" data-leave="${esc(h.slug)}">Stop helping</button></div></div>`).join("")}</div></div>` : ""}
-      ${my.length || !TT() ? "" : `<div class="stack" style="gap:10px"><h2>Your tree starts at the bottom</h2><p class="small muted">Fill in yourself, then your parents, and watch it grow. Fifteen boxes are ready for you.</p><div class="fam-chart"><a href="${user ? "#fam-new" : "#fam-login"}" aria-label="Start your family tree" id="ft-teaser">${TT().screen({ people: [], unions: [] }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/, "$1").replace(/ (tabindex='0'|role='button'|data-slot='[01]*'|aria-label='[^']*')/g, "").replace("class='ft-svg'", "class='ft-svg' style='width:100%;max-width:720px;height:auto'")}</a></div></div>`}
+      ${my.length || !TT() ? "" : `<div class="stack" style="gap:10px"><h2>Your tree starts at the bottom</h2><p class="small muted">Fill in yourself, then your parents, and watch it grow. No account needed to start.</p><div class="fam-chart"><a href="#fam-new" aria-label="Start your family tree" id="ft-teaser">${TT().screen({ people: [], unions: [] }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/, "$1").replace(/ (tabindex='0'|role='button'|data-slot='[01]*'|aria-label='[^']*')/g, "").replace("class='ft-svg'", "class='ft-svg' style='width:100%;max-width:720px;height:auto'")}</a></div></div>`}
       <div class="stack" style="gap:12px"><h2>All family trees</h2>
       <div class="field" style="max-width:480px"><label for="fam-q">Search by family name or tree</label><input type="text" id="fam-q" placeholder="e.g. Henderson"></div>
       <div class="fam-cards" id="fam-all">${(data || []).length ? data.map(treeCard).join("") : `<p class="muted">No family trees yet. Be the first to start one.</p>`}</div></div>
@@ -256,6 +257,165 @@
       const { data: d } = await sb.rpc("family_list", { p_town: null, p_q: q.value.trim() || null });
       const box = $("#fam-all"); if (box) box.innerHTML = (d || []).length ? d.map(treeCard).join("") : `<p class="muted">No trees match “${esc(q.value)}”.</p>`;
     }, 250); });
+  }
+
+  /* ---------- log in with an emailed code (Dec 22 2026): no password, works in any browser ---------- */
+  // Draws an email box, then a code box, inside `box`. Calls done() once the person is logged in.
+  function codeLogin(box, label, done) {
+    const step1 = (email) => {
+      box.innerHTML = `<form class="stack" novalidate style="gap:12px"><div class="field"><label for="fc-email">Your email</label><input type="email" id="fc-email" autocomplete="email" inputmode="email" value="${esc(email || "")}"><span class="hint">We email you a code. No password needed. Your email is never shown on the site.</span></div>
+        <p class="fam-err" id="fc-err" role="alert" hidden></p><div class="btns"><button class="btn" type="submit">${esc(label)}</button></div></form>`;
+      $("form", box).onsubmit = (e) => { e.preventDefault(); send($("#fc-email").value.trim()); };
+    };
+    const fail = (m) => { const p = $("#fc-err"); if (p) { p.textContent = m; p.hidden = false; } };
+    const send = async (email) => {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please enter a valid email address.");
+      const b = $("button[type=submit]", box); if (b) { b.disabled = true; b.textContent = "Sending your code…"; }
+      let out = {};
+      try { out = await (await fetch(SB_URL + "/functions/v1/login-code", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify({ email }) })).json(); } catch (x) { out = { error: "Couldn't reach TownTales. Check your connection and try again." }; }
+      if (!out.ok) { if (b) { b.disabled = false; b.textContent = label; } return fail(out.error || "Couldn't send a code. Please try again."); }
+      step2(email);
+    };
+    const step2 = (email) => {
+      box.innerHTML = `<form class="stack" novalidate style="gap:12px"><p><b>Check your email.</b> We sent a code to ${esc(email)}. If it isn't there in a minute, look in your junk or spam folder.</p>
+        <div class="field"><label for="fc-code">Type the code here</label><input type="text" id="fc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" style="font-size:1.6rem;letter-spacing:.2em;max-width:260px"></div>
+        <p class="fam-err" id="fc-err" role="alert" hidden></p><div class="btns"><button class="btn" type="submit">Continue</button><button type="button" class="btn alt sm" id="fc-again">Send a new code</button><button type="button" class="btn alt sm" id="fc-back">Use a different email</button></div></form>`;
+      const c = $("#fc-code"); c.focus();
+      $("#fc-back").onclick = () => step1(email);
+      $("#fc-again").onclick = () => send(email);
+      $("form", box).onsubmit = async (e) => {
+        e.preventDefault();
+        const token = c.value.replace(/\D/g, ""), b = $("button[type=submit]", box);
+        if (token.length < 6) return fail("Please type the whole code from the email.");
+        b.disabled = true; b.textContent = "One moment…";
+        const { data, error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+        if (error || !data || !data.user) { b.disabled = false; b.textContent = "Continue"; return fail("That code didn't work. Check the numbers, or send a new code. Only the newest code works."); }
+        user = data.user; done();
+      };
+    };
+    step1("");
+  }
+  function pageCode() {
+    document.title = "Log in · TownTales";
+    const next = sessionStorage.getItem("fam-next") || "#families";
+    if (user) { location.hash = next.slice(1); return; }
+    const m = sessionStorage.getItem("fam-msg"); sessionStorage.removeItem("fam-msg");
+    paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:20px"><h1>Log in or join</h1>
+      <p class="lede">Type your email and we'll send you a code. New here? The same box makes your free account.</p>
+      ${m ? `<div class="notice info">${esc(m)}</div>` : ""}<div class="formbox" id="fc-box" style="max-width:560px"></div>
+      <p class="small"><button type="button" class="fam-chip" id="fc-pass">I'd rather use my password</button></p></section>`);
+    codeLogin($("#fc-box"), "Email me a code", () => { sessionStorage.removeItem("fam-next"); const same = "#" + next.slice(1) === location.hash; location.hash = next.slice(1); if (same) render(); });
+    $("#fc-pass").onclick = () => pageLogin("in");
+  }
+
+  /* ---------- start a tree without an account (Dec 22 2026) ---------- */
+  // What's typed is kept on this device until it is saved. Keys: "" you, 0 dad, 1 mom, 00 01 dad's parents, 10 11 mom's parents.
+  const DRAFT = "tt-tree-draft";
+  const SEATS = [["", "You"], ["0", "Your dad"], ["1", "Your mom"], ["00", "Dad's dad"], ["01", "Dad's mom"], ["10", "Mom's dad"], ["11", "Mom's mom"]];
+  let draftMem = null; // used when the browser won't let us store anything
+  function getDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && d.p) return d; } catch (e) {} return draftMem || { p: {}, town: "" }; }
+  function setDraft(d) { draftMem = d; try { if (d) localStorage.setItem(DRAFT, JSON.stringify(d)); else localStorage.removeItem(DRAFT); } catch (e) {} }
+  const draftHas = (d) => Object.values(d.p).some((x) => x && (x.given || "").trim());
+  // Rows for the picture and for saving, oldest first so a parent always exists before their child.
+  function draftPeople(d) {
+    const on = (k) => d.p[k] && (d.p[k].given || "").trim() && (!k || on(k.slice(0, -1)));
+    return SEATS.map((s) => s[0]).filter(on).sort((a, b) => b.length - a.length).map((k) => {
+      const x = d.p[k], row = { id: "s" + k, given: x.given.trim().slice(0, 80), surname: (x.surname || "").trim().slice(0, 80), sex: !k ? "" : k.slice(-1) === "0" ? "M" : "F", living: !k || !x.gone };
+      row.parent1 = on(k + "0") ? "s" + k + "0" : on(k + "1") ? "s" + k + "1" : null;
+      row.parent2 = on(k + "0") && on(k + "1") ? "s" + k + "1" : null;
+      if (x.mem) { row.memorial_id = x.mem; row.town = x.memTown; row.born_label = (x.born || "").slice(0, 40); row.died_label = (x.died || "").slice(0, 40); row.born_year = yearOf(x.born); row.died_year = yearOf(x.died); }
+      return row;
+    });
+  }
+  async function saveDraft(d) {
+    const rows = draftPeople(d), you = d.p[""], last = (you.surname || "").trim();
+    const title = (d.title || "").trim() || (last ? `The ${last} family` : `${you.given.trim()}'s family`);
+    const { data: t, error } = await sb.from("family_trees").insert({ title: title.slice(0, 120), surname: last.slice(0, 80), owner_name: [you.given.trim(), last].filter(Boolean).join(" ").slice(0, 80), intro: "", status: "published" }).select("id,slug").single();
+    if (error) throw error;
+    try {
+      if (d.town) { const { error: e } = await sb.from("family_tree_towns").insert({ tree: t.id, town: d.town }); if (e) throw e; }
+      const ids = {};
+      for (const r of rows) { // one at a time: the database checks that each parent is already in the tree
+        const row = Object.assign({}, r, { tree: t.id, parent1: ids[r.parent1] || null, parent2: ids[r.parent2] || null }); delete row.id;
+        const { data, error: e } = await sb.from("family_people").insert(row).select("id").single(); if (e) throw e;
+        ids[r.id] = data.id;
+      }
+      await sb.from("family_trees").update({ root: ids.s }).eq("id", t.id);
+    } catch (e) { await sb.from("family_trees").delete().eq("id", t.id); throw e; }
+    return t;
+  }
+  async function pageStart(seq, preTown, memId) {
+    document.title = "Start your family tree · TownTales";
+    const d = getDraft(), all = await towns().catch(() => []);
+    let mem = null;
+    if (memId && !Object.values(d.p).some((x) => x && x.mem === memId)) {
+      const r = await sb.from("memorials").select("id,town,name,birth_date_label,death_date_label").eq("status", "published").eq("id", memId).maybeSingle().then((x) => x, () => null);
+      mem = r && r.data;
+    }
+    if (seq !== renderSeq) return;
+    if (preTown && all.some((w) => w.slug === preTown)) d.town = preTown;
+    const tn = (all.find((w) => w.slug === d.town) || {}).name;
+    const seat = ([k, label]) => { const x = d.p[k] || {}; return `<fieldset class="field ft-seat" data-seat="${k}"${k.length === 2 ? " hidden" : ""} style="border:2px solid var(--rule);padding:12px 14px"><legend><b>${label}</b></legend>
+      <div class="grid2"><div class="field"><label for="fs-g${k}">First name</label><input type="text" id="fs-g${k}" data-f="given" maxlength="80" autocomplete="off" value="${esc(x.given || "")}"></div>
+      <div class="field"><label for="fs-s${k}">Last name</label><input type="text" id="fs-s${k}" data-f="surname" maxlength="80" autocomplete="off" value="${esc(x.surname || "")}"></div></div>
+      ${k ? `<label class="fam-check"><input type="checkbox" data-f="gone"${x.gone ? " checked" : ""}><span>Has passed away</span></label>` : ""}</fieldset>`; };
+    paint(`<section class="wrap stack" style="padding:28px 16px 56px;gap:18px">
+      <p class="eyebrow"><a href="#families">Family trees</a></p><h1>Start your family tree</h1>
+      <p class="lede">Type the names you know and watch it grow. It's free, and you don't need an account to start.${tn ? ` It will be connected to <b>${esc(tn)}</b>.` : ""}</p>
+      ${mem ? `<div class="notice info" id="fs-mem"><p><b>Who was ${esc(mem.name)} to you?</b></p><div class="fam-rel">${SEATS.slice(1).map(([k, l]) => `<button type="button" class="fam-chip" data-who="${k}">${esc(l.replace("Your d", "My d").replace("Your m", "My m"))}</button>`).join("")}<button type="button" class="fam-chip" data-who="no">Someone else</button></div></div>` : ""}
+      <div class="ft-start"><div class="stack" style="gap:12px"><p class="notice info" id="fs-tip" role="status" hidden></p>${SEATS.map(seat).join("")}
+        <p><button type="button" class="btn alt sm" id="fs-more" hidden>+ Add grandparents</button></p></div>
+        <div><div class="fam-chart" id="fs-pic" aria-hidden="true" style="overflow:hidden"></div></div></div>
+      <div class="formbox" id="fs-save" style="max-width:640px"><h2>Save your tree</h2><p>Saving lets you add photos, stories and more relatives, and share it with family.</p><div id="fs-savebox"></div><p class="fam-err" id="fs-err" role="alert" hidden></p></div>
+      <p class="fam-fine">Saved trees can be seen by anyone. Living people show by first name only. You can make your tree private, rename it or delete it any time.</p></section>`);
+    const root = view(), form = $(".ft-start", root);
+    const named = (k) => !!(d.p[k] && (d.p[k].given || "").trim());
+    $("#fs-more").onclick = () => { d.more = true; setDraft(d); draw(); const f = $$("[data-seat]", form).find((x) => x.dataset.seat.length === 2 && !x.hidden); if (f) $("input", f).focus(); };
+    const draw = () => {
+      if ($("#fs-tip").dataset.k && named($("#fs-tip").dataset.k)) $("#fs-tip").hidden = true;
+      const people = draftPeople(d);
+      const pic = $("#fs-pic"); if (pic && TT()) pic.innerHTML = TT().screen({ people, unions: [], root: d.p[""] && (d.p[""].given || "").trim() ? "s" : undefined }, { edit: true }).svg.replace(/(<svg [^>]*?) width='[0-9.]+' height='[0-9.]+'/g, "$1").replace(/ tabindex='0'/g, "").replace(/class='ft-svg'/g, "class='ft-svg' style='width:100%;height:auto'");
+      $$("[data-seat]", form).forEach((f) => { const k = f.dataset.seat; if (k.length === 2) f.hidden = !named(k) && !(d.more && named(k[0])); });
+      $("#fs-more").hidden = !!d.more || !(named("0") || named("1"));
+    };
+    let tm; form.addEventListener("input", (e) => {
+      const f = e.target.closest("[data-seat]"), k = f && f.dataset.seat, n = e.target.dataset.f; if (!f || !n) return;
+      const x = d.p[k] || (d.p[k] = {}); x[n] = n === "gone" ? e.target.checked : e.target.value;
+      if (x.mem && n === "given") { delete x.mem; } // a different person now
+      setDraft(d); clearTimeout(tm); tm = setTimeout(draw, 150);
+    });
+    // Dads and dads' parents usually share the last name: fill it in when the box is empty, still easy to change.
+    form.addEventListener("focusin", (e) => {
+      const f = e.target.closest("[data-seat]"), k = f && f.dataset.seat; if (!k || e.target.dataset.f !== "surname" || e.target.value || k.slice(-1) !== "0") return;
+      const from = d.p[k.slice(0, -1)], s = from && from.surname; if (s) { e.target.value = s; e.target.dispatchEvent(new Event("input", { bubbles: true })); e.target.select(); }
+    });
+    $$("[data-who]", root).forEach((b) => (b.onclick = () => {
+      const k = b.dataset.who; $("#fs-mem").remove();
+      if (k === "no") return;
+      const w = mem.name.trim().split(/\s+/), last = w.length > 1 ? w.pop() : "";
+      const up = k.length === 2 && !((d.p[k[0]] || {}).given || "").trim();
+      d.p[k] = { given: w.join(" "), surname: last, gone: true, mem: mem.id, memTown: mem.town, born: mem.birth_date_label || "", died: mem.death_date_label || "" };
+      setDraft(d);
+      const f = $(`[data-seat="${k}"]`, form); $("[data-f=given]", f).value = w.join(" "); $("[data-f=surname]", f).value = last; $("[data-f=gone]", f).checked = true;
+      draw(); if (up) { $("#fs-tip").hidden = false; $("#fs-tip").dataset.k = k[0]; $("#fs-tip").textContent = `Now add your ${k[0] === "0" ? "dad" : "mom"}'s name and ${mem.name} will join the tree.`; $("#fs-g" + k[0]).focus(); } else $("#fs-g").focus();
+    }));
+    const err = (m) => { const p = $("#fs-err"); p.textContent = m; p.hidden = !m; };
+    const ready = () => { if (!((d.p[""] || {}).given || "").trim()) { err("Please type your own first name first, at the top."); $("#fs-g").focus(); return false; } err(""); return true; };
+    const finish = async () => {
+      const box = $("#fs-savebox"); box.innerHTML = `<p role="status">Saving your tree…</p>`;
+      try {
+        const t = await saveDraft(d); setDraft(null);
+        location.hash = "fam-edit-" + t.slug;
+        if (window.ttConfirm) window.ttConfirm("Your tree is saved", "Tap anyone to add a photo or a story, or keep growing it.");
+      } catch (x) { saveUi(); err(errMsg(x)); }
+    };
+    const saveUi = () => {
+      const box = $("#fs-savebox");
+      if (user) { box.innerHTML = `<button type="button" class="btn" id="fs-go">Save my tree</button>`; $("#fs-go").onclick = () => ready() && finish(); return; }
+      codeLogin(box, "Save my tree", finish);
+      box.addEventListener("submit", (e) => { if (!ready()) { e.preventDefault(); e.stopPropagation(); } }, true);
+    };
+    saveUi(); draw();
   }
 
   /* ---------- login ---------- */
@@ -503,42 +663,6 @@
     draw();
     return () => [...sel];
   }
-  async function pageNew(seq, preTown) {
-    document.title = "Build a family tree · TownTales";
-    if (!user) return needLogin("#fam-new" + (preTown ? "~" + preTown : ""));
-    const all = await towns();
-    if (seq !== renderSeq) return;
-    const myName = (user.user_metadata && user.user_metadata.name) || "";
-    paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:20px">
-      <p class="eyebrow"><a href="#families">Family trees</a></p><h1>Start a family tree</h1>
-      <p class="lede">Give your tree a name and connect the towns your family lived in. You'll add people on the next screen.</p>
-      <form class="formbox" id="fam-newf" novalidate>
-        <div class="field"><label for="ft-title">Tree name</label><input type="text" id="ft-title" maxlength="120" placeholder="e.g. The Hendersons of Wapella" required></div>
-        <div class="grid2"><div class="field"><label for="ft-surname">Main family name</label><input type="text" id="ft-surname" maxlength="80" placeholder="Henderson"></div>
-        <div class="field"><label for="ft-owner">Your name, shown as “Built by”</label><input type="text" id="ft-owner" maxlength="80" value="${esc(myName)}"></div></div>
-        <div class="field"><label for="ft-intro">About this family <span class="muted small">(optional)</span></label><textarea id="ft-intro" maxlength="8000" placeholder="Where they came from, when they arrived, what they did…"></textarea></div>
-        ${townPicker(preTown ? [preTown] : [], all)}
-        <p class="fam-fine">${esc(FINE_GENERAL)}</p>
-        <p class="fam-err" id="ft-err" hidden></p>
-        <div class="btns"><button class="btn" type="submit">Create tree and add people</button><a href="#families" class="btn alt sm">Cancel</a></div>
-      </form></section>`);
-    const getTowns = wireTownPicker(all, preTown ? [preTown] : []);
-    $("#fam-newf").onsubmit = async (e) => {
-      e.preventDefault(); const err = $("#ft-err"); err.hidden = true;
-      const title = $("#ft-title").value.trim();
-      if (title.length < 2) { err.textContent = "Please give the tree a name."; err.hidden = false; return; }
-      const btn = $("#fam-newf button[type=submit]"); btn.disabled = true;
-      try {
-        const { data, error } = await sb.from("family_trees").insert({ title, surname: $("#ft-surname").value.trim(), owner_name: $("#ft-owner").value.trim(), intro: $("#ft-intro").value.trim(), status: "published" }).select("id,slug").single();
-        if (error) throw error;
-        const tw = getTowns();
-        if (tw.length) { const { error: e2 } = await sb.from("family_tree_towns").insert(tw.map((town) => ({ tree: data.id, town }))); if (e2) throw e2; }
-        location.hash = "fam-edit-" + data.slug;
-        if (window.ttConfirm) window.ttConfirm("Your family tree is started", "Now add the people in it.");
-      } catch (x) { err.textContent = errMsg(x); err.hidden = false; btn.disabled = false; }
-    };
-  }
-
   /* ---------- builder ---------- */
   let ED = null; // { t, all }
   async function pageEdit(seq, slug) {
@@ -1064,14 +1188,14 @@
       if (error || seq !== townSeq || townSlugFromPage() !== slug || famRoute()) return;
       const all = await towns().catch(() => []);
       const tn = (all.find((w) => w.slug === slug) || {}).name || "this town";
-      if (v.querySelector(".fam-town-block")) return;
+      if (v.querySelector(".fam-town-block") || !(data && data.length)) return; // with no trees yet, the family box at the top does the asking
       const sec = document.createElement("section");
       sec.className = "wrap stack fam-town-block"; sec.style.gap = "14px";
       sec.innerHTML = `<p class="eyebrow">Family trees</p><h2>Families of ${esc(tn)}</h2>
-        ${data && data.length ? `<div class="fam-cards">${data.map(treeCard).join("")}</div>` : `<p class="muted">No family trees are connected to ${esc(tn)} yet. Did your family live here?</p>`}
+        <div class="fam-cards">${data.map(treeCard).join("")}</div>
         <div class="btns"><a class="btn alt sm" href="#fam-new~${esc(slug)}">Build a family tree for ${esc(tn)}</a><a class="small" href="#families">See all family trees</a></div>
         <p class="fam-fine">Trees appear here because their builders connected them to ${esc(tn)}. Connecting a tree to a town lists it on that town's page and in the Family Trees section. Living people are shown by first name only.</p>`;
-      busy = true; v.appendChild(sec); busy = false;
+      busy = true; const top = v.querySelector(".tx-search"); if (top) top.after(sec); else v.appendChild(sec); busy = false;
     } catch (e) { /* family block is optional; never break the town page */ }
   }
 
