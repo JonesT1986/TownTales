@@ -396,7 +396,7 @@ ${srcHtml(m.source, m.source_url)}
 ${more}
 ${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg, videoCount: videos.length })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
-<div class="btns"><a class="btn${!h && cfg.link ? ' alt' : ''}" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
+<div class="btns"><a class="btn alt" href="/#fam-new~${esc(town.slug)}~${encodeURIComponent(m.id)}">Add ${esc(firstName(m.name) || 'them')} to my family tree</a><a class="btn alt" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
 <div class="rm-fix small"><div class="tt-r-row"><button type="button" class="btn sm alt" data-tt-report="${esc('Memorial: ' + m.name + ', ' + town.name)}" data-tt-town="${esc(town.slug)}" data-tt-link="${esc(pageUrl)}">Something wrong?</button></div>
 <noscript><p>Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></noscript>
 <div class="rm-copyrow"><code class="rm-url">${esc(pageUrl)}</code><button type="button" class="btn sm alt" data-copy-url="${esc(pageUrl)}">Copy address</button></div>
