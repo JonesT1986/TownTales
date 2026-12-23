@@ -346,3 +346,12 @@ input[type=search]:focus{border-color:var(--ink)}
 .pg-q .pg-title{display:block;width:100%;max-width:520px;margin-top:4px}
 .pg-q{grid-template-columns:1fr}
 .pg-q textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--rule)}
+
+/* ---- photo frame on remembrance pages (Dec 22 2026) ---- */
+.rm-frame{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;align-items:center;max-width:760px}
+.rm-frame-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:4/5;padding:12px;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:3px dashed var(--red);box-shadow:5px 5px 0 var(--rule)}
+.rm-frame-in span{font-size:2.6rem;line-height:1;color:var(--red)}
+.rm-frame-in i{font-style:normal;color:var(--ink-2)}
+.rm-frame-in:hover{background:var(--sunk);color:var(--ink)}
+.rm-words>summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--denim)}
+@media(max-width:480px){.rm-frame{grid-template-columns:130px minmax(0,1fr);gap:14px}}

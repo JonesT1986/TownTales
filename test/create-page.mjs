@@ -17,10 +17,10 @@ const robots = (html) => (html.match(/<meta name="robots" content="([^"]*)">/) |
 let fails = 0;
 const t = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '\n   ', e.message); } };
 
-await t('name-only page: "Create this page" open, with photo field, noindex', async () => {
+await t('name-only page: photo form open, with photo field, noindex', async () => {
   const r = await page('wap-0002');
   assert.match(r.body, /<details class="rm-create" id="create" open>/);
-  assert.match(r.body, /<span class="btn">Create this page<\/span>/);
+  assert.match(r.body, /<span class="btn">Add Mary's photo<\/span>/);
   assert.ok(r.body.includes('id="cp-file"'));
   assert.ok(r.body.includes('maxlength="500"'));
   assert.ok(!r.body.includes('data-tt-memphoto'), 'old one-photo form is replaced');

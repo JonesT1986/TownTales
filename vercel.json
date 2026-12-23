@@ -30,6 +30,10 @@
   },
   "rewrites": [
     {
+      "source": "/honour-example",
+      "destination": "/api/remembrance?example=1"
+    },
+    {
       "source": "/sample-book",
       "destination": "/api/extra?kind=sample"
     },
