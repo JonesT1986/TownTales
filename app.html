@@ -52,6 +52,10 @@ p{margin:0}a{color:var(--denim);text-underline-offset:3px;text-decoration-thickn
 .brand span span{display:block;font:400 .9rem/1.2 var(--hand);color:var(--ink-2)}
 .brand:hover{color:var(--ink)}
 nav.main{display:flex;flex-wrap:wrap;gap:2px 4px}
+.tt-menu{display:none}
+@media(max-width:760px){header.mast>.wrap{position:relative}.tt-menu{display:block;position:absolute;right:16px;top:50%;transform:translateY(-50%);min-height:44px;padding:8px 16px;font:700 1rem var(--body);background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:3px;cursor:pointer}
+header.mast .brand{max-width:calc(100% - 100px)}header.mast:not(.menu-open) nav.main{display:none}header.menu-open .tt-menu{top:14px;transform:none}header.menu-open nav.main{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}header.menu-open nav.main a{padding:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}header.menu-open nav.main a.cta{background:var(--red)}
+body:has(#tt-notice) .tt-bulletin{display:none}}
 nav.main a{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:3px;font-weight:700;font-size:1rem}
 nav.main a:hover{background:var(--sunk);color:var(--ink)}
 nav.main a[aria-current="page"]{color:var(--red);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
@@ -114,6 +118,7 @@ textarea{min-height:140px;resize:vertical}
 .up-easy .field label,.up-easy legend.lbl{font-size:1.12rem}
 .up-easy .hint{font-size:.98rem;line-height:1.45}
 .up-easy input[type=text],.up-easy input[type=email],.up-easy select,.up-easy textarea{font-size:1.08rem;padding:12px 14px}
+.up-more>summary{cursor:pointer;font-weight:700;color:var(--denim);padding:8px 0}
 .up-step{display:block;font:700 .9rem/1 var(--hand);color:var(--red);letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
 .up-help{border:2px solid var(--ink);background:#FFFEFA;padding:12px 16px;font-size:1.02rem}
 .up-help .t{display:block;font-weight:700;margin-bottom:2px}
@@ -321,7 +326,8 @@ footer .hand{color:var(--wheat)}
 <div class="tt-fb"><a href="https://www.facebook.com/TownTalesCA/" target="_blank" rel="noopener"><img src="/facebook-logo.png" alt="" width="26" height="26">Follow us on Facebook</a></div>
 <div class="wrap">
 <a class="brand" href="#home"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M17 40V13l5-6 5 6v27z" fill="#B4512C" stroke="#2E251D" stroke-width="2" stroke-linejoin="round"/><path d="M27 40V22l9-4v22z" fill="#E3B34A" stroke="#2E251D" stroke-width="2" stroke-linejoin="round"/><path d="M4 40h36" stroke="#2E251D" stroke-width="2.4" stroke-linecap="round"/><path d="M20 20h4M20 27h4" stroke="#FBF4E4" stroke-width="2" stroke-linecap="round"/></svg><span><b>TownTales</b><span>Every town has a story. Let's keep it.</span></span></a>
-<nav class="main" aria-label="Main">
+<button type="button" class="tt-menu" aria-expanded="false" onclick="var h=this.closest('header'),o=h.classList.toggle('menu-open');this.setAttribute('aria-expanded',o);this.textContent=o?'Close':'Menu'"><!-- phones only -->Menu</button>
+<nav class="main" aria-label="Main" onclick="if(event.target.closest('a')){var h=this.closest('header'),b=h.querySelector('.tt-menu');h.classList.remove('menu-open');b.setAttribute('aria-expanded','false');b.textContent='Menu'}">
 <a href="#towns">Towns</a>
 <a href="/rm">RMs</a>
 <a href="#upload">Share history</a>
@@ -618,10 +624,10 @@ return `<fieldset class="entry" data-entry="${n}" style="border:2px solid var(--
 <div class="field"><label for="body${n}" data-body-l>Tell us about it</label><textarea id="body${n}" name="body${n}" rows="4" placeholder="Who's in it, what was happening, anything you know."></textarea><span class="hint">Write it the way you'd say it. Spelling doesn't matter.</span></div>
 <div class="grid2"><div class="field"><label for="when${n}">When was it? <span class="hint">(a guess is fine)</span></label><input type="text" id="when${n}" name="when${n}" placeholder="e.g. 1947, or 1950s"></div>
 <div class="field"><label for="source${n}">Where did it come from?</label><input type="text" id="source${n}" name="source${n}" placeholder="e.g. Grandma's album, the Leader-Post"></div></div>
-<div class="field"><span class="lbl">Who is sharing this?</span>${WHO.map(([k,l,d],i)=>`<label class="check"><input type="radio" name="who${n}" value="${k}"${i===0?" checked":""}> <span><b>${esc(l)}</b> <span class="hint">${esc(d)}</span></span></label>`).join("")}</div>
+<details class="up-more"><summary>More choices (optional): who is sharing, and where it goes</summary><div class="stack" style="gap:12px;margin-top:10px"><div class="field"><span class="lbl">Who is sharing this?</span>${WHO.map(([k,l,d],i)=>`<label class="check"><input type="radio" name="who${n}" value="${k}"${i===0?" checked":""}> <span><b>${esc(l)}</b> <span class="hint">${esc(d)}</span></span></label>`).join("")}</div>
 <div class="field"><span class="lbl">Should this go on the town timeline?</span>
 <label class="check"><input type="radio" name="tl${n}" value="timeline" checked> <span><b>Yes, add it to the timeline</b> <span class="hint">It shows in the year-by-year history as well as the archive.</span></span></label>
-<label class="check"><input type="radio" name="tl${n}" value="archive"> <span><b>No, keep it in the archive only</b> <span class="hint">It stays in the archive, but not in the timeline.</span></span></label></div>
+<label class="check"><input type="radio" name="tl${n}" value="archive"> <span><b>No, keep it in the archive only</b> <span class="hint">It stays in the archive, but not in the timeline.</span></span></label></div></div></details>
 <div class="field up-link" data-urlbox><label for="url${n}" data-url-l>Have a website link you want to add? Paste it here <span class="hint">(optional)</span></label><input type="text" inputmode="url" autocomplete="off" id="url${n}" name="url${n}" placeholder="e.g. www.saskhistory.ca/wapella"></div>
 </div>${n===1?"":'<div class="btns" style="margin-top:12px"><button type="button" class="btn alt" data-act="rm-entry">Remove this item</button></div>'}</fieldset>`;
 }
