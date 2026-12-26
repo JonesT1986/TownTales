@@ -839,7 +839,7 @@ var TT_SHOWN = Date.now();
       if (!L.length) { out.innerHTML = '<div class="empty">No possible matches. Look again after you load a cemetery.</div>'; return; }
       out.innerHTML = "<h3>Possible matches (" + L.length + (r.more ? "+" : "") + ')</h3><p class="small muted">A person a family added, beside a cemetery record from the same town. Merging keeps the family\'s page, photos and tree links, and adds the cemetery.</p>' + L.map(function (m) {
         var base = "/" + encodeURIComponent(m.town) + "/remembrance/";
-        return '<div class="qitem" data-fam="' + esc(m.family_id) + '" data-rec="' + esc(m.record_id) + '"><div class="top"><h3>' + esc(m.family.name) + '</h3><span class="pill new">' + esc(m.town) + "</span>" + (m.strong ? '<span class="pill ok">Name and dates match</span>' : '<span class="pill">Check carefully</span>') + (m.family_status === "pending" ? '<span class="pill">Not approved yet</span>' : "") + "</div>" +
+        return '<div class="qitem" data-fam="' + esc(m.family_id) + '" data-rec="' + esc(m.record_id) + '"' + (m.family_status === "pending" ? ' data-wait="1"' : "") + '><div class="top"><h3>' + esc(m.family.name) + '</h3><span class="pill new">' + esc(m.town) + "</span>" + (m.strong ? '<span class="pill ok">Name and dates match</span>' : '<span class="pill">Check carefully</span>') + (m.family_status === "pending" ? '<span class="pill">Not approved yet</span>' : "") + "</div>" +
           '<div class="grid2">' + matchSide("Added by family", m.family, m.family_status === "published" ? base + encodeURIComponent(m.family_id) : "") + matchSide("Cemetery record", m.record, base + encodeURIComponent(m.record_id)) + "</div>" +
           '<div class="btns"><button class="btn sm" data-tt="mm-ask">Same person: merge</button><button class="btn sm alt" data-tt="mm-no">Not the same person</button></div><p class="tt-msg" role="status"></p></div>';
       }).join("");
@@ -849,7 +849,7 @@ var TT_SHOWN = Date.now();
     var card = b.closest("[data-fam]"), btns = $(".btns", card), msg = $(".tt-msg", card), ids = { family: card.getAttribute("data-fam"), record: card.getAttribute("data-rec") };
     if (a === "mm-back") return loadMatches(out);
     if (a === "mm-ask") {
-      msg.className = "tt-msg"; msg.textContent = "Merge these into one page? The cemetery record's own page will be hidden, and its links will go to the family's page.";
+      msg.className = "tt-msg"; msg.textContent = "Merge these into one page? The cemetery record's own page will be hidden, and its links will go to the family's page." + (card.getAttribute("data-wait") ? " This also approves the family's entry and shows it on the site." : "");
       btns.innerHTML = '<button class="btn sm" data-tt="mm-yes">Yes, merge them</button><button class="btn sm alt" data-tt="mm-back">Cancel</button>'; return;
     }
     b.disabled = true;

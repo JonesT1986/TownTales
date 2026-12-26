@@ -71,7 +71,7 @@ async def main():
         # ---- admin
         await pg.goto(BASE + '/#admin'); await pg.wait_for_selector('[data-ttgo=matches]'); await pg.click('[data-ttgo=matches]'); await pg.wait_for_selector('[data-fam]'); assert await pg.locator('[data-fam]').count() == 2
         await pg.locator('[data-fam]').first.scroll_into_view_if_needed(); await shot('adm1'); calls.clear()
-        await pg.locator('[data-tt=mm-ask]').first.click(); assert not calls, 'asks first'; await shot('adm2')
+        await pg.locator('[data-tt=mm-ask]').first.click(); assert not calls, 'asks first'; assert 'also approves' in await pg.locator('.tt-msg').first.inner_text(); await shot('adm2')
         await pg.click('[data-tt=mm-yes]'); await pg.wait_for_selector('.tt-msg.ok'); assert calls == [('match-merge', {'action': 'match-merge', 'family': 'm-1', 'record': 'c1'})], calls; assert await pg.locator('[data-fam]').count() == 1
         await pg.click('[data-tt=mm-load]'); await pg.wait_for_function("document.querySelectorAll('[data-fam]').length===2"); calls.clear(); await pg.locator('[data-tt=mm-no]').nth(1).click(); await pg.wait_for_selector('.tt-msg.ok'); assert calls[0][1]['record'] == 'c2'
         assert await pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), 'no sideways scroll'
