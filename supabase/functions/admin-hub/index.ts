@@ -108,8 +108,9 @@ async function peopleSave(b: any) {
 }
 
 // Every family tree, newest first, with how many people are in it and who started it.
+// The link has to be named: trees also point at one person as the "root", and the database refuses to guess between the two.
 async function treesList() {
-  const trees: any[] = await db("family_trees?select=id,slug,title,surname,owner,owner_name,status,created_at,updated_at,family_people(count)&order=created_at.desc&limit=1000");
+  const trees: any[] = await db("family_trees?select=id,slug,title,surname,owner,owner_name,status,created_at,updated_at,family_people!family_people_tree_fkey(count)&order=created_at.desc&limit=1000");
   const ids = [...new Set(trees.map((t) => t.owner).filter((x) => UUID.test(x ?? "")))];
   const mail: Record<string, string> = {};
   await Promise.all(ids.map(async (id) => {
