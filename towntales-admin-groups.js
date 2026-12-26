@@ -7,7 +7,7 @@
   var NOTE = { sales: "Book orders, Honour Pages, donations and books people sell here.", families: "Family trees, and people, photos and stories sent in for remembrance pages.", towns: "Towns, who is waiting for a book, books sent in and review copies.", tools: "Contacts, RMs and the AI helpers." };
   // What each kind of waiting work on Today opens: [group, button to press there]
   var GO = {
-    memorials: ["families", "[data-tt=rm-load]"], pages: ["families", "[data-tt=pg-load]"], memphotos: ["families", "[data-tt=mp-load]"],
+    memorials: ["families", "[data-tt=rm-load]"], pages: ["families", "[data-tt=pg-load]"], memphotos: ["families", "[data-tt=mp-load]"], matches: ["families", "[data-tt=mm-load]"],
     honour: ["sales", "[data-tt=hn-load]"], books: ["towns", "[data-tt=bk-load]"], community: ["sales", "#tt-cbooks-adm [data-load]"],
   };
   function groupOf(tab) { for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i][2].indexOf(tab) >= 0) return GROUPS[i]; return GROUPS[4]; }

@@ -1068,7 +1068,14 @@
     if (!hasLinks()) return "";
     return `<fieldset class="field stack" style="gap:10px"><legend>Connect this person (optional)</legend>
       <div class="field"><label for="fp-townq">Town</label><input type="text" id="fp-townq" placeholder="Type to search towns" autocomplete="off"><select id="fp-town" aria-label="Town"></select></div>
-      <div class="field"><label for="fp-memq">Remembrance page</label><input type="text" id="fp-memq" placeholder="Type their name to search" autocomplete="off"><select id="fp-mem" aria-label="Remembrance page">${v.memorial ? `<option value="${esc(v.memorial.id)}">${esc(v.memorial.name)}</option>` : ""}<option value=""${v.memorial ? "" : " selected"}>None</option></select></div>
+      <div class="field"><label for="fp-memq">Remembrance page</label><input type="text" id="fp-memq" placeholder="Type their name to search" autocomplete="off"><select id="fp-mem" aria-label="Remembrance page">${v.memorial_waiting ? `<option value="__wait" selected>Waiting for approval</option>` : ""}${v.memorial ? `<option value="${esc(v.memorial.id)}">${esc(v.memorial.name)}</option>` : ""}<option value=""${v.memorial || v.memorial_waiting ? "" : " selected"}>None</option></select>${v.memorial_waiting ? `<span class="hint">Their remembrance page is waiting to be checked. It links here by itself once it's approved.</span>` : ""}</div>
+      ${(v.id ? "memorial_waiting" in v : ED.t.people.every((q) => "memorial_waiting" in q)) ? `<div class="field stack" id="fp-rembox" style="gap:10px" hidden>
+        <label class="fam-check"><input type="checkbox" id="fp-remadd"><span><b id="fp-remlabel">Not listed? Add them to a town's remembrance pages</b><br><span class="small muted">Free. We check it first, then they get their own page linked to this tree, where family can add a photo and their story.</span></span></label>
+        <div class="stack" id="fp-remmore" style="gap:12px" hidden>
+          <p class="small" id="fp-remtown"></p>
+          <div class="field"><label for="fp-remsrc">How do you know about them?</label><input type="text" id="fp-remsrc" maxlength="300" placeholder="e.g. My grandmother; family Bible; the headstone"><span class="hint">Shown on their page as the source, with your name${ED.t.owner_name ? ` (${esc(ED.t.owner_name)})` : ""}.</span></div>
+          <div class="field"><label for="fp-remcem">Cemetery <span class="muted small">(if you know it)</span></label><input type="text" id="fp-remcem" maxlength="120"></div>
+        </div></div>` : ""}
       <div class="field"><label for="fp-hist">Family history</label><select id="fp-hist"><option value="">Loading…</option></select></div>
       <p class="small muted">These show to visitors only for people who are not marked living.</p></fieldset>`;
   }
@@ -1081,7 +1088,22 @@
       const list = ED.all.filter((w) => w.slug === chosen || !q || (w.name + ", " + w.prov).toLowerCase().includes(q)).slice(0, q ? 60 : 4000);
       town.innerHTML = `<option value="">None</option>` + list.map((w) => `<option value="${esc(w.slug)}"${w.slug === chosen ? " selected" : ""}>${esc(w.name)}, ${esc(w.prov)}</option>`).join("");
     };
-    drawTowns(); tq.oninput = drawTowns; town.onchange = () => (chosen = town.value);
+    drawTowns(); tq.oninput = drawTowns;
+    // "Add them to the remembrance pages": only for someone who has died and isn't linked to a page yet
+    const drawRem = () => {
+      const box = $("#fp-rembox"); if (!box) return;
+      box.hidden = $("#fp-living").checked || !!$("#fp-mem").value;
+      const w = ED.all.find((x) => x.slug === remTown());
+      $("#fp-remlabel").textContent = w ? `Not listed? Add them to ${w.name}'s remembrance page` : "Not listed? Add them to a town's remembrance pages";
+      $("#fp-remmore").hidden = !$("#fp-remadd").checked;
+      $("#fp-remtown").innerHTML = w ? `They'll be added under <b>${esc(w.name)}, ${esc(w.prov)}</b>. Different town? Choose it above.` : "<b>Choose their town above first.</b>";
+    };
+    ED.drawRem = drawRem;
+    town.onchange = () => { chosen = town.value; drawRem(); };
+    $("#fp-mem").addEventListener("change", drawRem);
+    if ($("#fp-remadd")) $("#fp-remadd").onchange = drawRem;
+    ["#fp-living", "#fp-born", "#fp-died", "#fp-dplace"].forEach((s) => $(s).addEventListener("input", () => setTimeout(drawRem)));
+    setTimeout(drawRem);
     const mq = $("#fp-memq"), mem = $("#fp-mem");
     let timer, seq = 0;
     mq.oninput = () => { clearTimeout(timer); timer = setTimeout(async () => {
@@ -1090,7 +1112,8 @@
       const { data } = await sb.from("memorials").select("id,town,name,birth_date_label,death_date_label").eq("status", "published").ilike("name", "%" + q.split(/\s+/).join("%") + "%").order("name").limit(40);
       if (mine !== seq) return;
       const at = (s) => (ED.all.find((w) => w.slug === s) || {}).name || s;
-      mem.innerHTML = `<option value="">${data && data.length ? "Choose a name (" + data.length + " found)" : "No one found by that name"}</option>` + (data || []).map((m) => `<option value="${esc(m.id)}">${esc(m.name)}, ${esc(at(m.town))}${m.death_date_label ? " (d. " + esc(m.death_date_label) + ")" : ""}</option>`).join("");
+      mem.innerHTML = (v.memorial_waiting ? `<option value="__wait">Keep the page that's waiting for approval</option>` : "") + `<option value="">${data && data.length ? "Choose a name (" + data.length + " found)" : "No one found by that name"}</option>` + (data || []).map((m) => `<option value="${esc(m.id)}">${esc(m.name)}, ${esc(at(m.town))}${m.death_date_label ? " (d. " + esc(m.death_date_label) + ")" : ""}</option>`).join("");
+      drawRem();
     }, 300); };
     sb.from("items").select("town,family").not("family", "is", null).eq("status", "published").order("family").limit(1000).then(({ data }) => {
       const h = $("#fp-hist"); if (!h) return;
@@ -1100,10 +1123,19 @@
       h.innerHTML = `<option value="">${keys.length ? "None" : "No family histories published yet"}</option>` + keys.map((k) => { const [s, fam] = k.split("|"); return `<option value="${esc(k)}"${k === cur ? " selected" : ""}>${esc(fam)} family, ${esc((ED.all.find((w) => w.slug === s) || {}).name || s)}</option>`; }).join("");
     });
   }
+  // The town a new remembrance page goes under: the one chosen for this person, or the tree's own town when it has just one.
+  function remTown() { const c = $("#fp-town"), own = ED.t.towns || []; return (c && c.value) || (own.length === 1 ? own[0].slug : ""); }
+  function remWanted() { const b = $("#fp-rembox"); return !!b && !b.hidden && $("#fp-remadd").checked; }
+  async function remSend(id) {
+    const { data, error } = await sb.rpc("family_add_memorial", { p_person: id, p_town: ED.rem.town, p_source: ED.rem.src, p_relationship: null, p_cemetery: ED.rem.cem || null });
+    if (error || !data || !data.ok) return `They're saved on your tree, but we couldn't send them to the remembrance pages. ${(data && data.error) || "Please try again in a minute."}`;
+    return "Sent. We'll check it, and their remembrance page will link here by itself once it's approved.";
+  }
   function linksRow() {
     if (!hasLinks() || !$("#fp-town")) return {};
     const h = $("#fp-hist"), [ht, hf] = (h.value || "|").split("|");
     const row = { town: $("#fp-town").value || null, memorial_id: $("#fp-mem").value || null };
+    if (row.memorial_id === "__wait") delete row.memorial_id;
     if (h.options.length && h.options[0].textContent !== "Loading…") Object.assign(row, { history_town: ht || null, history_family: hf || null });
     return row;
   }
@@ -1129,6 +1161,7 @@
       <div class="btns" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h2>${esc(fullName(p))}</h2><button type="button" class="btn alt sm" id="fm-close">Close</button></div>
       ${coverHTML(t, p)}
       <button type="button" class="btn" id="fm-edit">Change details, ${p.photo_url ? "cover photo" : "photo"} or story</button>
+      ${!p.living && !p.memorial && "memorial_waiting" in p ? (p.memorial_waiting ? `<p class="small muted">Remembrance page: waiting for approval.</p>` : `<button type="button" class="btn alt" id="fm-rem">+ Add ${esc(first)} to a remembrance page (free)</button>`) : ""}
       <button type="button" class="btn alt" id="fm-photos">+ Add photos of ${esc(first)} (wedding, farm, family)</button>
       <b>Add to ${esc(first)}'s family</b>
       <div class="fm-grid">${!full && !dad ? b("parent", "Father", ' data-side="0"') : ""}${!full && !mom ? b("parent", "Mother", ' data-side="1"') : ""}${b("sibling", "Brother or sister")}${b("spouse", mates.length ? "Another partner" : "Husband, wife or partner")}${mates.length ? mates.map((q) => b("child", "Child with " + esc(q.given.split(" ")[0]), ` data-with="${esc(q.id)}"`)).join("") + b("child", "Child with someone else", ' data-with="none"') : b("child", "Son or daughter")}</div>
@@ -1137,6 +1170,7 @@
     const shut = () => { slot.innerHTML = ""; $$("[data-pid].on").forEach((n) => n.classList.remove("on")); };
     $("#fm-close").onclick = shut; slot.onclick = (e) => { if (e.target === slot && $("#fm")) shut(); };
     $("#fm-edit").onclick = () => personForm(pid);
+    if ($("#fm-rem")) $("#fm-rem").onclick = () => { personForm(pid); const c = $("#fp-remadd"); if (!c) return; c.checked = true; if (ED.drawRem) ED.drawRem(); $("#fp-memq").value = fullName(p); $("#fp-memq").oninput(); setTimeout(() => $("#fp-memq").scrollIntoView({ block: "center" }), 60); };
     wireCover(t, slot);
     $("#fm-photos").onclick = () => { // the family photo form, with this person already ticked
       shut(); const d = $("#fe-photos"); d.open = true;
@@ -1251,6 +1285,12 @@
           died_label: $("#fp-died").value.trim(), died_year: yearOf($("#fp-died").value), died_place: $("#fp-dplace").value.trim(),
           living: $("#fp-living").checked, bio: $("#fp-bio").value.trim(), parent1: p1, parent2: p2,
         };
+        ED.rem = null;
+        if (remWanted()) {
+          ED.rem = { town: remTown(), src: $("#fp-remsrc").value.trim(), cem: $("#fp-remcem").value.trim() };
+          if (!ED.rem.town) throw new Error("Choose their town, so we know whose remembrance page to add them to.");
+          if (!ED.rem.src) throw new Error("Please tell us how you know about them. It's shown as the source on their page.");
+        }
         Object.assign(row, linksRow());
         const file = $("#fp-photo").files[0];
         if (file) row.photo_url = await uploadPhoto(file);
@@ -1272,9 +1312,11 @@
         if (p && $("#fp-newsp") && $("#fp-newsp").value) {
           const { error } = await sb.from("family_unions").insert({ tree: t.id, a: p.id, b: $("#fp-newsp").value, label: $("#fp-newsplabel").value.trim() }); if (error) throw error;
         }
+        const sent = ED.rem ? await remSend(id) : ""; ED.rem = null;
         await reloadTree();
         if (!p) showPerson(id);
-        if (more1) { personForm(null, ctx); note(`${given} is on the tree.`); }
+        if (more1) { personForm(null, ctx); note(`${given} is on the tree. ${sent}`.trim(), !!sent); }
+        else if (sent) note(sent, true);
       } catch (x) { err.textContent = errMsg(x); err.hidden = false; btn.disabled = false; btn.textContent = p ? "Save changes" : "Add to tree"; }
     };
   }
