@@ -56,9 +56,14 @@ var TT_SHOWN = Date.now();
 
   function wireMemForm(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
+    var cemSel = f.elements.cem, cemBox = $("#mf-cemname-box");
+    var cemShow = function () { if (cemSel && cemBox) cemBox.hidden = cemSel.value !== "__other"; };
+    if (cemSel) cemSel.addEventListener("change", cemShow);
+    f.addEventListener("reset", function () { setTimeout(cemShow); });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || "").trim() : ""; };
+      var typed = !cemSel || v("cem") === "__other" ? v("cemname") : "";
       var err = $("#mf-err"), btn = f.querySelector('button[type="submit"]');
       err.textContent = "";
       if (!v("name")) return (err.textContent = "Please enter their name.");
@@ -67,9 +72,9 @@ var TT_SHOWN = Date.now();
       if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
       btn.disabled = true; btn.textContent = "Sending…";
       rpc("submit_memorial", {
-        p_town: f.getAttribute("data-town"), p_cemetery_id: v("cem"), p_name: v("name"), p_maiden_name: v("maiden"),
+        p_town: f.getAttribute("data-town"), p_cemetery_id: v("cem") === "__other" ? "" : v("cem"), p_name: v("name"), p_maiden_name: v("maiden"),
         p_birth_date_label: v("bd"), p_birth_place: v("bp"), p_death_date_label: v("dd"), p_death_place: v("dp"),
-        p_note: v("note"), p_submitter_name: v("sname"), p_submitter_email: v("email"), p_relationship: v("rel"), p_attestation: v("src"),
+        p_note: v("note"), p_submitter_name: v("sname"), p_submitter_email: v("email"), p_relationship: v("rel"), p_attestation: v("src"), p_cemetery_name: typed || undefined,
       }).then(function (r) {
         if (!r || !r.ok) { err.textContent = (r && r.error) || "Couldn't send that. Please try again."; btn.disabled = false; btn.textContent = "Send for review"; return; }
         if (window.ttConsent) window.ttConsent({ elements: { mkt: f.elements.mkt, email: f.elements.email } }, "memorial", f.getAttribute("data-town"));
@@ -816,6 +821,46 @@ var TT_SHOWN = Date.now();
     ph("decide", { id: b.getAttribute("data-id"), ok: ok }).then(function () { loadMemPhotos(out); }, function (e) { b.disabled = false; window.alert(e.message); });
   }
 
+  /* ---------- 4a: the same person twice? family entries beside cemetery records ---------- */
+  function hub(action, payload) {
+    var body = { action: action }; for (var k in payload) body[k] = payload[k];
+    return fetch(SB + "/functions/v1/admin-hub", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey() }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Request failed"); return j; }); });
+  }
+  function matchSide(title, x, link) {
+    var row = function (l, v) { return "<dt>" + l + "</dt><dd>" + (v ? esc(v) : '<span class="muted">not given</span>') + "</dd>"; };
+    return '<div class="stack" style="gap:6px"><p class="eyebrow">' + title + "</p><p><b>" + (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + esc(x.name) + "</a>" : esc(x.name)) + "</b></p>" +
+      '<dl class="kv">' + (x.maiden ? row("Maiden name", x.maiden) : "") + row("Born", x.born) + row("Died", x.died) + row("Cemetery", x.cemetery) + row("Source", x.source) + "</dl></div>";
+  }
+  function loadMatches(out) {
+    out.innerHTML = '<p class="muted">Looking for matches…</p>';
+    hub("matches").then(function (r) {
+      var L = r.matches || [];
+      if (!L.length) { out.innerHTML = '<div class="empty">No possible matches. Look again after you load a cemetery.</div>'; return; }
+      out.innerHTML = "<h3>Possible matches (" + L.length + (r.more ? "+" : "") + ')</h3><p class="small muted">A person a family added, beside a cemetery record from the same town. Merging keeps the family\'s page, photos and tree links, and adds the cemetery.</p>' + L.map(function (m) {
+        var base = "/" + encodeURIComponent(m.town) + "/remembrance/";
+        return '<div class="qitem" data-fam="' + esc(m.family_id) + '" data-rec="' + esc(m.record_id) + '"' + (m.family_status === "pending" ? ' data-wait="1"' : "") + '><div class="top"><h3>' + esc(m.family.name) + '</h3><span class="pill new">' + esc(m.town) + "</span>" + (m.strong ? '<span class="pill ok">Name and dates match</span>' : '<span class="pill">Check carefully</span>') + (m.family_status === "pending" ? '<span class="pill">Not approved yet</span>' : "") + "</div>" +
+          '<div class="grid2">' + matchSide("Added by family", m.family, m.family_status === "published" ? base + encodeURIComponent(m.family_id) : "") + matchSide("Cemetery record", m.record, base + encodeURIComponent(m.record_id)) + "</div>" +
+          '<div class="btns"><button class="btn sm" data-tt="mm-ask">Same person: merge</button><button class="btn sm alt" data-tt="mm-no">Not the same person</button></div><p class="tt-msg" role="status"></p></div>';
+      }).join("");
+    }).catch(function (e) { out.innerHTML = '<div class="notice warn"><p>' + esc(e.message) + "</p></div>"; });
+  }
+  function matchAct(b, a, out) {
+    var card = b.closest("[data-fam]"), btns = $(".btns", card), msg = $(".tt-msg", card), ids = { family: card.getAttribute("data-fam"), record: card.getAttribute("data-rec") };
+    if (a === "mm-back") return loadMatches(out);
+    if (a === "mm-ask") {
+      msg.className = "tt-msg"; msg.textContent = "Merge these into one page? The cemetery record's own page will be hidden, and its links will go to the family's page." + (card.getAttribute("data-wait") ? " This also approves the family's entry and shows it on the site." : "");
+      btns.innerHTML = '<button class="btn sm" data-tt="mm-yes">Yes, merge them</button><button class="btn sm alt" data-tt="mm-back">Cancel</button>'; return;
+    }
+    b.disabled = true;
+    hub(a === "mm-yes" ? "match-merge" : "match-no", ids).then(function (r) {
+      btns.remove(); msg.className = "tt-msg ok";
+      msg.textContent = a === "mm-yes" ? "Merged. It's one page now." + (r.left_over ? " Both had a photo or story of the same kind, so the family's is shown and the other is kept, hidden." : "") : "Kept as two people. You won't be asked again.";
+      // other suggestions about either of these two may be out of date now
+      if (a === "mm-yes") $$("[data-fam]", out).forEach(function (c) { if (c !== card && (c.getAttribute("data-fam") === ids.family || c.getAttribute("data-rec") === ids.record)) c.remove(); });
+    }).catch(function (e) { b.disabled = false; msg.className = "tt-msg err"; msg.textContent = e.message; });
+  }
+
   /* ---------- 4: admin review queue ---------- */
   function adminKey() { try { return sessionStorage.getItem("tt-admin") || localStorage.getItem("tt-admin-saved") || ""; } catch (e) { return ""; } }
   function api(action, payload) {
@@ -831,7 +876,7 @@ var TT_SHOWN = Date.now();
       '<h2>Review queues</h2><p class="muted">Nothing here is public until you approve it. Each queue is its own section.</p>' +
       '<div class="tt-qgroups">' +
       '<div class="tt-qg"><h3>Archive review</h3><p class="small muted">Newspaper clippings, photos, stories and documents. Clippings go here, never to Remembrance.</p><div class="btns"><button class="btn sm" data-tt="cl-load">Clippings waiting</button><button class="btn sm alt" data-tt="cl-all">All clippings (incl. approved)</button></div></div>' +
-      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button><button class="btn sm alt" data-tt="pg-load">Biographies, family and videos</button></div></div>' +
+      '<div class="tt-qg"><h3>Remembrance review</h3><p class="small muted"><b>People only</b>: burials and family records. Something that isn\'t a person can be moved to the Archive in one click.</p><div class="btns"><button class="btn sm" data-tt="rm-load">People waiting</button><button class="btn sm alt" data-tt="hn-load">Honour Pages</button><button class="btn sm alt" data-tt="mp-load">Photos waiting</button><button class="btn sm alt" data-tt="pg-load">Biographies, family and videos</button><button class="btn sm alt" data-tt="mm-load">Possible matches</button></div></div>' +
       '<div class="tt-qg"><h3>Other</h3><p class="small muted">Whole-book uploads, and everyone who has sent something in.</p><div class="btns"><button class="btn sm" data-tt="bk-load">Book uploads</button><button class="btn sm alt" data-tt="ct-load">Contacts by town</button><button class="btn sm alt" data-tt="wl-load">Finished books</button></div></div>' +
       '</div><div id="tt-adm-out" class="stack"></div>';
     host.parentNode.insertBefore(sec, host.nextSibling);
@@ -850,6 +895,8 @@ var TT_SHOWN = Date.now();
       if (a === "mp-ok") return memPhotoDecide(b, out, true);
       if (a === "mp-no") return memPhotoDecide(b, out, false);
       if (a === "pg-load") return loadMemPage(out);
+      if (a === "mm-load") return loadMatches(out);
+      if (a.indexOf("mm-") === 0) return matchAct(b, a, out);
       if (a === "pg-ok") return memPageDecide(b, out, true);
       if (a === "pg-no") return memPageDecide(b, out, false);
       if (a === "bk-ready") return bkReady(b, out);

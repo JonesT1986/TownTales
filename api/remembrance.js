@@ -114,7 +114,8 @@ function memForm(town, cems) {
 <div class="field"><label for="mf-dd">Died</label><input type="text" id="mf-dd" name="dd"></div>
 <div class="field"><label for="mf-dp">Where they died</label><input type="text" id="mf-dp" name="dp"></div>
 </div>
-<div class="field"><label for="mf-cem">Cemetery</label><select id="mf-cem" name="cem"><option value="">Not sure</option>${cems.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>
+${cems.length ? `<div class="field"><label for="mf-cem">Cemetery</label><select id="mf-cem" name="cem"><option value="">Not sure</option>${cems.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}<option value="__other">Another cemetery (type its name)</option></select></div>` : ''}
+<div class="field" id="mf-cemname-box"${cems.length ? ' hidden' : ''}><label for="mf-cemname">Cemetery name <span class="hint">(leave blank if you're not sure)</span></label><input type="text" id="mf-cemname" name="cemname" maxlength="120" autocomplete="off" placeholder="e.g. St. Andrew's Cemetery"></div>
 <div class="field"><label for="mf-note">A few words about them <span class="hint">(optional, shown on their page)</span></label><textarea id="mf-note" name="note" maxlength="1500" placeholder="e.g. Farmed north of town for 40 years. Sang in the church choir."></textarea></div>
 <div class="field"><label for="mf-src">How do you know this?</label><input type="text" id="mf-src" name="src" required placeholder="e.g. My grandmother; family Bible; the headstone; funeral card"><span class="hint">This is shown as the source.</span></div>
 <div class="grid2">
@@ -369,7 +370,11 @@ async function memorialPage(req, res, town, id, url) {
     q(`memorial_contributions?memorial_id=eq.${encodeURIComponent(id)}&status=eq.published&select=kind,body,contributor_name,relationship,source,video_provider,video_id,video_title,video_thumb&order=reviewed_at.asc`).catch(() => []),
   ]).then(([a, b, c, d]) => { freePhotoRow = c[0] || null; contribs = d; return [a, b]; });
   const m = rows[0];
-  if (!m) return notFound(res, 'This remembrance record may be waiting for review, or the link may be mistyped.');
+  if (!m) { // merged into the family's page for the same person? old links go there
+    const to = await q(`rpc/memorial_merged_to?p_id=${encodeURIComponent(id)}`).then((r) => r[0], () => null);
+    if (typeof to === 'string' && to) { res.statusCode = 301; res.setHeader('Location', `/${town.slug}/remembrance/${encodeURIComponent(to)}`); return res.end(); }
+    return notFound(res, 'This remembrance record may be waiting for review, or the link may be mistyped.');
+  }
   const h = hrows[0] || null;
   const cems = m.cemetery_id ? await q(`cemeteries?id=eq.${encodeURIComponent(m.cemetery_id)}&select=*`) : [];
   const cem = cems[0] || null;

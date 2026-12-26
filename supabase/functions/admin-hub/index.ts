@@ -39,6 +39,7 @@ async function today() {
     ["memorials", "Memorials waiting", "memorials?status=eq.pending", ""],
     ["pages", "Memorial page additions waiting", "memorial_contributions?status=eq.pending", ""],
     ["memphotos", "Memorial photos waiting", "memorial_photos?status=eq.pending", ""],
+    ["matches", "Possible matches: a family entry and a cemetery record", "memorial_matches", ""],
     ["honour", "Honour Pages waiting", "honour_pages?status=eq.pending&paid_at=not.is.null", ""],
     ["orders", "Book orders to print or send", "book_orders?done_at=is.null", "orders"],
     ["books", "History books sent in", "book_uploads?status=eq.pending", ""],
@@ -196,6 +197,20 @@ Deno.serve(async (req) => {
     if (a === "person-save") return await peopleSave(b);
     if (a === "books") return json(await reviewList());
     if (a === "trees") return json(await treesList());
+    if (a === "matches") {
+      const m = await db("memorial_matches?select=*&order=strong.desc,town,family_id&limit=51");
+      return json({ matches: m.slice(0, 50), more: m.length > 50 });
+    }
+    if (a === "match-merge" || a === "match-no") {
+      const family = str(b.family, 200), record = str(b.record, 200);
+      if (!family || !record) return json({ error: "Which two people?" }, 400);
+      if (a === "match-no") {
+        await db("memorial_not_same?on_conflict=family_id,record_id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ family_id: family, record_id: record }) });
+        return json({ ok: true });
+      }
+      const r = await db("rpc/memorial_merge", { method: "POST", body: JSON.stringify({ p_family: family, p_record: record }) });
+      return r && r.ok ? json(r) : json({ error: (r && r.error) || "Couldn't merge those." }, 409);
+    }
     if (Object.hasOwn(DELETABLE, a)) return await del(a, b.id);
     if (a === "upload-url") return json(await uploadUrl());
     if (a === "book-add") {
