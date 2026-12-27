@@ -124,11 +124,11 @@ function townDesc(town, timeline, items) {
   const lo = Math.min(...years), hi = Math.max(...years);
   let d = town.name + ', ' + prov + ' history' + (hi > lo ? ' from ' + lo + ' to ' + hi : '') + ': ';
   // spread the picks across the timeline: first, middle, last, then whatever still fits
-  const order = [...new Set([0, Math.floor(titles.length / 2), titles.length - 1, 1, titles.length - 2])].filter((i) => titles[i]);
+  const order = [...new Set([0, Math.floor(titles.length / 2), titles.length - 1, ...titles.keys()])];
   const picked = [];
-  for (const i of order) if ((d + picked.concat(titles[i]).join('; ')).length <= 135) picked.push(titles[i]);
+  for (const i of order) if (picked.length < 3 && (d + picked.concat([i]).map((k) => titles[k]).join('; ')).length <= 140) picked.push(i);
   if (!picked.length) return '';
-  d += picked.join('; ') + '.';
+  d += picked.sort((a, b) => a - b).map((k) => titles[k]).join('; ') + '.';
   const tail = ' ' + timeline.length + ' sourced entries.';
   return d.length + tail.length <= 158 && timeline.every((e) => e.tier !== 'memory') ? d + tail : d;
 }
