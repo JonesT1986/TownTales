@@ -708,9 +708,8 @@ var TT_SHOWN = Date.now();
       var v = function (k) { var el = f.elements[k]; return el ? String(el.value || "").trim() : ""; };
       var err = $("#cp-err", f), btn = f.querySelector('button[type="submit"]'), mem = f.getAttribute("data-mem"), file = fi && fi.files[0];
       err.textContent = "";
-      if (!v("bio") && !v("family") && !file && !v("video")) return (err.textContent = "Please add a short biography, family connections, a photo or a video link.");
+      if (!v("bio") && !v("family") && !file) return (err.textContent = "Please add a short biography, family connections or a photo.");
       if (v("bio") && v("bio").length < BIO_MIN) return (err.textContent = "Please write a little more in the biography (at least " + BIO_MIN + " characters).");
-      if (v("video") && !/^https?:\/\/[^\s\/?#@]+\.[a-z]{2,}([:\/?#]\S*)?$/i.test(v("video"))) return (err.textContent = "Please paste the full video link, starting with https://");
       if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) return (err.textContent = "Please choose a JPG, PNG or WebP photo.");
       if (!v("name")) return (err.textContent = "Please enter your name.");
       if (!okEmail(v("email"))) return (err.textContent = "Please enter a working email address. It's never shown.");
@@ -724,7 +723,7 @@ var TT_SHOWN = Date.now();
           .then(function (r) { if (!r.ok) throw new Error("upload"); return SB + "/storage/v1/object/public/honour/" + path; });
       }) : Promise.resolve("")).then(function (url) {
         return rpc("submit_memorial_page", { p_memorial_id: mem, p_bio: v("bio"), p_family: v("family"), p_photo_url: url, p_photo_caption: v("caption"), p_photo_kind: v("kind"),
-          p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source"), p_video_url: v("video") || null });
+          p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source") });
       }).then(function (r) {
         if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
         if (window.ttConsent) window.ttConsent(f, "memorial page");

@@ -317,7 +317,7 @@ function videoSection(m, videos) {
 
 // "Create this page" (no content yet) / "Add to this page": biography, family connections and the free photo,
 // in one form. Everything is reviewed first; the sender gets a status code.
-function createForm(m, town, { hasPhoto, hasContent, cfg, videoCount = 0 }) {
+function createForm(m, town, { hasPhoto, hasContent, cfg }) {
   const fn = esc(firstName(m.name) || 'them');
   const honourUrl = `/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour`;
   const what = hasPhoto ? 'a short biography and family connections' : 'a photo, a short biography and family connections';
@@ -331,11 +331,10 @@ ${hasPhoto ? '' : `<div class="field"><label for="cp-file">Choose a photo <span 
 <div class="grid2"><div class="field"><label for="cp-name">Your name</label><input type="text" id="cp-name" name="name" required autocomplete="name"><span class="hint">Shown as "Shared by".</span></div>
 <div class="field"><label for="cp-rel">How are you related? <span class="hint">(optional)</span></label><input type="text" id="cp-rel" name="rel" maxlength="80" placeholder="e.g. granddaughter"></div></div>
 <div class="field"><label for="cp-email">Your email</label><input type="email" id="cp-email" name="email" required autocomplete="email"><span class="hint">Never shown. Only so we can reach you about this page.</span></div>
-${hasPhoto ? '' : '<details class="rm-words"><summary>Add a few words, family connections or a video (optional)</summary><div class="stack" style="margin-top:12px">'}<div class="field"><label for="cp-bio">A short biography <span class="hint">(${BIO_MIN}–${BIO_MAX} characters)</span></label><textarea id="cp-bio" name="bio" maxlength="${BIO_MAX}" rows="5" placeholder="e.g. Born here in 1902, ran the general store on Main Street for forty years and raised five children. Sang bass in the church choir and never missed a ball game."></textarea><span class="hint" id="cp-bio-n" aria-live="polite">0 / ${BIO_MAX}</span>${cfg.link ? `<span class="hint">For a full life story and more photos, there's the <a href="${honourUrl}">Honour Page</a>.</span>` : ''}</div>
+<div class="field"><label for="cp-bio">A short biography <span class="hint">(${BIO_MIN}–${BIO_MAX} characters)</span></label><textarea id="cp-bio" name="bio" maxlength="${BIO_MAX}" rows="5" placeholder="e.g. Born here in 1902, ran the general store on Main Street for forty years and raised five children. Sang bass in the church choir and never missed a ball game."></textarea><span class="hint" id="cp-bio-n" aria-live="polite">0 / ${BIO_MAX}</span>${cfg.link ? `<span class="hint">For a full life story and more photos, there's the <a href="${honourUrl}">Honour Page</a>.</span>` : ''}</div>
 <div class="field"><label for="cp-fam">Family connections <span class="hint">(optional, up to ${FAM_MAX} characters)</span></label><textarea id="cp-fam" name="family" maxlength="${FAM_MAX}" rows="3" placeholder="e.g. Son of John and Mary Anderson. Married Annie Kerr in 1910. Children: Robert, Margaret and James."></textarea><span class="hint">Someone in the family missing from TownTales? <a href="/${esc(town.slug)}/remembrance/add">Add them as a family member</a>.</span></div>
-${videoCount < VIDEO_MAX ? `<div class="field"><label for="cp-video">Link to a memorial video <span class="hint">(optional)</span></label><input type="url" id="cp-video" name="video" maxlength="500" inputmode="url" autocomplete="off" placeholder="e.g. https://www.youtube.com/watch?v=…"><span class="hint">A tribute or service video on YouTube or Vimeo plays right on the page. Other sites, like a funeral home's, show as a link.</span></div>` : ''}
+${cfg.link ? `<p class="hint">Want to add a video? Video links come with the <a href="${honourUrl}">Honour Page</a> (${esc(cfg.price)}, one time).</p>` : ''}
 <div class="field"><label for="cp-src">How do you know this? <span class="hint">(source or credit)</span></label><input type="text" id="cp-src" name="source" maxlength="300" placeholder="e.g. Family memory; obituary in the ${esc(town.name)} paper, 1952"></div>
-${hasPhoto ? '' : '</div></details>'}
 <label class="hn-check"><input type="checkbox" name="ok" required> I'm family or knew ${fn}, and I have the right to share what I'm sending.</label>
 <label class="hn-check"><input type="checkbox" name="mkt"> Email me about my town&#39;s book and new TownTales products.</label>
 <p class="err" id="cp-err" role="alert"></p><button class="btn" type="submit">Send for review</button>
@@ -411,7 +410,7 @@ ${m.note ? `<p class="rm-note">${esc(m.note)}</p>` : ''}
 ${srcHtml(m.source, m.source_url)}
 </div>
 <p class="small muted">Dates and places are shown exactly as the source records them.</p>
-${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg, videoCount: videos.length })}
+${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
 ${more}
 <div class="btns"><a class="btn alt" href="/#fam-new~${esc(town.slug)}~${encodeURIComponent(m.id)}">Add ${esc(firstName(m.name) || 'them')} to my family tree</a><a class="btn alt" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
