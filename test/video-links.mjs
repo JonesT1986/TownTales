@@ -49,11 +49,9 @@ await t('pending video is not shown', async () => {
   assert.ok(!r.body.includes('aaaaaaaaaaa'));
   assert.ok(!r.body.includes('rm-videos'));
 });
-await t('form offers the video field until the page has 3 videos', async () => {
-  assert.ok((await page('wap-0002')).body.includes('id="cp-video"'));
-  assert.ok((await page('wap-0005')).body.includes('id="cp-video"'));
+await t('free form has no video field; 3 approved videos still show', async () => {
+  for (const id of ['wap-0002', 'wap-0005']) assert.ok(!(await page(id)).body.includes('id="cp-video"'));
   const full = await page('wap-0008');
-  assert.ok(!full.body.includes('id="cp-video"'));
   assert.equal((full.body.match(/class="rm-video"/g) || []).length, 3);
   assert.equal(robots(full.body), 'noindex,follow');
 });
