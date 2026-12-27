@@ -4,8 +4,8 @@
 //   1. the town's timeline and archive, server-rendered into <main id="view">
 //      (the app replaces this same container when its script runs, so visitors
 //      see identical content);
-//   2. a plain directory of real <a href="/slug"> links to every town, so search
-//      engines can crawl from page to page (the app's own links are #fragments);
+//   2. real <a href> links search engines can follow (the app's own links are #fragments): every town on the
+//      homepage, the province lists on town pages;
 //   3. a canonical tag on the homepage and JSON-LD structured data.
 // Any failure falls back to serving page.js exactly as before.
 
@@ -99,6 +99,44 @@ function directory(towns, current) {
   return '<div class="wrap" style="display:block;padding-block:0 18px"><details id="ssr-dir" style="border-top:1px solid rgba(237,227,210,.25)">' +
     '<summary style="cursor:pointer;padding:14px 0;font-weight:700;color:#fff;min-height:44px">Browse all ' + towns.length + ' towns A–Z</summary>' +
     '<nav aria-label="All towns" id="ssr-towns" style="padding:8px 0 4px;display:grid;gap:16px">' + groups + '</nav></details></div>';
+}
+
+// Town and archive pages link to the province lists, not to every town. Printing all 3,000+ town links on all
+// 3,000+ town pages made most of each page the same as every other one. The full A-Z list stays on the homepage,
+// and /province/<name> lists every town in that province.
+function provinceLinks(towns) {
+  const n = {};
+  for (const t of towns) n[t.prov] = (n[t.prov] || 0) + 1;
+  const links = Object.keys(n).filter((p) => PROV[p]).sort((a, b) => PROV[a].localeCompare(PROV[b]))
+    .map((p) => '<a href="/province/' + provSlug(p) + '">' + esc(PROV[p]) + ' (' + n[p] + ')</a>').join(' · ');
+  return '<div class="wrap" style="display:block;padding-block:0 18px"><nav aria-label="Towns by province" id="ssr-provs" style="border-top:1px solid rgba(237,227,210,.25);padding-top:14px">' +
+    '<h3>Browse towns by province</h3><p class="small" style="line-height:1.9">' + links + '</p></nav></div>';
+}
+
+// A description drawn from the town's own timeline ("Drayton Valley, Alberta history from 1810 to 2025: ...")
+// instead of the same sentence with the name swapped. Returns '' when there isn't enough to say.
+function townDesc(town, timeline, items) {
+  const prov = PROV[town.prov] || town.prov;
+  const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim().replace(/[.;,:]+$/, '');
+  const years = timeline.map((e) => Number(e.year)).filter((y) => y > 1000 && y < 2200);
+  const titles = [...new Set(timeline.map((e) => clean(e.title)).filter((x) => x && x.length <= 60))];
+  if (years.length < 3 || titles.length < 2) return '';
+  const lo = Math.min(...years), hi = Math.max(...years);
+  let d = town.name + ', ' + prov + ' history' + (hi > lo ? ' from ' + lo + ' to ' + hi : '') + ': ';
+  // spread the picks across the timeline: first, middle, last, then whatever still fits
+  const order = [...new Set([0, Math.floor(titles.length / 2), titles.length - 1, 1, titles.length - 2])].filter((i) => titles[i]);
+  const picked = [];
+  for (const i of order) if ((d + picked.concat(titles[i]).join('; ')).length <= 135) picked.push(titles[i]);
+  if (!picked.length) return '';
+  d += picked.join('; ') + '.';
+  const tail = ' ' + timeline.length + ' sourced entries.';
+  return d.length + tail.length <= 158 && timeline.every((e) => e.tier !== 'memory') ? d + tail : d;
+}
+
+function setDesc(html, desc) {
+  const v = esc(desc);
+  return html.replace(/(<meta\s+name="description" content=")[^"]*/i, (m, a) => a + v)
+    .replace(/(<meta\s+property="og:description" content=")[^"]*/i, (m, a) => a + v);
 }
 
 function townBody(town, timeline, items, archive, cems, clips, teams, towns) {
@@ -233,6 +271,7 @@ module.exports = async (req, res) => {
           // The town page now carries every archive item in full (up to 25), so an archive page with 25 or fewer
           // items and no clippings repeats it. Keep it for visitors, but out of Google (matches sitemap.js).
           if (archive && items.length <= ARCHIVE_MIN && !clips.length) inject.push('<meta name="robots" content="noindex, follow">');
+          if (!archive) { const d = townDesc(town, timeline, items); if (d) html = setDesc(html, d); }
           const msBanner = MS.banner(town, msYear);
           if (msBanner) main = '<style>' + MS.CSS + '</style>' + main.replace('<h1>', msBanner + '<h1>');
           const prov = PROV[town.prov] || town.prov;
@@ -259,7 +298,7 @@ module.exports = async (req, res) => {
           '<script>(function(c){c.add("tt-wait");setTimeout(function(){c.remove("tt-wait")},8000)})(document.documentElement.classList)</script>');
         html = html.replace('<main id="view"></main>', () => '<main id="view"><p class="tt-load" role="status">Loading TownTales…</p><div class="tt-text">' + main + '</div></main>');
       }
-      if (towns.length) html = html.replace('</footer>', directory(towns, slug) + '</footer>');
+      if (towns.length) html = html.replace('</footer>', () => (slug === '_home' ? directory(towns, slug) : provinceLinks(towns)) + '</footer>');
       if (inject.length) html = html.replace('</head>', inject.join('') + '</head>');
     }
   } catch (e) {
@@ -274,3 +313,4 @@ module.exports = async (req, res) => {
   if (dataFailed) res.setHeader('Cache-Control', 'public, s-maxage=60');
   res.end(html);
 };
+module.exports.townDesc = townDesc;
