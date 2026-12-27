@@ -10,11 +10,6 @@
   "replace": "return `<article class=\"tick\" data-year=\"${esc(e.year)}\" data-tl=\"${esc(e.id||\"\")}\" data-items=\"${esc((e.items||[]).join(\",\"))}\"><div class=\"stub\">"
  },
  {
-  "note": "Nov 26: Remembrance is for people only; say so on the share form",
-  "find": "<p class=\"hint\">Have a website link you want to add? Choose <b>A website link</b> above, or paste it in the link box further down.</p></fieldset>",
-  "replace": "<p class=\"hint\">Have a website link you want to add? Choose <b>A website link</b> above, or paste it in the link box further down.</p><p class=\"hint up-person\"><b>Adding a person who has passed</b> (a burial or a family record)? That isn't shared here: open your town's page and use <b>Cemetery &amp; Remembrance</b>, which is for people only.</p></fieldset>"
- },
- {
   "note": "Nov 26: problem reports record which town they are about",
   "find": "<div class=\"field\"><label for=\"cr-what\">What is it about?</label>",
   "replace": "<div class=\"field\"><label for=\"cr-town\">Which town is it about?</label><input type=\"text\" id=\"cr-town\" name=\"town\" value=\"${esc(prefill.town&&town(prefill.town)?town(prefill.town).name+\", \"+town(prefill.town).prov:\"\")}\" placeholder=\"e.g. Radville, SK\" autocomplete=\"off\"></div><div class=\"field\"><label for=\"cr-what\">What is it about?</label>"
