@@ -29,7 +29,6 @@ const LARGE_PER_IP_DAY = Number(Deno.env.get("LARGE_PER_IP_DAY") ?? 5);
 const MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf",
   "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/wav": "wav", "audio/webm": "weba",
-  "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm",
 };
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -198,7 +197,7 @@ async function uploadUrl(body: any, req: Request) {
   const type = str(body.type, 100).toLowerCase();
   const size = Number(body.size);
   const ext = MIME_EXT[type];
-  if (!ext) return json({ error: "That file type isn't accepted. Use JPG, PNG, PDF, MP3/M4A/WAV audio, or MP4/MOV/WebM video." }, 400);
+  if (!ext) return json({ error: "That file type isn't accepted. Use JPG, PNG, PDF or MP3/M4A/WAV audio. Videos can only be added as links." }, 400);
   if (!Number.isFinite(size) || size <= 0) return json({ error: "File size missing." }, 400);
   if (size > LARGE_MAX) return json({ error: `That file is ${(size / 1048576).toFixed(1)} MB. The limit is ${Math.round(LARGE_MAX / 1048576)} MB.` }, 413);
 
