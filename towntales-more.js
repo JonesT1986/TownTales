@@ -237,9 +237,9 @@
         if (msg.length < 5) { err.textContent = "Write a short message first."; return; }
         var go = form.querySelector('button[type="submit"]'); go.disabled = true; go.textContent = "Sending…";
         fetch(CONTACT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item: i.id, name: name, email: email, message: msg, hp: f.hp_site.value, secs: Math.round((Date.now() - opened) / 1000) }) })
-          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "That didn't send. Please try again."); }); })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "That didn't send. Please try again or email towntalesinfo@gmail.com."); }); })
           .then(function () { form.hidden = true; box.querySelector(".btns").hidden = true; var ok = box.querySelector(".tt-contact-ok"); ok.hidden = false; ok.textContent = "Sent. If they reply, it will come to " + email + "."; },
-            function (e) { go.disabled = false; go.textContent = "Send message"; err.textContent = e.message; });
+            function (e) { go.disabled = false; go.textContent = "Send message"; err.textContent = e.name === "TypeError" || e.name === "AbortError" ? "That didn't send. Please try again or email towntalesinfo@gmail.com." : e.message; });
       });
     }).catch(function () {});
   }

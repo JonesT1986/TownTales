@@ -76,13 +76,13 @@ var TT_SHOWN = Date.now();
         p_birth_date_label: v("bd"), p_birth_place: v("bp"), p_death_date_label: v("dd"), p_death_place: v("dp"),
         p_note: v("note"), p_submitter_name: v("sname"), p_submitter_email: v("email"), p_relationship: v("rel"), p_attestation: v("src"), p_cemetery_name: typed || undefined,
       }).then(function (r) {
-        if (!r || !r.ok) { err.textContent = (r && r.error) || "Couldn't send that. Please try again."; btn.disabled = false; btn.textContent = "Send for review"; return; }
+        if (!r || !r.ok) { err.textContent = (r && r.error) || "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send for review"; return; }
         if (window.ttConsent) window.ttConsent({ elements: { mkt: f.elements.mkt, email: f.elements.email } }, "memorial", f.getAttribute("data-town"));
         f.hidden = true;
         var hn = f.getAttribute("data-honour") && r.id ? '<div class="hn-offer hn-after"><p class="eyebrow">Want to do more?</p><h3>Give ' + esc(v("name")) + ' an Honour Page</h3><p>Add family photos and their life story to their page, with "Placed by" your family and a certificate to print. One time, no subscription.</p><div class="btns"><a class="btn" href="/' + encodeURIComponent(f.getAttribute("data-town")) + '/remembrance/' + encodeURIComponent(r.id) + '/honour">Add photos and their story</a></div></div>' : "";
         $("#mf-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We\'ve received ' + esc(v("name")) + '. A volunteer will look it over, usually within a few days, and then it will appear here as Community Memory with you named as the source.</p><p><a href="" data-act="mf-again">Add another person</a></p></div>' + hn;
         var again = $('[data-act="mf-again"]'); if (again) again.addEventListener("click", function (e) { e.preventDefault(); f.reset(); f.hidden = false; $("#mf-done").innerHTML = ""; btn.disabled = false; btn.textContent = "Send for review"; f.scrollIntoView({ block: "start" }); });
-      }).catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send for review"; });
+      }).catch(function () { err.textContent = "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send for review"; });
     });
   }
 
@@ -100,7 +100,7 @@ var TT_SHOWN = Date.now();
       fetch(f.action, { method: "POST", body: new FormData(f), headers: { Accept: "application/json" } })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.errors && j.errors.map(function (e) { return e.message; }).join(" ")) || "send"); }); })
         .then(function () { f.hidden = true; $("#ct-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>Your message is on its way. We\'ll reply by email.</p></div>'; })
-        .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send message"; });
+        .catch(function () { err.textContent = "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send message"; });
     });
   }
 
@@ -138,7 +138,7 @@ var TT_SHOWN = Date.now();
               (share ? '<p>Know someone from here? The more people ask, the sooner the book gets built.</p><div class="btns"><a class="btn sm" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(location.href.split("#")[0]) + '" rel="noopener" target="_blank">Share on Facebook</a><a class="btn sm alt" href="mailto:?subject=' + encodeURIComponent("A history book about " + (document.title.split(",")[0] || "our town")) + "&body=" + share + '">Email a friend</a></div>' : "") + "</div>"
             : '<div class="rm-ok"><h3>You\'re on the list.</h3><p>Thank you. We\'ll email you the price and let you know when your copy is ready to order.</p></div>';
         })
-        .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Request my copy"; });
+        .catch(function () { err.textContent = "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Request my copy"; });
     });
   }
   /* ---------- book goals (Dec 4 2026): progress bar at the top of every town page ---------- */
@@ -248,7 +248,7 @@ var TT_SHOWN = Date.now();
           f.hidden = true;
           $("#rh-done").innerHTML = '<div class="rm-ok"><h3>Got it. Thank you' + (v("name") ? ", " + esc(v("name")) : "") + '.</h3><p>We take a quick look first. Once it\'s approved it appears on this page and in ' + (towns.length === 1 ? "that town's archive" : "each of those " + towns.length + " towns' archives") + ", and their timelines update.</p></div>";
         })
-        .catch(function () { err.textContent = "Couldn't save that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Add this history"; });
+        .catch(function () { err.textContent = "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Add this history"; });
     });
   }
   function wireFoFind() {
@@ -303,7 +303,7 @@ var TT_SHOWN = Date.now();
         note: v("note").slice(0, 2000) || null, name: v("name").slice(0, 120) || null, email: v("email") ? v("email").slice(0, 200).toLowerCase() : null };
       fetch(SB + "/rest/v1/rm_map_suggestions", { method: "POST", headers: H({ "Content-Type": "application/json", Prefer: "return=minimal" }), body: JSON.stringify(row) })
         .then(function (r) { if (!r.ok) throw new Error("save"); f.hidden = true; $("#mp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We\'ll look for it and add it to this page.</p></div>'; })
-        .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send"; });
+        .catch(function () { err.textContent = "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send"; });
     });
   }
 
@@ -581,7 +581,7 @@ var TT_SHOWN = Date.now();
         }).then(function (imageUrl) {
           return rpc("submit_clipping", { p_town: slug, p_image_url: imageUrl, p_paper_name: v("paper"), p_date_label: v("date"), p_description: v("desc"), p_submitter_name: v("name"), p_submitter_email: v("email") });
         }).then(function (r) {
-          if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+          if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "That didn't send. Please try again or email towntalesinfo@gmail.com."), { user: 1 });
           sent.push(file);
         });
       }
@@ -596,7 +596,7 @@ var TT_SHOWN = Date.now();
       chain.then(function () {
         f.hidden = true;
         $("#cl-done", root).innerHTML = '<div class="rm-ok"><h3>Thank you!</h3><p>' + (files.length > 1 ? "Your " + files.length + " photos are in. We\'ll type out the words and check them, then they will appear here with your name on them." : "Your clipping is in. We\'ll type out the words and check it, then it will appear here with your name on it.") + '</p></div>';
-      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send the clipping"; });
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send the clipping"; });
     });
   }
 
@@ -651,7 +651,7 @@ var TT_SHOWN = Date.now();
       }).then(function () {
         return f.ttSaved || rpc("submit_honour", { p_memorial_id: mem, p_story: v("story"), p_photos: urls, p_placed_by: v("by"), p_purchaser_name: v("name"), p_purchaser_email: v("email"), p_relationship: v("rel") });
       }).then(function (r) {
-        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "That didn't send. Please try again or email towntalesinfo@gmail.com."), { user: 1 });
         if (window.ttConsent) window.ttConsent(f, "honour page");
         f.ttSaved = r; btn.textContent = "Opening secure payment…";
         return fetch(f.getAttribute("data-link"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id, email: v("email"), back: location.pathname }) })
@@ -659,7 +659,7 @@ var TT_SHOWN = Date.now();
             if (!x || !/^https:\/\/checkout\.stripe\.com\//.test(x.url || "")) throw Object.assign(new Error("Your page is saved, but the payment page didn't open. You haven't been charged. Please press the button again."), { user: 1 });
             location.href = x.url;
           });
-      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Continue to payment"; });
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Continue to payment"; });
     });
   }
 
@@ -688,10 +688,10 @@ var TT_SHOWN = Date.now();
       }).then(function (url) {
         return rpc("submit_memorial_photo", { p_memorial_id: mem, p_url: url, p_caption: v("caption"), p_kind: v("kind"), p_shared_by: v("name"), p_relation: v("rel"), p_email: v("email") });
       }).then(function (r) {
-        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "That didn't send. Please try again or email towntalesinfo@gmail.com."), { user: 1 });
         f.hidden = true;
         $("#mp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We got your photo. We look at every photo before it goes up, usually within a few days.</p></div>';
-      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send the photo"; });
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send the photo"; });
     });
   }
 
@@ -725,13 +725,13 @@ var TT_SHOWN = Date.now();
         return rpc("submit_memorial_page", { p_memorial_id: mem, p_bio: v("bio"), p_family: v("family"), p_photo_url: url, p_photo_caption: v("caption"), p_photo_kind: v("kind"),
           p_name: v("name"), p_email: v("email"), p_relation: v("rel"), p_source: v("source") });
       }).then(function (r) {
-        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't save that."), { user: 1 });
+        if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "That didn't send. Please try again or email towntalesinfo@gmail.com."), { user: 1 });
         if (window.ttConsent) window.ttConsent(f, "memorial page");
         f.hidden = true;
         var code = esc(r.code || "");
         $("#cp-done").innerHTML = '<div class="rm-ok"><h3>Thank you.</h3><p>We got it. A volunteer looks at everything before it goes up, usually within a few days.</p>' +
           (code ? '<p>Your code is <b>' + code + '</b>. <a href="/#status-' + code + '">Check on it any time</a>.</p>' : "") + "</div>";
-      }).catch(function (e) { err.textContent = e && e.user ? e.message : "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send for review"; });
+      }).catch(function (e) { err.textContent = e && e.user ? e.message : "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send for review"; });
     });
   }
 
@@ -1533,7 +1533,7 @@ var TT_SHOWN = Date.now();
           }
           return Promise.all([worker(), worker(), worker()]);
         })
-        .then(function () { return rpc("finish_book_upload", { p_id: id, p_pages: files.length - failed.length }); })
+        .then(function () { if (failed.length === files.length) throw new Error("no pages arrived"); return rpc("finish_book_upload", { p_id: id, p_pages: files.length - failed.length }); })
         .then(function (r) {
           if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "Couldn't finish the upload."), { user: 1 });
           f.hidden = true;
@@ -1543,7 +1543,7 @@ var TT_SHOWN = Date.now();
           window.scrollTo(0, 0);
         })
         .catch(function (e) {
-          err.textContent = e && e.user ? e.message : "Something went wrong sending the pages. Please check your signal and try again, or email towntalesinfo@gmail.com.";
+          err.textContent = e && e.user ? e.message : "That didn't send. Please try again or email towntalesinfo@gmail.com.";
           btn.disabled = false; btn.textContent = "Try again";
           $$("input,select,textarea", f).forEach(function (x) { x.disabled = false; });
         });

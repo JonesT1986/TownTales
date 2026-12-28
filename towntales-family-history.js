@@ -146,7 +146,7 @@
       d.scrollIntoView({ block: "center" });
     }).catch(function (e) {
       busy = false; btn.disabled = false; btn.textContent = "Send it to TownTales";
-      fail(e && e.photo ? "Photo " + e.photo + " didn't go through. Press Send to try again. If it keeps failing, that photo may be a type your browser can't open: take a screenshot of it and choose that instead." : "Couldn't send just now. Please check your signal and try again.");
+      fail(e && e.photo ? "Photo " + e.photo + " didn't go through. Press Send to try again. If it keeps failing, that photo may be a type your browser can't open: take a screenshot of it and choose that instead." : "That didn't send. Please try again or email towntalesinfo@gmail.com.");
     });
   });
 })();

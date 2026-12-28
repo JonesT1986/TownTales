@@ -60,7 +60,7 @@
       '<label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it\'s OK for TownTales to show this on the town\'s page.</span></label></div>' +
       '<input type="text" name="hp_site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
       '<p class="err" role="alert"></p><button class="btn" type="submit">Send my memory</button></form>';
-    var f = s.querySelector("form"), h = s.querySelector(".tx-question"), more = s.querySelector(".tx-more"), err = s.querySelector(".err");
+    var opened = Date.now(), f = s.querySelector("form"), h = s.querySelector(".tx-question"), more = s.querySelector(".tx-more"), err = s.querySelector(".err");
     var show = function () { h.textContent = QUESTIONS[at]; };
     show();
     s.querySelector(".tx-next").addEventListener("click", function () { at = (at + 1) % QUESTIONS.length; show(); });
@@ -69,7 +69,7 @@
       ev.preventDefault(); err.textContent = "";
       var v = function (n) { return String(f.elements[n].value || "").trim(); };
       more.hidden = false;
-      if (v("hp_site")) return;
+      if (v("hp_site") && Date.now() - opened < 3000) return; // browsers autofill hidden boxes: only an instant send is a bot
       if (v("body").length < 10) return (err.textContent = "Tell us a little more.");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))) return (err.textContent = "Please add your email so we can send your receipt. It's never shown.");
       if (!f.elements.rights.checked) return (err.textContent = "Please tick the box so we can show it.");
@@ -83,7 +83,7 @@
           err.textContent = ""; btn.disabled = false; btn.textContent = "Send my memory";
           if (!f.querySelector(".tx-thanks")) btn.insertAdjacentHTML("afterend", '<p class="tx-thanks" role="status"><b>Thank you.</b> We\'ll look it over, then it goes on the page. Here\'s another question if you have time.</p>');
         })
-        .catch(function () { err.textContent = "Couldn't send that just now. Please try again in a minute."; btn.disabled = false; btn.textContent = "Send my memory"; });
+        .catch(function () { err.textContent = "That didn't send. Please try again or email towntalesinfo@gmail.com."; btn.disabled = false; btn.textContent = "Send my memory"; });
     });
     return s;
   }
