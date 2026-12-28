@@ -357,3 +357,13 @@ input[type=search]:focus{border-color:var(--ink)}
 .rm-frame-in:hover{background:var(--sunk);color:var(--ink)}
 .rm-words>summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--denim)}
 @media(max-width:480px){.rm-frame{grid-template-columns:130px minmax(0,1fr);gap:14px}}
+
+/* Approved found photos and their credit (Dec 28 2026) */
+.tt-photo{margin:0 0 12px}.tt-photo img{display:block;max-width:100%;max-height:460px;border:2px solid var(--ink)}
+.tt-photo figcaption,.tt-photo-by{margin:6px 0 0;font-size:.86rem;line-height:1.45;color:var(--ink-2)}
+
+/* "Have an old photo?" boxes on town pages (Dec 28 2026) */
+.tt-ask{margin-top:14px}.tt-ask-in{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:var(--card);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--wheat);padding:16px 18px}
+.tt-ask-in>div{flex:1 1 320px;display:flex;flex-direction:column;gap:6px}.tt-ask-in p{margin:0}.tt-ask-in h2{font-size:1.5rem;line-height:1.15}.tt-ask-in .btn{font-size:1.15rem}
+.tt-ask-sm .tt-ask-in{border-width:2px;box-shadow:none;padding:12px 16px}.tt-ask-sm h2{font-size:1.2rem}.tt-ask-sm .btn{font-size:1rem}
+@media(max-width:640px){.tt-ask-in .btn{flex:1 1 100%;text-align:center;justify-content:center}}

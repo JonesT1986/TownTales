@@ -96,6 +96,7 @@
 
   /* ---------- timeline: 5 per year ---------- */
   var OPEN = {}; // "town|year" -> true when expanded
+  function creditLine(i) { return "Photo: " + i.image_credit + (i.image_license ? " · " + i.image_license : ""); }
   function townSlug(view) { var h = view.querySelector("section.feature [data-act=settown][data-town]"); return h ? h.getAttribute("data-town") : ""; }
 
   function timeline(view) {
@@ -113,6 +114,9 @@
         if (src.some(function (i) { return i.origin === "community"; })) pills += COMM_PILL;
         if (pills && btns) btns.insertAdjacentHTML("afterbegin", pills);
       }
+      // An approved found photo, with its credit underneath (Dec 28 2026).
+      var pic = src.filter(function (i) { return i.image_url && i.image_credit; })[0], into = t.querySelector(".inner");
+      if (pic && into && !into.querySelector(".tt-photo")) into.insertAdjacentHTML("afterbegin", '<figure class="tt-photo"><img src="' + esc(pic.image_url) + '" alt="' + esc(pic.title) + '" loading="lazy"><figcaption>' + esc(creditLine(pic)) + "</figcaption></figure>");
       var clip = src.map(function (i) { return CLIP_BY_ITEM[i.id]; }).filter(Boolean)[0];
       var rf = t.querySelector(".readfull a");
       if (clip && rf && !rf.getAttribute("data-clip")) { rf.textContent = "Read the full clipping →"; rf.setAttribute("data-clip", clip.id); }
@@ -129,7 +133,7 @@
     ticks.forEach(function (t) {
       var inner = t.querySelector(".inner"); if (!here || !inner || inner.querySelector(".tt-addto")) return;
       var p = document.createElement("p"); p.className = "tt-addto";
-      p.innerHTML = '<a class="btn sm" href="#upload" data-town="' + esc(here) + '">+ Add to this</a> <span class="hand">Know more, or have a photo?</span>';
+      p.innerHTML = '<b>Know more about this?</b> <a class="btn sm" href="#upload" data-town="' + esc(here) + '">Add to it</a>';
       inner.appendChild(p);
       var h = t.querySelector("h3"), w = t.querySelector(".stub span"), r = document.createElement("div"); r.className = "tt-r-row";
       var about = "Timeline: " + (w ? w.textContent.trim() + ", " : "") + (h ? h.textContent.trim() : "");
@@ -252,6 +256,8 @@
     var pills = (isNew(i.created_at) ? NEW_PILL : "") + (i.origin === "community" && !i.contributor ? COMM_PILL : "");
     if (pills && eb) eb.insertAdjacentHTML("afterend", '<p class="tt-tags">' + pills + "</p>");
     contactBox(sec, i);
+    var ph = sec.querySelector(".photo");
+    if (ph && i.image_credit) ph.insertAdjacentHTML("beforeend", '<p class="tt-photo-by">' + esc(creditLine(i)) + "</p>");
     loadClips(i.town).then(function () {
       var c = CLIP_BY_ITEM[i.id]; if (!c || sec.querySelector(".cl-on-item")) return;
       var full = window.ttClip && window.ttClip.full ? window.ttClip.full(c) : "";

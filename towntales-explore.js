@@ -88,6 +88,20 @@
     return s;
   }
 
+  // "Have an old photo?" (Dec 28 2026): one button, straight to the photo form with this town and "A photo" already picked.
+  function photoBox(slug, name, small) {
+    var s = document.createElement("section"); s.className = "wrap tt-ask" + (small ? " tt-ask-sm" : "");
+    s.innerHTML = '<div class="tt-ask-in"><div><h2>' + (small ? "Got a photo of " + esc(name) + " at home?" : "Have an old photo of " + esc(name) + "? Add it here") + "</h2>" +
+      (small ? "<p>A phone picture of it works fine.</p>" : '<p>Take a picture of it with your phone. No account needed.</p><p data-tt-mainst hidden><b>We\'re looking for an old Main Street photo of ' + esc(name) + " for its history book.</b></p>") +
+      '</div><a class="btn" href="#upload" data-act="door" data-kind="photo" data-town="' + esc(slug) + '">Add a photo</a></div>';
+    return s;
+  }
+  // Called here and by the book goal box (towntales-extra.js), whichever is ready last. ttNoMain[slug] = this town has no Main Street photo.
+  window.ttMainStreet = function () {
+    var a = document.querySelector(".tt-ask:not(.tt-ask-sm) a[data-town]"), p = a && document.querySelector("[data-tt-mainst]");
+    if (p) p.hidden = !(window.ttNoMain && window.ttNoMain[a.getAttribute("data-town")]);
+  };
+
   function keepGoing(slug) {
     var s = document.createElement("section"), b = "/" + esc(slug); s.className = "wrap tx tx-next-up";
     s.innerHTML = '<h2>Keep going</h2><div class="btns"><a class="btn alt" href="' + b + '/remembrance">Cemetery &amp; Remembrance</a><a class="btn alt" href="' + b + '/family-history">Family histories</a><a class="btn alt" href="' + b + '/book">The town book</a></div>';
@@ -102,8 +116,11 @@
     var h1 = view.querySelector("h1"), name = h1 ? h1.textContent.split(",")[0].trim() : "this town";
     var top = door.closest("section"), goal = view.querySelector("#tt-goal");
     top.parentNode.insertBefore(searchBox(slug, name), goal || top.nextSibling); // family first, right under the town's name
-    var ask = askBox(slug);
-    history.parentNode.insertBefore(ask, history.nextSibling);
+    top.parentNode.insertBefore(photoBox(slug, name), view.querySelector(".tx-search").nextSibling);
+    window.ttMainStreet();
+    var ask = askBox(slug), again = photoBox(slug, name, true);
+    history.parentNode.insertBefore(again, history.nextSibling);
+    again.parentNode.insertBefore(ask, again.nextSibling);
     ask.parentNode.insertBefore(keepGoing(slug), ask.nextSibling);
   }
 

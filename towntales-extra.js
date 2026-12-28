@@ -155,9 +155,10 @@ var TT_SHOWN = Date.now();
     if (!h1 || $("#tt-goal", view)) return;
     var sec = document.createElement("section"); sec.id = "tt-goal"; sec.className = "wrap"; sec.hidden = true;
     var top = h1; while (top.parentNode && top.parentNode !== view) top = top.parentNode;
-    var fam = $(".tx-search", view); view.insertBefore(sec, fam ? fam.nextSibling : top.nextSibling);
+    var fam = $(".tt-ask", view) || $(".tx-search", view); view.insertBefore(sec, fam ? fam.nextSibling : top.nextSibling);
     goalRpc("book_progress", { p_town: t.slug }).then(function (p) {
       if (!p || !p.levels) return;
+      if (!p.mainStreet) { (window.ttNoMain = window.ttNoMain || {})[t.slug] = 1; if (window.ttMainStreet) window.ttMainStreet(); }
       var n = goalNext(p), full = p.levels[0].have >= p.levels[0].pages, url = "/" + encodeURIComponent(t.slug) + "/book";
       sec.innerHTML = '<div style="border:3px solid var(--ink);background:var(--card);box-shadow:5px 5px 0 var(--wheat);padding:16px 18px;margin-top:14px;display:flex;flex-direction:column;gap:10px">' +
         '<b style="font:900 1.5rem/1.1 var(--display);text-transform:uppercase">' + esc(p.name) + "'s book: " + n.have + " of " + n.pages + " pages</b>" + goalMeter(n.have, n.pages) +

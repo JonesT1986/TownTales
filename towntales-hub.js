@@ -7,7 +7,11 @@
   function get(s, k) { try { return s.getItem(k) || ""; } catch (e) { return ""; } }
   function key() { return get(sessionStorage, "tt-admin") || get(localStorage, "tt-admin-saved"); }
   function api(action, extra) {
-    return fetch(HUB, { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": key() }, body: JSON.stringify(Object.assign({ action: action }, extra || {})) })
+    if (action === "photos" || action === "photo-decide") return post(HUB.replace("admin-hub", "found-photos"), action === "photos" ? "list" : "decide", extra);
+    return post(HUB, action, extra);
+  }
+  function post(url, action, extra) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": key() }, body: JSON.stringify(Object.assign({ action: action }, extra || {})) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "That didn't work."); return j; }); });
   }
 
@@ -45,6 +49,23 @@
     ["Remove something", "Hi, thanks for letting us know. We've taken it down."],
     ["Printed book timing", "Hi, printed books are made after you order and take 4 to 6 weeks to arrive. If yours arrives damaged or misprinted, email us photos within 14 days of delivery and we'll arrange a replacement copy."],
   ];
+  // Photos Muse found (Dec 28 2026): nothing here is public until Approve is pressed.
+  function foundPhotos() {
+    var n = need("photos"), head = '<section id="tt-found" class="stack"><h2>Photos to approve' + (data.photos && data.photos.total ? " (" + data.photos.total + ")" : "") + "</h2>"; if (n) return head + n + "</section>";
+    if (!data.photos.photos.length) return "";
+    var list = data.photos.photos, more = data.photos.total - list.length;
+    return head + '<p class="small muted">Nobody else can see these. Check who owns each photo before you approve it.</p>' + list.map(function (p) {
+      var it = p.item || {}, id = esc(p.id), ok = function (u) { return /^https?:\/\//i.test(u || ""); };
+      return '<div class="qitem" data-found="' + id + '"><div class="top"><h3>' + esc(it.title || "(item)") + '</h3><span class="pill new">' + esc(p.town_name) + "</span></div>" +
+        '<a href="' + esc(p.image_url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(p.image_url) + '" alt="Photo waiting for approval" referrerpolicy="no-referrer" loading="lazy" style="max-width:100%;max-height:420px"></a>' +
+        '<p class="small">' + esc([it.date_label, it.source].filter(Boolean).join(" · ")) + (ok(it.source_url) ? ' · <a href="' + esc(it.source_url) + '" target="_blank" rel="noopener noreferrer">Where it was found</a>' : "") + "</p>" +
+        (it.image_url ? '<p class="small"><b>This item already has a photo.</b> Approving replaces it.</p>' : "") +
+        '<div class="field"><label for="fc-' + id + '">Credit (shown under the photo)</label><input type="text" id="fc-' + id + '" maxlength="300" value="' + esc(p.credit) + '" placeholder="Missing. Who took it, or who holds it?"></div>' +
+        '<div class="field"><label for="fl-' + id + '">License</label><input type="text" id="fl-' + id + '" maxlength="200" value="' + esc(p.license) + '" placeholder="Missing. For example: public domain"></div>' +
+        '<label class="check"><input type="checkbox" id="fm-' + id + '"> <span><b>Main Street photo:</b> use it as the town\'s book cover' + (p.has_main ? ". This replaces the cover photo it has now." : ".") + "</span></label>" +
+        '<p class="err" id="fe-' + id + '" role="alert"></p><div class="btns"><button class="btn sm" data-hub="f-ok" data-id="' + id + '">Approve</button><button class="btn sm alt" data-hub="f-no" data-id="' + id + '">Decline</button></div></div>';
+    }).join("") + (more > 0 ? '<p class="small muted">' + more + " more after these.</p>" : "") + "</section>";
+  }
   A.today = function () {
     var n = need("today"); if (n) return n;
     var FIRST = ["urgent", "orders", "honour", "uploads", "memphotos", "pages", "memorials", "reports"], GO = window.ttAdminGo || {}; // paid work and private-info reports come first
@@ -55,7 +76,7 @@
         (r.tab || GO[r.key] ? "" : '<p class="small muted">Look further down this page.</p>') + "</div>";
     }).join("") : '<div class="empty">Nothing new. You\'re caught up.</div>';
     var failed = data.today.rows.some(function (r) { return r.n === null; }) ? '<p class="small muted">Some counts couldn\'t load.</p>' : "";
-    return '<p><button class="btn sm alt" data-hub="retry" data-n="today">Refresh</button></p><div class="stack">' + list + "</div>" + failed +
+    return '<p><button class="btn sm alt" data-hub="retry" data-n="today">Refresh</button></p><div class="stack">' + list + "</div>" + failed + foundPhotos() +
       "<details><summary><b>Ready replies</b> (tap to copy)</summary>" + REPLIES.map(function (r, i) {
         return '<p><b>' + esc(r[0]) + "</b><br>" + esc(r[1]) + '<br><button class="btn sm alt" data-hub="copy" data-i="' + i + '">Copy</button></p>';
       }).join("") + "</details>";
@@ -220,7 +241,7 @@
     var a = b.getAttribute("data-hub"), id = b.getAttribute("data-id");
     var reload = function () { delete data.books; route(); };
     var fail = function (x) { b.disabled = false; alert(x.message); };
-    if (a === "retry") { var n = b.getAttribute("data-n"); delete data[n]; errs[n] = ""; return route(); }
+    if (a === "retry") { var n = b.getAttribute("data-n"); delete data[n]; if (n === "today") delete data.photos; errs[n] = ""; return route(); }
     if (a === "copy") return copy(REPLIES[+b.getAttribute("data-i")][1] + "\n\nFollow TownTales on Facebook: https://www.facebook.com/TownTalesCA/", b);
     if (a === "o-copy") { var oc = data.orders && data.orders.orders.filter(function (x) { return x.id === id; })[0]; return oc && copy(addressText(oc), b); }
     if (a === "o-done" || a === "o-note") {
@@ -231,6 +252,18 @@
         if (i >= 0) { var keep = list[i].addons; list[i] = r.order; list[i].addons = keep; }
         delete data.today; route();
       }, fail);
+    }
+    if (a === "f-ok" || a === "f-no") {
+      var yes = a === "f-ok"; say("fe-" + id, "");
+      if (yes && !val("fc-" + id)) return say("fe-" + id, "Add who the photo is from first.");
+      b.disabled = true; b.textContent = yes ? "Approving…" : "Declining…";
+      return api("photo-decide", { id: id, ok: yes, credit: val("fc-" + id), license: val("fl-" + id), main_street: on("fm-" + id) }).then(function (r) {
+        // Take out just this card, so anything typed on the others stays.
+        var card = document.querySelector('[data-found="' + id + '"]'), list = data.photos.photos, i = list.findIndex(function (p) { return p.id === id; });
+        if (i >= 0) list.splice(i, 1);
+        data.photos.total--; var h = document.querySelector("#tt-found h2"); if (h) h.textContent = "Photos to approve" + (data.photos.total ? " (" + data.photos.total + ")" : "");
+        if (card) card.outerHTML = '<p class="small" role="status"><b>' + (yes ? "Approved." : "Declined.") + "</b>" + (yes && !r.copied ? " We couldn't keep our own copy, so it loads from the original site and could disappear later." : "") + "</p>";
+      }, function (x) { b.disabled = false; b.textContent = yes ? "Approve" : "Decline"; say("fe-" + id, x.message); });
     }
     if (a === "l-copy") return copy(link(b.getAttribute("data-t")), b);
     if (a === "rv-open") { rv.open = id; return route(); }

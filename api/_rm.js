@@ -122,7 +122,7 @@ function sharedLine(it, grp, tname) {
   if (!ts.length) return '<p class="small">Shared with the whole RM</p>';
   return `<p class="small">Also in the archive of ${ts.map((t) => `<a href="/${esc(t)}/archive">${esc(tname[t])}</a>`).join(', ')}</p>`;
 }
-const decade = (y) => (y ? Math.floor(Number(y) / 10) * 10 : null);
+const decade = (y) => (y ? (Number(y) < 1000 ? 0 : Math.floor(Number(y) / 10) * 10) : null); // 0 = before the year 1000
 
 async function indexPage(res) {
   const [rms, towns] = await Promise.all([
@@ -174,7 +174,7 @@ function timelineHtml(rows, tname) {
   const open = rows.length <= 60;
   return `<section class="wrap stack" id="timeline"><h2>Timeline of the district</h2>
 <p class="muted">What happened across the RM, decade by decade, gathered from each town's own timeline. Tap a line to read the full entry on that town's page.</p>
-<div class="mun-tl">${order.map((k) => `<details${open ? ' open' : ''}><summary><b>${k === 'undated' ? 'Date not known' : esc(k) + 's'}</b> <span class="muted small">${by[k].length} ${by[k].length === 1 ? 'entry' : 'entries'}</span></summary><ol>${by[k].map((e) =>
+<div class="mun-tl">${order.map((k) => `<details${open ? ' open' : ''}><summary><b>${k === 'undated' ? 'Date not known' : k === '0' ? 'Before 1000' : esc(k) + 's'}</b> <span class="muted small">${by[k].length} ${by[k].length === 1 ? 'entry' : 'entries'}</span></summary><ol>${by[k].map((e) =>
     `<li><span class="mun-yr">${esc(e.label || e.year || '')}</span> <a href="/${esc(e.town)}">${esc(e.title || 'Untitled')}</a> <span class="mun-town">${esc(tname[e.town] || '')}</span></li>`).join('')}</ol></details>`).join('')}</div></section>`;
 }
 
