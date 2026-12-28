@@ -5,3 +5,4 @@ Start the preview server first: `node test/server.js 3000`, then from this folde
 - `python3 stub_clipping.py` — year label on the timeline card is never clipped (320–1280 px)
 - `python3 admin.py /tmp/out 390` — problem reports (deep link, resolve, delete), review queue filters, bulk approve, auto-approve setting
 All use the fake database in test/fixtures.js; nothing touches the live site.
+- `python3 send_fail.py` — every visitor form shows the "didn't send" message and logs the failure (server error, no signal, stalled)
