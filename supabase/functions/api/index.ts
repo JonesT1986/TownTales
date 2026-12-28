@@ -149,7 +149,7 @@ async function ingest(body: any) {
     if (!it.body && !it.image_url && !it.source_url) { rejected.push({ index: i, reason: "needs body, image_url or source_url" }); continue; }
     rows.push({
       town: slug, kind, title: str(it.title, 300), body: str(it.body, 20000),
-      year: Number.isInteger(it.year) ? it.year : yearOf(it.date_label),
+      year: Number.isInteger(it.year) && it.year !== 0 ? it.year : yearOf(it.date_label), // 0 = "undated"
       date_label: str(it.date_label, 60),
       source: str(it.source, 500), source_url: httpUrl(it.source_url),
       contributor: str(it.contributor || "TownTales research", 120),
