@@ -19,6 +19,8 @@ revoke all on public.found_photos from anon, authenticated;
 
 alter table public.items add column if not exists image_credit text;
 alter table public.items add column if not exists image_license text;
+-- The public may only read named columns of items. Without this, every town page fails to load.
+grant select (image_credit, image_license) on public.items to anon, authenticated;
 
 -- Called by api/ingest after the items are saved. p_photos = [{external_id, title, source_url, image_url, credit, license}].
 -- Saving an item can tidy its title or skip a repeat, so look by id first and then by title and source link.
