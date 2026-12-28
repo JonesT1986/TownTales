@@ -133,7 +133,7 @@
     ticks.forEach(function (t) {
       var inner = t.querySelector(".inner"); if (!here || !inner || inner.querySelector(".tt-addto")) return;
       var p = document.createElement("p"); p.className = "tt-addto";
-      p.innerHTML = '<a class="btn sm" href="#upload" data-town="' + esc(here) + '">+ Add to this</a> <span class="hand">Know more, or have a photo?</span>';
+      p.innerHTML = '<b>Know more about this?</b> <a class="btn sm" href="#upload" data-town="' + esc(here) + '">Add to it</a>';
       inner.appendChild(p);
       var h = t.querySelector("h3"), w = t.querySelector(".stub span"), r = document.createElement("div"); r.className = "tt-r-row";
       var about = "Timeline: " + (w ? w.textContent.trim() + ", " : "") + (h ? h.textContent.trim() : "");
