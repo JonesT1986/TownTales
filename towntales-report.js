@@ -52,7 +52,7 @@
         headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
         body: JSON.stringify(row)
       }).then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
-        .catch(function () { send.disabled = false; msg.textContent = "Couldn't send just now. Please try again."; });
+        .catch(function () { send.disabled = false; msg.textContent = "That didn't send. Please try again or email towntalesinfo@gmail.com."; });
     });
     return box;
   }

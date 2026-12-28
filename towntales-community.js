@@ -57,7 +57,7 @@
         window.scrollTo(0, 0);
       }).catch(function (e) {
         btn.disabled = false; btn.textContent = "Send my book listing";
-        err.textContent = e.user ? e.message : e.message === "cover" ? "We couldn't read that picture. Try a JPG photo, or leave it off and email it to us." : "Couldn't send just now. Please try again.";
+        err.textContent = e.user ? e.message : e.message === "cover" ? "We couldn't read that picture. Try a JPG photo, or leave it off and email it to us." : "That didn't send. Please try again or email towntalesinfo@gmail.com.";
       });
     });
   }
