@@ -269,33 +269,35 @@
   // Draws an email box, then a code box, inside `box`. Calls done() once the person is logged in.
   function codeLogin(box, label, done) {
     const step1 = (email) => {
-      box.innerHTML = `<form class="stack" novalidate style="gap:12px"><div class="field"><label for="fc-email">Your email</label><input type="email" id="fc-email" autocomplete="email" inputmode="email" value="${esc(email || "")}"><span class="hint">We email you a code. No password needed. Your email is never shown on the site.</span></div>
+      box.innerHTML = `<form class="stack" novalidate style="gap:12px"><p><b>Step 1 of 2.</b> Type your email, then press the button. We'll send you a 6-digit code.</p><div class="field"><label for="fc-email">Your email</label><input type="email" id="fc-email" autocomplete="email" inputmode="email" value="${esc(email || "")}"><span class="hint">No password needed. Your email is never shown on the site.</span></div>
         <p class="fam-err" id="fc-err" role="alert" hidden></p><div class="btns"><button class="btn" type="submit">${esc(label)}</button></div></form>`;
       $("form", box).onsubmit = (e) => { e.preventDefault(); send($("#fc-email").value.trim()); };
     };
     const fail = (m) => { const p = $("#fc-err"); if (p) { p.textContent = m; p.hidden = false; } };
     const send = async (email) => {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please enter a valid email address.");
-      const b = $("button[type=submit]", box); if (b) { b.disabled = true; b.textContent = "Sending your code…"; }
+      const b = $("button[type=submit]", box); const again = $("#fc-again"); if (again) { again.disabled = true; again.textContent = "Sending…"; } if (b) { b.disabled = true; b.textContent = "Sending your code…"; }
       let out = {};
       try { out = await (await fetch(SB_URL + "/functions/v1/login-code", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify({ email }) })).json(); } catch (x) { out = { error: "Couldn't reach TownTales. Check your connection and try again." }; }
-      if (!out.ok) { if (b) { b.disabled = false; b.textContent = label; } return fail(out.error || "Couldn't send a code. Please try again."); }
-      step2(email);
+      if (!out.ok) { if (again) { again.disabled = false; again.textContent = "Send a new code"; } if (b) { b.disabled = false; b.textContent = $("#fc-code") ? "Continue" : label; } return fail(out.error || "That didn't send. Please try again or email towntalesinfo@gmail.com."); }
+      step2(email, !!again);
     };
-    const step2 = (email) => {
-      box.innerHTML = `<form class="stack" novalidate style="gap:12px"><p><b>Check your email.</b> We sent a code to ${esc(email)}. If it isn't there in a minute, look in your junk or spam folder.</p>
-        <div class="field"><label for="fc-code">Type the code here</label><input type="text" id="fc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" style="font-size:1.6rem;letter-spacing:.2em;max-width:260px"></div>
-        <p class="fam-err" id="fc-err" role="alert" hidden></p><div class="btns"><button class="btn" type="submit">Continue</button><button type="button" class="btn alt sm" id="fc-again">Send a new code</button><button type="button" class="btn alt sm" id="fc-back">Use a different email</button></div></form>`;
+    const step2 = (email, resent) => {
+      box.innerHTML = `<form class="stack" novalidate style="gap:12px"><p role="status"><b>Step 2 of 2. ${resent ? "We sent a new code." : "Check your email."}</b> We sent a 6-digit code to <b style="overflow-wrap:anywhere">${esc(email)}</b>. ${resent ? "Use the newest email. Older codes no longer work." : "Open your email, find the message from TownTales, then come back to this page."}</p>
+        <div class="field"><label for="fc-code">Type the 6 numbers here</label><input type="text" id="fc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" style="font-size:1.6rem;letter-spacing:.2em;max-width:260px"></div>
+        <p class="fam-err" id="fc-err" role="alert" hidden></p><div class="btns"><button class="btn" type="submit">Continue</button></div>
+        <div class="notice info" id="fc-help"><p><b>No code after 2 minutes?</b></p><ol style="margin:6px 0 10px;padding-left:1.3em"><li>Look in your <b>Junk</b> or <b>Spam</b> folder for a message from books@towntales.ca.</li><li>Check that the email address above is spelled right.</li><li>Press <b>Send a new code</b>.</li><li>Still nothing? Email <a href="mailto:towntalesinfo@gmail.com?subject=My%20code%20did%20not%20arrive">towntalesinfo@gmail.com</a> and we'll help.${$("#fs-g") ? " Your tree is kept on this device." : ""}</li></ol>
+        <div class="btns"><button type="button" class="btn alt sm" id="fc-again">Send a new code</button><button type="button" class="btn alt sm" id="fc-back">Use a different email</button></div></div></form>`;
       const c = $("#fc-code"); c.focus();
       $("#fc-back").onclick = () => step1(email);
       $("#fc-again").onclick = () => send(email);
       $("form", box).onsubmit = async (e) => {
         e.preventDefault();
         const token = c.value.replace(/\D/g, ""), b = $("button[type=submit]", box);
-        if (token.length < 6) return fail("Please type the whole code from the email.");
+        if (token.length < 6) return fail("Please type all 6 numbers from the email.");
         b.disabled = true; b.textContent = "One moment…";
         const { data, error } = await sb.auth.verifyOtp({ email, token, type: "email" });
-        if (error || !data || !data.user) { b.disabled = false; b.textContent = "Continue"; return fail("That code didn't work. Check the numbers, or send a new code. Only the newest code works."); }
+        if (error || !data || !data.user) { b.disabled = false; b.textContent = "Continue"; return fail("That code didn't work. Check the 6 numbers in the newest email from TownTales, or press Send a new code."); }
         user = data.user; done();
       };
     };
@@ -385,7 +387,7 @@
         <div class="stack" id="fs-adds" style="gap:8px" hidden><b>Who else is in your family?</b><div class="btns"><button type="button" class="btn alt sm" id="fs-more" hidden>+ Grandparents</button>${Object.keys(SIDE).map((r) => `<button type="button" class="btn alt sm" data-side="${r}">${SIDE[r][1]}</button>`).join("")}</div>
         <p class="small muted">Aunts, uncles, cousins, nieces, nephews and second marriages: save your tree, then tap anyone to add their family.</p></div></div>
         <div><div class="fam-chart" id="fs-pic" aria-hidden="true" style="overflow:hidden"></div></div></div>
-      <div class="formbox" id="fs-save" style="max-width:640px"><h2>Save your tree</h2><p>Saving lets you add photos, stories and more relatives, and share it with family.</p><div id="fs-savebox"></div><p class="fam-err" id="fs-err" role="alert" hidden></p></div>
+      <div class="formbox" id="fs-save" style="max-width:640px"><h2>Save your tree</h2><p>Saving is free. After that you can add photos, stories and more relatives, and share it with family.</p><div id="fs-savebox"></div><p class="fam-err" id="fs-err" role="alert" hidden></p></div>
       <p class="fam-fine">Saved trees can be seen by anyone. Living people show by first name only. You can make your tree private, rename it or delete it any time.</p></section>`);
     const root = view(), form = $(".ft-start", root);
     const named = (k) => !!(d.p[k] && (d.p[k].given || "").trim());
@@ -439,7 +441,7 @@
         const t = await saveDraft(d); setDraft(null);
         location.hash = "fam-edit-" + t.slug;
         if (window.ttConfirm) window.ttConfirm("Your tree is saved", "Tap anyone to add their family, a photo or a story.");
-      } catch (x) { saveUi(); err(errMsg(x)); }
+      } catch (x) { if (window.ttSendError) window.ttSendError("save family tree", errMsg(x), d.town); saveUi(); err("Your tree didn't save, but nothing is lost: the names are still here. Please press Save my tree again, or email towntalesinfo@gmail.com."); }
     };
     const saveUi = () => {
       const box = $("#fs-savebox");
