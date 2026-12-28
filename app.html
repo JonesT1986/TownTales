@@ -437,7 +437,7 @@ const [towns,stats]=await this.boot().catch(()=>Promise.all([this.getAll("towns?
 (await newest).forEach(t=>{if(!towns.some(x=>x.slug===t.slug))towns.push(t);});
 S.towns=towns;S.stats={};stats.forEach(s=>{S.stats[s.slug]=s;S.meta[s.slug]={timeline_status:s.timeline_status,timeline_built_at:s.timeline_built_at};});},
 async ensureTown(slug){if(loadedTowns.has(slug))return;
-const [items,tl]=await Promise.all([this.get(`items?town=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,town,kind,title,body,year,date_label,image_url,source,source_url,contributor,origin,status,created_at&order=created_at.desc`),this.get(`timeline?town=eq.${encodeURIComponent(slug)}&select=*&order=year,sort`)]);
+const [items,tl]=await Promise.all([this.get(`items?town=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,town,kind,title,body,year,date_label,image_url,image_credit,image_license,source,source_url,contributor,origin,status,created_at&order=created_at.desc`),this.get(`timeline?town=eq.${encodeURIComponent(slug)}&select=*&order=year,sort`)]);
 S.items=S.items.filter(i=>i.town!==slug).concat(items);S.timeline=S.timeline.filter(e=>e.town!==slug).concat(tl.map(e=>Object.assign(e,{items:e.item_ids||[]})));loadedTowns.add(slug);},
 async addTown(t){await this.post("towns",{slug:t.slug,name:t.name,prov:t.prov,est:t.est,line:t.line,intro:t.intro,added_by:t.added_by,added_email:t.added_email});S.towns.push(t);return t;},
 async upload(file){const path=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;

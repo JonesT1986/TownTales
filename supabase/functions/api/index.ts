@@ -142,7 +142,7 @@ async function ingest(body: any) {
 
   const items = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
   if (!items.length) return json({ error: "items[] is required (1-200 per call)" }, 400);
-  const rows = [], rejected: any[] = [];
+  const rows = [], rejected: any[] = [], photos: any[] = [];
   for (const [i, it] of items.entries()) {
     const kind = KINDS.includes(it.kind) ? it.kind : "document";
     if (!it.title) { rejected.push({ index: i, reason: "title required" }); continue; }
@@ -150,11 +150,16 @@ async function ingest(body: any) {
     rows.push({
       town: slug, kind, title: str(it.title, 300), body: str(it.body, 20000),
       year: Number.isInteger(it.year) ? it.year : yearOf(it.date_label),
-      date_label: str(it.date_label, 60), image_url: httpUrl(it.image_url),
+      date_label: str(it.date_label, 60),
       source: str(it.source, 500), source_url: httpUrl(it.source_url),
       contributor: str(it.contributor || "TownTales research", 120),
       origin: "muse", external_id: it.external_id ? str(it.external_id, 200) : null,
       status: "published",
+    });
+    // Dec 28 2026: a found photo is never published from here. It waits in found_photos until it is approved in admin.
+    if (httpUrl(it.image_url)) photos.push({
+      external_id: it.external_id ? str(it.external_id, 200) : "", title: str(it.title, 300), source_url: httpUrl(it.source_url),
+      image_url: httpUrl(it.image_url), credit: str(it.image_credit, 300), license: str(it.image_license, 200),
     });
   }
   let saved = 0;
@@ -171,8 +176,13 @@ async function ingest(body: any) {
       saved += noId.length;
     }
   }
+  let photos_waiting = 0, photo_error: string | undefined;
+  if (photos.length) {
+    const { data, error } = await db.rpc("queue_found_photos", { p_town: slug, p_photos: photos });
+    if (error) photo_error = "Items saved, but the photos were not: " + error.message; else photos_waiting = Number(data ?? 0);
+  }
   if (saved && body.rebuild !== false) queueRebuild(slug);
-  return json({ ok: true, town: slug, town_created: !existing, saved, rejected, url: `https://www.towntales.ca/${slug}` });
+  return json({ ok: true, town: slug, town_created: !existing, saved, rejected, photos_waiting, photo_error, url: `https://www.towntales.ca/${slug}` });
 }
 
 async function moderate(body: any) {
