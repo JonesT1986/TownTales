@@ -265,9 +265,12 @@ module.exports = async (req, res) => {
             archive ? Promise.resolve([]) : soft(q('cemeteries?town=eq.' + s + '&select=name&order=name')),
             archive ? soft(q('clippings?town=eq.' + s + '&select=paper_name,date_label,description,transcription,transcription_status,submitter_name&order=created_at.desc&limit=100')) : Promise.resolve([]),
             archive ? Promise.resolve([]) : soft(q('teams?town=eq.' + s + '&select=name,sport,league,years_label,home_venue,championships,note,tier,source&order=sport,name')),
-            soft(q('towns?slug=eq.' + s + '&select=rm:rms!towns_rm_fkey(slug,name,number,prov,kind_label,full_name)')),
+            soft(q('towns?slug=eq.' + s + '&select=intro,rm:rms!towns_rm_fkey(slug,name,number,prov,kind_label,full_name)')),
           ]);
           main = townBody(town, timeline, items, archive, cems, clips, teams, towns);
+          // The town's own introduction, the same text visitors see under the name. It is what makes each page different.
+          const intro = String((rmRow && rmRow[0] && rmRow[0].intro) || '').trim();
+          if (intro && !archive) main = main.replace('</h1>', () => '</h1><p>' + esc(intro) + '</p>');
           const rm = rmRow && rmRow[0] && rmRow[0].rm;
           if (rm && rm.slug) main = main.replace('</h1>', '</h1><p class="small">Part of the <a href="/rm/' + esc(rm.slug) + '">' + esc(require('./_rm').rmTitle(rm)) + '</a></p>');
           // The town page now carries every archive item in full (up to 25), so an archive page with 25 or fewer
