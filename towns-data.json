@@ -1,552 +1,282 @@
 [
  {
-  "town": "cranbrook-bc",
-  "year": 1978,
-  "label": "February 11, 1978",
-  "title": "Flight 314 crashes at the airport",
-  "body": "Pacific Western Airlines Flight 314 crashed at the Cranbrook airport after coming close to hitting a snowplow on the runway. Of the 49 people on board, 42 died.",
-  "cat": "Disasters",
-  "source": "Wikipedia: Cranbrook",
-  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
- },
- {
-  "town": "cranbrook-bc",
-  "year": 2000,
-  "label": "2000",
-  "title": "A new arena and pool open",
-  "body": "The city's hockey arena and pool opened in 2000 as the RecPlex. It was later called Western Financial Place.",
-  "cat": "Sports",
-  "source": "Wikipedia: Cranbrook",
-  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
- },
- {
-  "town": "cranbrook-bc",
-  "year": 2009,
-  "label": "2009",
-  "title": "The old railway line becomes a trail",
-  "body": "CP Rail began taking up the tracks in 2009 on the line that is now the Rails to Trails route.",
-  "cat": "Railway",
-  "source": "Wikipedia: Cranbrook",
-  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
- },
- {
-  "town": "cranbrook-bc",
-  "year": 2019,
-  "label": "2019",
-  "title": "The Bucks replace the Kootenay Ice",
-  "body": "The Kootenay Ice hockey team moved to Winnipeg in 2019. In October of that year the B.C. Hockey League announced a new team for the city, the Cranbrook Bucks.",
-  "cat": "Sports",
-  "source": "Wikipedia: Cranbrook",
-  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
- },
- {
-  "town": "comox-bc",
-  "year": 1862,
-  "label": "1862",
-  "title": "The first settlers land from HMS Grappler",
-  "body": "The first settlers approved by the government came on HMS Grappler in 1862. James Robb and his son William were among them.",
+  "town": "hazlet-sk",
+  "year": 1911,
+  "label": "March 20, 1911",
+  "title": "A Norwegian sailor files on a homestead",
+  "body": "A settler named Peter, born at Bodø, Norway, in 1878, filed on his homestead near Hazlet on March 20, 1911. He had been in the Norwegian Navy and had served with an ambulance corps in the Boer War. He went home in 1914 and came back with his family in May 1915.",
   "cat": "Settlement",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
  },
  {
-  "town": "comox-bc",
-  "year": 1874,
-  "label": "1874",
-  "title": "Money is granted for a wharf",
-  "body": "The province gave $3,337 in 1874 to build a wharf at The Landing. The old pier was taken down in 1972.",
-  "cat": "Businesses",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "comox-bc",
-  "year": 1877,
-  "label": "1877",
-  "title": "The first school is built",
-  "body": "A one-room school for grades 1 to 8 went up on Anderton Road in 1877. A new Comox school replaced it in 1927.",
-  "cat": "Schools",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "comox-bc",
-  "year": 1880,
-  "label": "1880",
-  "title": "Rodello's store burns",
-  "body": "Rodello's store, beside the wharf, burned down in 1880. It was open again in 1882.",
-  "cat": "Disasters",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "comox-bc",
+  "town": "hazlet-sk",
   "year": 1913,
-  "label": "1913",
-  "title": "Four Sisters start St. Joseph's Hospital",
-  "body": "Four Sisters of St. Joseph came from Toronto and founded the hospital in 1913 or 1914. It gave acute care until a new hospital opened in Courtenay in 2017.",
-  "cat": "Town life",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "comox-bc",
-  "year": 1929,
-  "label": "1929",
-  "title": "The Filbergs build a lodge on the bay",
-  "body": "R.J. Filberg and his wife had a summer lodge built on Comox Bay in 1929, and they moved in for good in 1935. After his death in 1977 it became the Filberg Heritage Lodge and Park.",
-  "cat": "Town life",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "comox-bc",
-  "year": 1940,
-  "label": "1940",
-  "title": "A navy training base opens on Goose Spit",
-  "body": "The base was built in 1940. It became a cadet training centre in 1954 and was named HMCS Quadra in 1956.",
-  "cat": "Military",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "comox-bc",
-  "year": 1942,
-  "label": "1942",
-  "title": "The air base is built",
-  "body": "The Comox air base was built after the attack on Pearl Harbor, and the Royal Canadian Air Force took it over in 1943. It closed after the war and opened again in 1952.",
-  "cat": "Military",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "comox-bc",
-  "year": 2011,
-  "label": "2011",
-  "title": "Fire destroys the Lorne Hotel",
-  "body": "The Lorne Hotel burned in 2011. The town had lost another old hotel, the Elk, to fire in 1972.",
-  "cat": "Disasters",
-  "source": "Wikipedia: Comox",
-  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
- },
- {
-  "town": "parksville-bc",
-  "year": 1791,
-  "label": "1791",
-  "title": "Spanish explorers reach the coast",
-  "body": "The Spanish were the first Europeans to explore this stretch of coast, in 1791. George Vancouver's British ships came soon after.",
-  "cat": "Events",
-  "source": "Wikipedia: Parksville",
-  "source_url": "https://en.wikipedia.org/wiki/Parksville,_British_Columbia"
- },
- {
-  "town": "parksville-bc",
-  "year": 1978,
-  "label": "1978",
-  "title": "Parksville becomes a town",
-  "body": "Parksville went from village to town in the spring of 1978. It became a city in the 1980s.",
+  "label": "January 1, 1913",
+  "title": "The RM of Pittville is formed",
+  "body": "The district was known as Pittville, a name picked by Richard Pearce, before there was a Hazlet. The rural municipality was formed on January 1, 1913, with David Magee as its first reeve.",
   "cat": "Settlement",
-  "source": "Wikipedia: Parksville",
-  "source_url": "https://en.wikipedia.org/wiki/Parksville,_British_Columbia"
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
  },
  {
-  "town": "parksville-bc",
-  "year": 1982,
-  "label": "1982",
-  "title": "Beachfest and its sandcastles begin",
-  "body": "The Parksville Beachfest sandcastle competition started in 1982.",
-  "cat": "Events",
-  "source": "Wikipedia: Parksville",
-  "source_url": "https://en.wikipedia.org/wiki/Parksville,_British_Columbia"
- },
- {
-  "town": "enderby-bc",
-  "year": 1866,
-  "label": "1866",
-  "title": "Alexander Leslie Fortune settles here",
-  "body": "Alexander Leslie Fortune, the area's first white settler, arrived in 1866.",
-  "cat": "Settlement",
-  "source": "Wikipedia: Enderby",
-  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
- },
- {
-  "town": "enderby-bc",
-  "year": 1887,
-  "label": "1887",
-  "title": "The Shuswap River floods",
-  "body": "A heavy snowmelt sent the Shuswap River over its banks in 1887.",
+  "town": "hazlet-sk",
+  "year": 1930,
+  "label": "September 18, 1930",
+  "title": "A barn fire makes the news",
+  "body": "A barn owned by a Mr. Fisher burned outside Hazlet in September 1930. The Saskatoon Star-Phoenix put it down to oat bundles that had overheated.",
   "cat": "Disasters",
-  "source": "Wikipedia: Enderby",
-  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
  },
  {
-  "town": "enderby-bc",
-  "year": 1921,
-  "label": "1921",
-  "title": "Enderby builds its first arena",
-  "body": "The original arena was built in 1921. When a new steel-framed one opened in 1975, the old building became a curling rink.",
+  "town": "hazlet-sk",
+  "year": 1938,
+  "label": "1938",
+  "title": "The ball team wins 57 of 64 games",
+  "body": "Hazlet's baseball team won 57 of the 64 games it played in 1938, and took nine tournaments.",
   "cat": "Sports",
-  "source": "Wikipedia: Enderby",
-  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
  },
  {
-  "town": "enderby-bc",
-  "year": 2015,
-  "label": "February 17, 2015",
-  "title": "An Enderby beagle wins Westminster",
-  "body": "Miss P, a four-year-old beagle from Enderby, was named Best in Show at the Westminster Kennel Club dog show in New York.",
-  "cat": "Events",
-  "source": "Wikipedia: Enderby",
-  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
- },
- {
-  "town": "armstrong-bc",
-  "year": 1921,
-  "label": "1921",
-  "title": "The province's first central school opens",
-  "body": "The Armstrong Spallumcheen Consolidated School opened in 1921 and took in pupils from about 13 one-room schools. It was the first of its kind in British Columbia.",
-  "cat": "Schools",
-  "source": "Wikipedia: Armstrong",
-  "source_url": "https://en.wikipedia.org/wiki/Armstrong,_British_Columbia"
- },
- {
-  "town": "armstrong-bc",
-  "year": 1983,
-  "label": "1983",
-  "title": "Highland Park Elementary opens",
-  "body": "Highland Park Elementary opened in 1983 because the town needed more classroom space.",
-  "cat": "Schools",
-  "source": "Wikipedia: Armstrong",
-  "source_url": "https://en.wikipedia.org/wiki/Armstrong,_British_Columbia"
- },
- {
-  "town": "armstrong-bc",
-  "year": 2004,
-  "label": "February 2004",
-  "title": "The cheese plant closes",
-  "body": "Armstrong had made cheese for more than 100 years when the plant closed in February 2004. Seventy-three people lost their jobs. Saputo had owned the plant since the year before.",
-  "cat": "Businesses",
-  "source": "Wikipedia: Armstrong",
-  "source_url": "https://en.wikipedia.org/wiki/Armstrong,_British_Columbia"
- },
- {
-  "town": "duncan-bc",
-  "year": 1921,
-  "label": "1921",
-  "title": "Queen Margaret's School is founded",
-  "body": "Queen Margaret's School opened at Duncan in 1921.",
-  "cat": "Schools",
-  "source": "Wikipedia: Duncan",
-  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
- },
- {
-  "town": "duncan-bc",
-  "year": 1969,
-  "label": "1969",
-  "title": "Chinatown is torn down",
-  "body": "Duncan's Chinatown was the social centre for Chinese families across the valley in the early 1900s. The city tore the buildings down in 1969 to make room for law courts.",
+  "town": "hazlet-sk",
+  "year": 1944,
+  "label": "1944",
+  "title": "Hazlet's $11 health plan",
+  "body": "William Burak's local health plan charged $11 a year in 1944. He went on to chair the committee behind the Swift Current health region. Voters backed its plan in November 1945, and full coverage began on July 1, 1946.",
   "cat": "Town life",
-  "source": "Wikipedia: Duncan",
-  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
  },
  {
-  "town": "duncan-bc",
-  "year": 1978,
-  "label": "June 1978",
-  "title": "Voters say no to joining North Cowichan",
-  "body": "A vote on reuniting Duncan with North Cowichan was defeated in June 1978.",
-  "cat": "Events",
-  "source": "Wikipedia: Duncan",
-  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
- },
- {
-  "town": "duncan-bc",
-  "year": 1985,
-  "label": "1985",
-  "title": "Duncan becomes the City of Totems",
-  "body": "Duncan took the official name City of Totems in 1985, for the totem poles that stand around the city.",
-  "cat": "Town life",
-  "source": "Wikipedia: Duncan",
-  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
- },
- {
-  "town": "duncan-bc",
-  "year": 2024,
-  "label": "2024",
-  "title": "The giant hockey stick comes down",
-  "body": "The World's Largest Hockey Stick was made for Expo 86 in Vancouver and later put up at Duncan's community centre. It was taken down in 2024 because the wood had decayed.",
+  "town": "hazlet-sk",
+  "year": 1981,
+  "label": "1979 to 1981",
+  "title": "The Hazlet Elks win three titles in a row",
+  "body": "The Hazlet Elks won the South River League championship three years running, from 1979 to 1981. They then moved up to the Saskatchewan Major Baseball League.",
   "cat": "Sports",
-  "source": "Wikipedia: Duncan",
-  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
  },
  {
-  "town": "summerland-bc",
-  "year": 1922,
-  "label": "1922",
-  "title": "Fire sweeps Lower Town",
-  "body": "A fire in 1922 destroyed many of the buildings along the lake in Lower Town.",
+  "town": "hazlet-sk",
+  "year": 1987,
+  "label": "1987 to 1989",
+  "title": "The Elks are champions three more times",
+  "body": "The Elks won the championship in 1987, 1988 and 1989. Jim Straw was the league's most valuable player in 1989. Their last season in the league was 1993.",
+  "cat": "Sports",
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
+ },
+ {
+  "town": "hazlet-sk",
+  "year": 2010,
+  "label": "November 2010",
+  "title": "A wind turbine powers the rink",
+  "body": "Hazlet put up a wind turbine in November 2010 to help run its rink. School principal Kristy Sletten came up with the idea.",
+  "cat": "Town life",
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.com/2022/05/18/the-history-of-hazlet"
+ },
+ {
+  "town": "webb-sk",
+  "year": 1908,
+  "label": "About 1908",
+  "title": "A fence splits Webb in two",
+  "body": "Webb had three buildings in 1907 and grew fast. One land developer worked the east side and another the west, and the two sides fell into a bitter feud. A barbed wire fence went up between them and stood for several years. The year it was built is not known. The two sides made peace, took it down and built on the empty strip.",
+  "cat": "Events",
+  "source": "Canadian History Ehx",
+  "source_url": "https://canadaehx.substack.com/p/the-town-that-built-a-wall-down-the"
+ },
+ {
+  "town": "webb-sk",
+  "year": 1921,
+  "label": "1921",
+  "title": "The 1921 census counts 259 people at Webb",
+  "body": "The 1921 census counted 259 people at Webb, up from 75 in 1911.",
+  "cat": "Town life",
+  "source": "HGIS Canada, 1911 and 1921 censuses",
+  "source_url": "https://jimclifford.ca/hgiscanada/places/sk/webb-vl-sk178048/"
+ },
+ {
+  "town": "webb-sk",
+  "year": 1962,
+  "label": "January 1962",
+  "title": "The hotel burns",
+  "body": "Webb's hotel burned in January 1962.",
   "cat": "Disasters",
-  "source": "Wikipedia: Summerland",
-  "source_url": "https://en.wikipedia.org/wiki/Summerland,_British_Columbia"
+  "source": "Hotel Histories (Saskatchewan hotel fires)",
+  "source_url": "https://hotelhistories.blogspot.com/2011/02/hotel-fires-redux.html"
  },
  {
-  "town": "port-edward-bc",
-  "year": 1953,
-  "label": "1953",
-  "title": "The canneries move into crab",
-  "body": "Crab canning equipment was put in at Port Edward in 1953. Shellfish work followed in 1959 and shrimp in 1961. By the early 1960s it was the biggest salmon canning centre on the north coast.",
-  "cat": "Businesses",
-  "source": "Wikipedia: Port Edward",
-  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
- },
- {
-  "town": "port-edward-bc",
-  "year": 1991,
-  "label": "April 17, 1991",
-  "title": "Port Edward becomes a district",
-  "body": "Port Edward changed from a village to a district municipality on April 17, 1991.",
-  "cat": "Settlement",
-  "source": "Wikipedia: Port Edward",
-  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
- },
- {
-  "town": "port-edward-bc",
-  "year": 2017,
-  "label": "July 25, 2017",
-  "title": "The Lelu Island gas plant is cancelled",
-  "body": "The Pacific Northwest LNG project, planned for Lelu Island, was called off on July 25, 2017.",
-  "cat": "Businesses",
-  "source": "Wikipedia: Port Edward",
-  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
- },
- {
-  "town": "port-edward-bc",
-  "year": 2021,
-  "label": "April 9, 2021",
-  "title": "Propane exports begin",
-  "body": "Pembina Pipeline began shipping propane from its Watson Island terminal on April 9, 2021.",
-  "cat": "Businesses",
-  "source": "Wikipedia: Port Edward",
-  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
- },
- {
-  "town": "summerside-pe",
-  "year": 1895,
-  "label": "1895",
-  "title": "Fox farming takes off",
-  "body": "Charles Dalton and Robert Oulton worked out how to breed foxes in captivity in Prince County in 1895. More than 200 fox farms opened on the Island by 1914, many of them around Summerside.",
-  "cat": "Agriculture",
-  "source": "Wikipedia: Summerside",
-  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
- },
- {
-  "town": "summerside-pe",
-  "year": 1934,
-  "label": "1934",
-  "title": "The town builds an airport",
-  "body": "Summerside built its own airport in 1934.",
-  "cat": "Town life",
-  "source": "Wikipedia: Summerside",
-  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
- },
- {
-  "town": "summerside-pe",
-  "year": 1941,
-  "label": "1941",
-  "title": "The air force base opens",
-  "body": "RCAF Station Summerside opened in 1941 and was renamed CFB Summerside in 1968. It closed in the early 1990s.",
-  "cat": "Military",
-  "source": "Wikipedia: Summerside",
-  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
- },
- {
-  "town": "summerside-pe",
-  "year": 1989,
-  "label": "1989",
-  "title": "The last trains leave the Island",
-  "body": "Rail service on Prince Edward Island ended in 1989.",
-  "cat": "Railway",
-  "source": "Wikipedia: Summerside",
-  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
- },
- {
-  "town": "summerside-pe",
-  "year": 1995,
-  "label": "April 1, 1995",
-  "title": "Summerside becomes a city",
-  "body": "Summerside joined with St. Eleanors and Wilmot to become a city on April 1, 1995.",
-  "cat": "Settlement",
-  "source": "Wikipedia: Summerside",
-  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
- },
- {
-  "town": "dysart-sk",
-  "year": 1905,
-  "label": "1905",
-  "title": "The railway and the first school arrive",
-  "body": "The townsite was surveyed in 1904, and the railway was finished in 1905. A school district was set up that year, and the Dysart Hotel was among the first businesses.",
-  "cat": "Railway",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "dysart-sk",
-  "year": 1906,
-  "label": "February 13, 1906",
-  "title": "Romanian families plan their church",
-  "body": "Settlers mostly from Bucovina and Dobruja in Romania met on February 13, 1906, to plan a church of their own. St. George Romanian Orthodox Church was built that year. It is now a heritage property.",
-  "cat": "Churches",
-  "source": "Canadian Register of Historic Places",
-  "source_url": "https://historicplaces.ca/en/rep-reg/place-lieu.aspx?id=7070"
- },
- {
-  "town": "dysart-sk",
-  "year": 1906,
-  "label": "September 15, 1906",
-  "title": "The post office opens",
-  "body": "Dysart's post office opened on September 15, 1906. The first grain elevators went up the same year.",
-  "cat": "Town life",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "dysart-sk",
-  "year": 1917,
-  "label": "1917",
-  "title": "The brick school is built",
-  "body": "The brick school was built in 1917 and made bigger in 1927. After pupils moved to a new school, it became the Dysart and District Museum in the late 1980s.",
-  "cat": "Schools",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "dysart-sk",
-  "year": 1928,
-  "label": "1928",
-  "title": "The Royal Bank puts up a building",
-  "body": "The Royal Bank built a branch at Dysart in 1928, but it stayed open only two years. The building is now a home and a heritage property.",
-  "cat": "Businesses",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "dysart-sk",
-  "year": 1956,
-  "label": "1956",
-  "title": "Dysart reaches its largest size",
-  "body": "The village had 341 people in 1956, the most it ever had. About 750 people did their business there.",
-  "cat": "Town life",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "dysart-sk",
-  "year": 1957,
-  "label": "1957",
-  "title": "The Ukrainian Catholic church is built",
-  "body": "The Ukrainian Catholic Church of the Holy Eucharist dates from 1957.",
-  "cat": "Churches",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "dysart-sk",
-  "year": 1972,
-  "label": "1972",
-  "title": "The railway station is torn down",
-  "body": "Dysart's railway station was demolished in 1972.",
-  "cat": "Railway",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "dysart-sk",
-  "year": 2000,
-  "label": "June 2000",
-  "title": "Three grain elevators come down",
-  "body": "Three elevators that had served the district for close to 90 years were knocked down and burned in June 2000. One, built in 1950, was left standing.",
-  "cat": "Agriculture",
-  "source": "Encyclopedia of Saskatchewan",
-  "source_url": "https://esask.uregina.ca/entry/dysart.html"
- },
- {
-  "town": "coderre-sk",
-  "year": 1910,
-  "label": "1910",
-  "title": "A parish forms among settlers from North Dakota",
-  "body": "Settlers from North Dakota organized a Catholic parish in 1910. Services were held in the homes of L. de Courval and Philias Desnoyer.",
-  "cat": "Churches",
-  "source": "St. Charles Parish, Coderre (Waymarking)",
-  "source_url": "https://waymarking.com/waymarks/wm87CY_Coderre_Catholic_Church_St_Charles_Parish_Coderre_SK_Canada"
- },
- {
-  "town": "coderre-sk",
-  "year": 1913,
-  "label": "December 1913",
-  "title": "St. Charles church is finished",
-  "body": "The rectory was built in August 1913 and used as a chapel until the church was ready that December.",
-  "cat": "Churches",
-  "source": "St. Charles Parish, Coderre (Waymarking)",
-  "source_url": "https://waymarking.com/waymarks/wm87CY_Coderre_Catholic_Church_St_Charles_Parish_Coderre_SK_Canada"
- },
- {
-  "town": "coderre-sk",
-  "year": 1925,
-  "label": "1925",
-  "title": "The church is hauled to a new spot",
-  "body": "The railway needed the church and rectory moved, so both were hauled in 1925. The CPR donated the new lots.",
-  "cat": "Churches",
-  "source": "St. Charles Parish, Coderre (Waymarking)",
-  "source_url": "https://waymarking.com/waymarks/wm87CY_Coderre_Catholic_Church_St_Charles_Parish_Coderre_SK_Canada"
- },
- {
-  "town": "pennant-sk",
-  "year": 1909,
-  "label": "Summer 1909",
-  "title": "Lytle Yost rides for a railway petition",
-  "body": "Settlers needed a railway to ship their grain. In the summer of 1909 Lytle Yost rode around the district on horseback, gathering names on a petition for a line west from Swift Current.",
-  "cat": "Railway",
-  "source": "Lytle and Winnie Kistner Yost family history",
-  "source_url": "https://riverwye.us/histories/Yost-Lytle-and-Winnie.php"
- },
- {
-  "town": "pennant-sk",
-  "year": 1912,
-  "label": "1912",
-  "title": "The railway arrives",
-  "body": "The railway came through in 1912, the same year Pennant became a village.",
-  "cat": "Railway",
-  "source": "Lytle and Winnie Kistner Yost family history",
-  "source_url": "https://riverwye.us/histories/Yost-Lytle-and-Winnie.php"
- },
- {
-  "town": "rush-lake-sk",
-  "year": 1955,
-  "label": "1950s",
-  "title": "Four grain elevators stand at Rush Lake",
-  "body": "An aerial photo from the 1950s shows four grain elevators at Rush Lake. A Saskatchewan Wheat Pool elevator was still there in 1982. None are left today.",
-  "cat": "Agriculture",
-  "source": "Grain Elevators of Canada",
-  "source_url": "https://grainelevators.ca/saskatchewan/rush-lake"
- },
- {
-  "town": "tessier-sk",
+  "town": "heward-sk",
   "year": 1911,
   "label": "1911",
-  "title": "The 1911 census counts 264 people at Tessier",
-  "body": "The 1911 census counted 264 people at Tessier, two years after it became a village.",
+  "title": "The 1911 census counts 132 people at Heward",
+  "body": "The 1911 census counted 132 people at Heward. Ten years later there were 91.",
   "cat": "Town life",
-  "source": "HGIS Canada, 1911 census",
-  "source_url": "https://jimclifford.ca/hgiscanada/places/sk/tessier-vl-sk208050-1911/"
+  "source": "HGIS Canada, 1911 and 1921 censuses",
+  "source_url": "https://jimclifford.ca/hgiscanada/places/sk/heward-vl-sk171035/"
  },
  {
-  "town": "brownlee-sk",
-  "year": 1921,
-  "label": "1921",
-  "title": "The 1921 census counts 165 people at Brownlee",
-  "body": "The 1921 census counted 165 people at Brownlee.",
+  "town": "fairlight-sk",
+  "year": 1909,
+  "label": "1909 or 1910",
+  "title": "Henry Hyde names Fairlight",
+  "body": "Henry Hyde is said to have named the village for Fairlight in East Sussex, England, where he was baptized in 1856. He became its first postmaster.",
+  "cat": "People",
+  "source": "Maryfield & District local history",
+  "source_url": "https://www.towntales.ca/maryfield-sk"
+ },
+ {
+  "town": "fairlight-sk",
+  "year": 1978,
+  "label": "1978",
+  "title": "The Fairlight Hotel burns",
+  "body": "The Fairlight Hotel burned in 1978.",
+  "cat": "Disasters",
+  "source": "Hotel Histories (Saskatchewan hotel fires)",
+  "source_url": "https://hotelhistories.blogspot.com/2011/02/hotel-fires-redux.html"
+ },
+ {
+  "town": "killaly-sk",
+  "year": 1981,
+  "label": "November 11, 1981",
+  "title": "The Killaly Hotel burns",
+  "body": "The Killaly Hotel burned on November 11, 1981.",
+  "cat": "Disasters",
+  "source": "Hotel Histories (Saskatchewan hotel fires)",
+  "source_url": "https://hotelhistories.blogspot.com/2011/02/hotel-fires-redux.html"
+ },
+ {
+  "town": "lancer-sk",
+  "year": 1958,
+  "label": "1958",
+  "title": "The Lancer Hotel burns",
+  "body": "The Lancer Hotel burned in 1958.",
+  "cat": "Disasters",
+  "source": "Hotel Histories (Saskatchewan hotel fires)",
+  "source_url": "https://hotelhistories.blogspot.com/2011/02/hotel-fires-redux.html"
+ },
+ {
+  "town": "mendham-sk",
+  "year": 1997,
+  "label": "April 1997",
+  "title": "The Mendham Country Inn burns",
+  "body": "The Mendham Country Inn burned in April 1997.",
+  "cat": "Disasters",
+  "source": "Hotel Histories (Saskatchewan hotel fires)",
+  "source_url": "https://hotelhistories.blogspot.com/2011/02/hotel-fires-redux.html"
+ },
+ {
+  "town": "markinch-sk",
+  "year": 1930,
+  "label": "March 3, 1930",
+  "title": "The Markinch Hotel burns",
+  "body": "The Markinch Hotel burned on March 3, 1930.",
+  "cat": "Disasters",
+  "source": "Hotel Histories (Saskatchewan hotel fires)",
+  "source_url": "https://hotelhistories.blogspot.com/2011/02/hotel-fires-redux.html"
+ },
+ {
+  "town": "spalding-sk",
+  "year": 1922,
+  "label": "1922",
+  "title": "The Spalding Hotel burns",
+  "body": "The Spalding Hotel burned in 1922.",
+  "cat": "Disasters",
+  "source": "Hotel Histories (Saskatchewan hotel fires)",
+  "source_url": "https://hotelhistories.blogspot.com/2011/02/hotel-fires-redux.html"
+ },
+ {
+  "town": "netherhill-sk",
+  "year": 1912,
+  "label": "About 1912",
+  "title": "The Netherhill school is built",
+  "body": "Netherhill's brick school was most likely built in 1912, and it was made bigger a couple of years later.",
+  "cat": "Schools",
+  "source": "BIGDoer",
+  "source_url": "https://www.bigdoer.com/?p=68058"
+ },
+ {
+  "town": "netherhill-sk",
+  "year": 1965,
+  "label": "Mid-1960s",
+  "title": "The school closes",
+  "body": "Netherhill's school closed in the mid-1960s. The Odd Fellows took over the building, and later a farmer stored grain in it. It was still standing in 2015.",
+  "cat": "Schools",
+  "source": "BIGDoer",
+  "source_url": "https://www.bigdoer.com/?p=68058"
+ },
+ {
+  "town": "hudson-bay-sk",
+  "year": 1909,
+  "label": "1909",
+  "title": "Etoimami becomes Hudson Bay Junction",
+  "body": "The village was incorporated in 1907 under the name Etoimami. It was renamed Hudson Bay Junction in 1909.",
+  "cat": "Settlement",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/hudson_bay.html"
+ },
+ {
+  "town": "hudson-bay-sk",
+  "year": 1929,
+  "label": "1929",
+  "title": "The railway to Churchill is finished",
+  "body": "The Hudson Bay Railway was completed to Churchill, Manitoba, in 1929.",
+  "cat": "Railway",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/hudson_bay.html"
+ },
+ {
+  "town": "hudson-bay-sk",
+  "year": 1948,
+  "label": "1948",
+  "title": "Canada's first plywood plant opens",
+  "body": "The Encyclopedia of Saskatchewan says the first plywood plant in Canada was built at Hudson Bay in 1948. A waferboard plant followed in 1961.",
+  "cat": "Businesses",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/hudson_bay.html"
+ },
+ {
+  "town": "hudson-bay-sk",
+  "year": 1966,
+  "label": "1966",
+  "title": "Hudson Bay has 1,957 people",
+  "body": "The town had 1,957 people in 1966, up from 793 in 1946. The railway gave work to about 100 of them.",
   "cat": "Town life",
-  "source": "HGIS Canada, 1921 census",
-  "source_url": "https://jimclifford.ca/hgiscanada/places/sk/brownlee-vl-sk177033-1921/"
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/hudson_bay.html"
+ },
+ {
+  "town": "lake-country-bc",
+  "year": 2013,
+  "label": "August 16, 2013",
+  "title": "The new Highway 97 opens",
+  "body": "A new four-lane stretch of Highway 97 opened between Winfield and Oyama on August 16, 2013. It replaced a two-lane road.",
+  "cat": "Town life",
+  "source": "Wikipedia: Lake Country",
+  "source_url": "https://en.wikipedia.org/wiki/Lake_Country,_British_Columbia"
+ },
+ {
+  "town": "north-saanich-bc",
+  "year": 1954,
+  "label": "1954",
+  "title": "Residents ask for a fire district",
+  "body": "By 1954 North Saanich had no municipal government of its own. Its 2,865 residents asked to form a fire prevention district.",
+  "cat": "Town life",
+  "source": "Wikipedia: North Saanich",
+  "source_url": "https://en.wikipedia.org/wiki/North_Saanich"
+ },
+ {
+  "town": "central-saanich-bc",
+  "year": 1982,
+  "label": "1982",
+  "title": "Potato growing is banned",
+  "body": "Potato growing east of West Saanich Road was banned in 1982 because of a pest called the golden nematode.",
+  "cat": "Agriculture",
+  "source": "Wikipedia: Central Saanich",
+  "source_url": "https://en.wikipedia.org/wiki/Central_Saanich"
  }
 ]
