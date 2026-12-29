@@ -72,8 +72,25 @@ const cemName = (m, cems) => (cems.find((c) => c.id === m.cemetery_id) || {}).na
 // and QR plaques but are noindex,follow and left out of the sitemap. Bad imported ids (150+ chars) never index.
 const indexable = (m, h, photo, contribs = []) => String(m.id).length <= 150 && (m.has_content === true || !!h || !!photo || contribs.length > 0);
 
+// Dec 29 2026: search engines read tens of thousands of memorial pages a day, and each one asked the database
+// for the same town, cemetery and surname lists again. Keep those answers for 5 minutes in this server's memory.
+// Only good, non-empty answers are kept (a failure or "nothing found" is asked again), and the store is capped.
+const KEEP_MS = 5 * 60 * 1000, KEEP_MAX = 2000;
+const kept = new Map();
+async function remember(path, opts) {
+  const hit = kept.get(path);
+  if (hit && Date.now() - hit.at < KEEP_MS) return hit.rows;
+  const rows = await q(path, opts);
+  kept.delete(path);
+  if (rows.length) {
+    if (kept.size >= KEEP_MAX) kept.delete(kept.keys().next().value); // drop the oldest
+    kept.set(path, { at: Date.now(), rows });
+  }
+  return rows;
+}
+
 async function loadTown(slug) {
-  const rows = await q(`towns?slug=eq.${encodeURIComponent(slug)}&hidden=eq.false&select=slug,name,prov`);
+  const rows = await remember(`towns?slug=eq.${encodeURIComponent(slug)}&hidden=eq.false&select=slug,name,prov`);
   return rows[0] || null;
 }
 
@@ -346,13 +363,14 @@ ${cfg.link ? `<p class="hint">Want to add a video? Video links come with the <a 
 async function keepGoing(m, town, cem) {
   const words = String(m.name || '').replace(/\([^)]*\)|"[^"]*"/g, ' ').replace(/,?\s+(jr|sr|ii|iii|iv)\.?$/i, '').trim().split(/\s+/);
   const last = words.length > 1 ? words[words.length - 1].replace(/[^A-Za-zÀ-ÿ'-]/g, '') : '';
-  const base = `memorials?status=eq.published&id=neq.${encodeURIComponent(m.id)}&select=id,town,name,birth_date_label,death_date_label`;
+  const base = 'memorials?status=eq.published&select=id,town,name,birth_date_label,death_date_label';
   const named = last.length > 1 ? `&name=ilike.${encodeURIComponent('* ' + last)}` : '';
   const none = () => [];
   const [here, near, away] = await Promise.all([
-    named ? q(`${base}&town=eq.${encodeURIComponent(town.slug)}${named}&order=name&limit=8`).catch(none) : [],
+    // asks for one extra, then leaves this person out, so everyone with the surname shares the same answer
+    named ? remember(`${base}&town=eq.${encodeURIComponent(town.slug)}${named}&order=name,id&limit=9`).then((r) => r.filter((x) => x.id !== m.id).slice(0, 8)).catch(none) : [],
     m.cemetery_id ? q(`${base}&cemetery_id=eq.${encodeURIComponent(m.cemetery_id)}&name=gt.${encodeURIComponent(m.name)}&order=name&limit=5`).catch(none) : [],
-    named ? q(`${base}&town=neq.${encodeURIComponent(town.slug)}${named}&order=has_content.desc&limit=6`, { timeout: 2500 }).catch(none) : [],
+    named ? remember(`${base}&town=neq.${encodeURIComponent(town.slug)}${named}&order=has_content.desc&limit=6`, { timeout: 2500 }).catch(none) : [],
   ]);
   const townName = (s) => String(s).replace(/-[a-z]{2}$/, '').replace(/(^|-)([a-z])/g, (x, a, b) => (a ? ' ' : '') + b.toUpperCase());
   const list = (title, rows, showTown) => rows.length ? `<h3>${esc(title)}</h3><ul>${rows.map((r) => `<li><a href="/${esc(r.town)}/remembrance/${encodeURIComponent(r.id)}">${esc(r.name)}</a>${showTown ? ` <span class="muted">${esc(townName(r.town))}</span>` : ''}</li>`).join('')}</ul>` : '';
@@ -375,7 +393,7 @@ async function memorialPage(req, res, town, id, url) {
     return notFound(res, 'This remembrance record may be waiting for review, or the link may be mistyped.');
   }
   const h = hrows[0] || null;
-  const cems = m.cemetery_id ? await q(`cemeteries?id=eq.${encodeURIComponent(m.cemetery_id)}&select=*`) : [];
+  const cems = m.cemetery_id ? await remember(`cemeteries?id=eq.${encodeURIComponent(m.cemetery_id)}&select=*`) : [];
   const cem = cems[0] || null;
   const cn = cem ? cem.name : (m.cemetery_name || '');
   const prov = PROV[town.prov] || town.prov;
