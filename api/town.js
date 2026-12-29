@@ -6,6 +6,7 @@ const { getTowns } = require('./_towns');
 
 const { getApp } = require('./_app');
 const loadApp = getApp;
+const { oldNames, titleName } = require('./_oldnames');
 
 function strip(html, re) { return html.replace(re, ''); }
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -52,7 +53,8 @@ module.exports = async (req, res) => {
   const canonical = SITE + pagePath;
   const title = isArchive
     ? `${name}, ${provName} Archive — Old Photos, Stories and Clippings | TownTales`
-    : `${name}, ${provName} — History, Archive and Timeline | TownTales`;
+    : oldNames(slug).length ? `${esc(titleName(slug, town.name))}, ${provName} — History | TownTales`
+      : `${name}, ${provName} — History, Archive and Timeline | TownTales`;
   const desc = isArchive
     ? `Browse old photos, stories and newspaper clippings from ${name}, ${provName}, shared by the people who lived there. Add your own to the archive.`
     : `${name}, ${provName} history: old photos, stories, clippings and a timeline built from what locals share. Have something from ${name}? Add it.`;

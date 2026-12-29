@@ -12,6 +12,7 @@
 const page = require('./page');
 const MS = require('./_milestones');
 const { getApp } = require('./_app');
+const ON = require('./_oldnames');
 
 const SITE = 'https://www.towntales.ca';
 const ARCHIVE_MIN = 25; // the town page shows this many archive items in full
@@ -145,6 +146,7 @@ function townBody(town, timeline, items, archive, cems, clips, teams, towns) {
   const provHref = '/province/' + provSlug(town.prov);
   let h = '<section class="wrap stack" id="ssr-town"><p class="small"><a href="/">TownTales</a> › <a href="' + provHref + '">' + esc(prov) + '</a> › ' + esc(town.name) + '</p>' +
     '<h1>' + esc(town.name) + ', ' + esc(prov) + (archive ? ' — Archive' : '') + '</h1>';
+  if (ON.oldNames(town.slug).length) h += '<p><b>This page includes ' + esc(ON.list(ON.oldNames(town.slug))) + '.</b></p>';
   if (!archive) {
     h += '<p>A community-built history of ' + esc(town.name) + ', ' + esc(prov) + ': ' + timeline.length + ' timeline entries and ' + items.length + ' archive items so far. <a href="/' + esc(town.slug) + '/archive">Browse the full archive</a>.</p>';
     if (timeline.length) {

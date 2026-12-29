@@ -2,6 +2,7 @@
 //   /province          → all 13 provinces and territories
 //   /province/<name>   → e.g. /province/saskatchewan: settlement overview, province-wide topics, index of its towns
 // Overview and topics come from the `provinces` table (content supplied later). Anything without a source is not shown.
+const ON = require('./_oldnames');
 const { SITE, PROV, PROV_SLUG, esc, q, page, send, notFound } = require('./_shell');
 const { regionIcon } = require('./_icons');
 const MK = require('./_markers');
@@ -69,7 +70,7 @@ async function provPage(res, code) {
       const l = (t.name.normalize('NFKD').charAt(0) || '#').toUpperCase();
       const first = i === 0 || (towns[i - 1].name.normalize('NFKD').charAt(0) || '#').toUpperCase() !== l;
       const ms = MS.milestone(t.est, year);
-      return `<li${first ? ` id="t-${esc(l)}"` : ''}>${MK.mark(t.place_kind)}<a href="/${esc(t.slug)}">${esc(t.name)}</a>${ms ? ' ' + MS.badge(ms, year) : ''}</li>`;
+      return `<li${first ? ` id="t-${esc(l)}"` : ''}>${MK.mark(t.place_kind)}<a href="/${esc(t.slug)}">${esc(t.name)}</a>${ON.oldNames(t.slug).length ? ` <span class="muted small">includes ${esc(ON.list(ON.oldNames(t.slug)))}</span>` : ''}${ms ? ' ' + MS.badge(ms, year) : ''}</li>`;
     }).join('')}</ul>`
     : `<div class="empty">No ${esc(name)} towns are on TownTales yet. Yours could be the first.</div>`;
 
