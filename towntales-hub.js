@@ -49,6 +49,23 @@
     ["Remove something", "Hi, thanks for letting us know. We've taken it down."],
     ["Printed book timing", "Hi, printed books are made after you order and take 4 to 6 weeks to arrive. If yours arrives damaged or misprinted, email us photos within 14 days of delivery and we'll arrange a replacement copy."],
   ];
+  // Can it go in the book? (Dec 29 2026) Visitors' photos and documents already on the site, under the review queue.
+  var OWNS = { own: "Theirs or their family's", permission: "The owner said yes", found: "Found online or in a book", unsure: "Not sure" };
+  var queueBefore = A.queue;
+  A.queue = function () {
+    var html = queueBefore();
+    if (!LIVE || !key()) return html;
+    var head = '<section id="tt-rights" class="stack" style="margin-top:28px"><h2>Already on the site: can it go in the book?</h2><p class="small muted">Photos and documents people sent. Print only the ones marked OK. Change one when the owner answers you.</p>';
+    var n = need("book-rights"); if (n) return html + head + n + "</section>";
+    var list = data["book-rights"].items;
+    return html + head + (list.length ? list.map(function (i) {
+      var id = esc(i.id);
+      return '<div class="qitem"><div class="top"><h3>' + esc(i.title) + "</h3><span>" + (i.book_ok ? '<span class="pill doc">OK for the book</span>' : '<span class="pill tta-ask">Ask first</span>') + "</span></div>" +
+        '<p class="small">' + esc(i.town_name) + " · from " + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "<br>Whose: " + (OWNS[i.owner_rights] || "Not asked") + (i.source ? " · " + esc(i.source) : "") +
+        (/^https?:/i.test(i.source_url || "") ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener noreferrer">link they gave</a>' : "") + (/^https:/i.test(i.image_url || "") ? ' · <a href="' + esc(i.image_url) + '" target="_blank" rel="noopener noreferrer">see it</a>' : "") + "</p>" +
+        '<div class="btns"><button class="btn sm alt" data-hub="br-set" data-id="' + id + '" data-v="' + (i.book_ok ? 0 : 1) + '">' + (i.book_ok ? "Change to ask first" : "The owner said yes") + "</button></div></div>";
+    }).join("") : '<div class="empty">Nothing yet.</div>') + "</section>";
+  };
   // Photos Muse found (Dec 28 2026): nothing here is public until Approve is pressed.
   function foundPhotos() {
     var n = need("photos"), head = '<section id="tt-found" class="stack"><h2>Photos to approve' + (data.photos && data.photos.total ? " (" + data.photos.total + ")" : "") + "</h2>"; if (n) return head + n + "</section>";
@@ -264,6 +281,15 @@
         data.photos.total--; var h = document.querySelector("#tt-found h2"); if (h) h.textContent = "Photos to approve" + (data.photos.total ? " (" + data.photos.total + ")" : "");
         if (card) card.outerHTML = '<p class="small" role="status"><b>' + (yes ? "Approved." : "Declined.") + "</b>" + (yes && !r.copied ? " We couldn't keep our own copy, so it loads from the original site and could disappear later." : "") + "</p>";
       }, function (x) { b.disabled = false; b.textContent = yes ? "Approve" : "Decline"; say("fe-" + id, x.message); });
+    }
+    if (a === "br-set") {
+      var yesBook = b.getAttribute("data-v") === "1";
+      if (yesBook && !confirm("Did the owner say it can be printed in a book that is sold?")) return;
+      b.disabled = true;
+      return api("book-rights-set", { id: id, ok: yesBook }).then(function (r) {
+        var l2 = data["book-rights"].items, k = l2.findIndex(function (x) { return x.id === id; });
+        if (k >= 0) Object.assign(l2[k], r.item); route();
+      }, fail);
     }
     if (a === "l-copy") return copy(link(b.getAttribute("data-t")), b);
     if (a === "rv-open") { rv.open = id; return route(); }
