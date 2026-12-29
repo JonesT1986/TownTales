@@ -1,482 +1,552 @@
 [
  {
-  "town": "brownlee-sk",
-  "year": 1903,
-  "label": "April 1903",
-  "title": "Bob Brown takes the first homestead",
-  "body": "Bob Brown homesteaded the first quarter section at Brownlee in April 1903. That fall he put up a shack and a stable and dug wells.",
+  "town": "cranbrook-bc",
+  "year": 1978,
+  "label": "February 11, 1978",
+  "title": "Flight 314 crashes at the airport",
+  "body": "Pacific Western Airlines Flight 314 crashed at the Cranbrook airport after coming close to hitting a snowplow on the runway. Of the 49 people on board, 42 died.",
+  "cat": "Disasters",
+  "source": "Wikipedia: Cranbrook",
+  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
+ },
+ {
+  "town": "cranbrook-bc",
+  "year": 2000,
+  "label": "2000",
+  "title": "A new arena and pool open",
+  "body": "The city's hockey arena and pool opened in 2000 as the RecPlex. It was later called Western Financial Place.",
+  "cat": "Sports",
+  "source": "Wikipedia: Cranbrook",
+  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
+ },
+ {
+  "town": "cranbrook-bc",
+  "year": 2009,
+  "label": "2009",
+  "title": "The old railway line becomes a trail",
+  "body": "CP Rail began taking up the tracks in 2009 on the line that is now the Rails to Trails route.",
+  "cat": "Railway",
+  "source": "Wikipedia: Cranbrook",
+  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
+ },
+ {
+  "town": "cranbrook-bc",
+  "year": 2019,
+  "label": "2019",
+  "title": "The Bucks replace the Kootenay Ice",
+  "body": "The Kootenay Ice hockey team moved to Winnipeg in 2019. In October of that year the B.C. Hockey League announced a new team for the city, the Cranbrook Bucks.",
+  "cat": "Sports",
+  "source": "Wikipedia: Cranbrook",
+  "source_url": "https://en.wikipedia.org/wiki/Cranbrook,_British_Columbia"
+ },
+ {
+  "town": "comox-bc",
+  "year": 1862,
+  "label": "1862",
+  "title": "The first settlers land from HMS Grappler",
+  "body": "The first settlers approved by the government came on HMS Grappler in 1862. James Robb and his son William were among them.",
   "cat": "Settlement",
-  "source": "The Town of Brownlee (local history blog)",
-  "source_url": "https://slim-grant.blogspot.com/2011/03/town-of-brownlee.html"
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
  },
  {
-  "town": "brownlee-sk",
-  "year": 1906,
-  "label": "1906",
-  "title": "The first post office is called Meedsville",
-  "body": "Brownlee's first post office went by the name Meedsville in 1906 and 1907. The origin of that name is not known. The village took its name from James Brownlee, a CPR superintendent at Moose Jaw.",
-  "cat": "Town life",
-  "source": "The Town of Brownlee (local history blog)",
-  "source_url": "https://slim-grant.blogspot.com/2011/03/town-of-brownlee.html"
- },
- {
-  "town": "brownlee-sk",
-  "year": 1907,
-  "label": "1907",
-  "title": "The first businesses open",
-  "body": "W.J. Wallace opened the first grocery store in 1907. A hardware store, a drugstore, a restaurant, a livery barn and a blacksmith shop started the same year.",
+  "town": "comox-bc",
+  "year": 1874,
+  "label": "1874",
+  "title": "Money is granted for a wharf",
+  "body": "The province gave $3,337 in 1874 to build a wharf at The Landing. The old pier was taken down in 1972.",
   "cat": "Businesses",
-  "source": "The Town of Brownlee (local history blog)",
-  "source_url": "https://slim-grant.blogspot.com/2011/03/town-of-brownlee.html"
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
  },
  {
-  "town": "brownlee-sk",
-  "year": 1908,
-  "label": "1908",
-  "title": "The railway comes through",
-  "body": "The Canadian Pacific Railway reached Brownlee in 1908, the year it became a village.",
-  "cat": "Railway",
-  "source": "The Town of Brownlee (local history blog)",
-  "source_url": "https://slim-grant.blogspot.com/2011/03/town-of-brownlee.html"
- },
- {
-  "town": "brownlee-sk",
-  "year": 1909,
-  "label": "1909",
-  "title": "A wooden schoolhouse is built",
-  "body": "Classes began in a rented building after a school was approved in October 1907. A wooden schoolhouse went up in 1909, and a two-storey brick school followed in 1920.",
-  "cat": "Schools",
-  "source": "The Town of Brownlee (local history blog)",
-  "source_url": "https://slim-grant.blogspot.com/2011/03/town-of-brownlee.html"
- },
- {
-  "town": "brownlee-sk",
-  "year": 1910,
-  "label": "1910",
-  "title": "Brownlee builds its church",
-  "body": "The village's first church was built in 1910. It joined the United Church in 1925 and was moved onto a new foundation in 1955.",
-  "cat": "Churches",
-  "source": "Moose Jaw Today",
-  "source_url": "https://www.moosejawtoday.com/local-news/hundred-year-old-brownlee-church-burns-down-in-windstorm-2444557"
- },
- {
-  "town": "brownlee-sk",
-  "year": 1929,
-  "label": "June 30, 1929",
-  "title": "Fire takes most of Main Street",
-  "body": "A fire that started in the drugstore early in the morning destroyed nearly all of the west side of Main Street. The hotel, the Odd Fellows Hall, the general store and several shops were lost. Only a general store, the doctor's house and the fire hall were left on that side. The damage was put at more than $50,000.",
-  "cat": "Disasters",
-  "source": "The Town of Brownlee (local history blog)",
-  "source_url": "https://slim-grant.blogspot.com/2011/03/town-of-brownlee.html"
- },
- {
-  "town": "brownlee-sk",
-  "year": 2008,
-  "label": "September 23, 2008",
-  "title": "A grain elevator burns",
-  "body": "A privately owned elevator at Brownlee burned on September 23, 2008, likely because of a hot bearing. The grain inside kept burning long afterward.",
-  "cat": "Disasters",
-  "source": "The Town of Brownlee (local history blog)",
-  "source_url": "https://slim-grant.blogspot.com/2011/03/town-of-brownlee.html"
- },
- {
-  "town": "brownlee-sk",
-  "year": 2020,
-  "label": "June 13, 2020",
-  "title": "The old church burns in a windstorm",
-  "body": "A tree branch touched a power line in high winds and set the church roof on fire. The 1910 building had come through the 1929 Main Street fire, but it was lost this time.",
-  "cat": "Disasters",
-  "source": "Moose Jaw Today",
-  "source_url": "https://www.moosejawtoday.com/local-news/hundred-year-old-brownlee-church-burns-down-in-windstorm-2444557"
- },
- {
-  "town": "drinkwater-sk",
-  "year": 1905,
-  "label": "1905",
-  "title": "Dave Willett finishes his big house",
-  "body": "Dave Willett, born on Manitoulin Island in 1873, began a large Edwardian house at Drinkwater in 1904 and finished it in 1905. He also bought the Grandview Hotel next door.",
-  "cat": "Town life",
-  "source": "Moose Jaw Today",
-  "source_url": "https://www.moosejawtoday.com/local-news/drinkwaters-willett-on-wenzel-mansion-wows-the-village-with-rich-history-7415953"
- },
- {
-  "town": "drinkwater-sk",
-  "year": 1937,
-  "label": "1937",
-  "title": "The Grandview Hotel is torn down",
-  "body": "Drinkwater's Grandview Hotel came down in 1937. The Community Centre now stands on the spot.",
-  "cat": "Businesses",
-  "source": "Moose Jaw Today",
-  "source_url": "https://www.moosejawtoday.com/local-news/drinkwaters-willett-on-wenzel-mansion-wows-the-village-with-rich-history-7415953"
- },
- {
-  "town": "drinkwater-sk",
-  "year": 2013,
-  "label": "2013",
-  "title": "The Willett house becomes a heritage property",
-  "body": "The Willett house sat empty and was days from being torn down when Don Lammle bought it. It was given heritage status in 2013.",
-  "cat": "Town life",
-  "source": "Moose Jaw Today",
-  "source_url": "https://www.moosejawtoday.com/local-news/drinkwaters-willett-on-wenzel-mansion-wows-the-village-with-rich-history-7415953"
- },
- {
-  "town": "nelson-bc",
-  "year": 1889,
-  "label": "1889",
-  "title": "The first sawmill gets going",
-  "body": "G.O. Buchanan's mill began cutting lumber in 1889. Wooden buildings soon took the place of the tents along the creek, and lumber later passed mining as the main industry.",
-  "cat": "Businesses",
-  "source": "A Brief History of Nelson, Shawn Lamb",
-  "source_url": "https://nelsonpolice.ca/491/A-Brief-History-of-Nelson"
- },
- {
-  "town": "nelson-bc",
-  "year": 1895,
-  "label": "1895",
-  "title": "An aerial tramway carries ore to the smelter",
-  "body": "A tramway about four and a half miles long was built in 1895 to bring ore down from the Silver King mine to the new smelter. It ran on gravity.",
-  "cat": "Businesses",
-  "source": "A Brief History of Nelson, Shawn Lamb",
-  "source_url": "https://nelsonpolice.ca/491/A-Brief-History-of-Nelson"
- },
- {
-  "town": "nelson-bc",
-  "year": 1899,
-  "label": "December 1899",
-  "title": "Streetcars start running",
-  "body": "The Nelson Electric Tramway Company started regular streetcar service in December 1899. Nelson had the smallest streetcar system in the British Empire.",
-  "cat": "Town life",
-  "source": "Nelson Electric Tramway Society",
-  "source_url": "https://www.nelsonstreetcar.org/wp-content/uploads/2023/02/26a-History-1.pdf"
- },
- {
-  "town": "nelson-bc",
-  "year": 1908,
-  "label": "1908",
-  "title": "The stone courthouse is built",
-  "body": "Nelson's stone courthouse went up in 1908 on the site of the first one. It was listed as a provincial heritage site in 1985.",
-  "cat": "Town life",
-  "source": "Canadian History Ehx",
-  "source_url": "https://canadaehx.com/2021/10/06/the-history-of-nelson"
- },
- {
-  "town": "nelson-bc",
-  "year": 1911,
-  "label": "September 4, 1911",
-  "title": "The smelter burns down",
-  "body": "Fire destroyed the closed smelter on September 4, 1911. It was one of a string of fires set in Nelson over about two weeks.",
-  "cat": "Disasters",
-  "source": "Canadian History Ehx",
-  "source_url": "https://canadaehx.com/2021/10/06/the-history-of-nelson"
- },
- {
-  "town": "nelson-bc",
-  "year": 1927,
-  "label": "September 5, 1927",
-  "title": "The Capitol Theatre opens",
-  "body": "The Capitol Theatre opened on September 5, 1927. It fell into disrepair by the 1940s. A restoration society formed in 1982, and the theatre reopened on April 17, 1988.",
-  "cat": "Town life",
-  "source": "Canadian History Ehx",
-  "source_url": "https://canadaehx.com/2021/10/06/the-history-of-nelson"
- },
- {
-  "town": "nelson-bc",
-  "year": 1945,
-  "label": "August 9, 1945",
-  "title": "Robert Hampton Gray is killed in action",
-  "body": "Robert Hampton Gray, a navy pilot who grew up in Nelson, died attacking Japanese ships at Onagawa Bay on August 9, 1945. He was awarded the Victoria Cross after his death.",
-  "cat": "People",
-  "source": "Canadian History Ehx",
-  "source_url": "https://canadaehx.com/2021/10/06/the-history-of-nelson"
- },
- {
-  "town": "nelson-bc",
-  "year": 1950,
-  "label": "1950",
-  "title": "Notre Dame College begins",
-  "body": "Bishop Martin M. Johnson started Notre Dame College at Nelson in 1950.",
-  "cat": "Schools",
-  "source": "A Brief History of Nelson, Shawn Lamb",
-  "source_url": "https://nelsonpolice.ca/491/A-Brief-History-of-Nelson"
- },
- {
-  "town": "nelson-bc",
-  "year": 1986,
-  "label": "1986",
-  "title": "Roxanne is filmed on Baker Street",
-  "body": "Baker Street, freshly restored, became a film set in 1986 for the movie Roxanne.",
-  "cat": "Town life",
-  "source": "Canadian History Ehx",
-  "source_url": "https://canadaehx.com/2021/10/06/the-history-of-nelson"
- },
- {
-  "town": "rossland-bc",
-  "year": 1896,
-  "label": "December 1896",
-  "title": "The Red Mountain Railway is finished",
-  "body": "D.C. Corbin's Red Mountain Railway was completed in December 1896. F.A. Heinze's railway to the Trail smelter had been running since June.",
-  "cat": "Railway",
-  "source": "Rossland Museum: The Rossland Mines",
-  "source_url": "https://www.rosslandmuseum.ca/mines"
- },
- {
-  "town": "rossland-bc",
-  "year": 1897,
-  "label": "1897",
-  "title": "Electric power reaches town",
-  "body": "West Kootenay Power and Light brought electricity to Rossland in 1897.",
-  "cat": "Town life",
-  "source": "Rossland Museum: The Rossland Mines",
-  "source_url": "https://www.rosslandmuseum.ca/mines"
- },
- {
-  "town": "rossland-bc",
-  "year": 1898,
-  "label": "1898",
-  "title": "Rossland hosts the first Canadian ski championships",
-  "body": "The championships were part of the town's first Winter Carnival in 1898. Olaus Jeldness, a Norwegian mining man, won both the downhill and the jumping. He won both again in each of the next two years.",
-  "cat": "Sports",
-  "source": "Rossland Museum: Skiing in Rossland and Area",
-  "source_url": "https://rosslandmuseum.ca/ski-history"
- },
- {
-  "town": "rossland-bc",
-  "year": 1929,
-  "label": "1929",
-  "title": "The big mines close",
-  "body": "Rossland's high-producing mines shut down in 1929. The Le Roi alone had given up about 24 million grams of gold.",
-  "cat": "Businesses",
-  "source": "Rossland Museum: The Rossland Mines",
-  "source_url": "https://www.rosslandmuseum.ca/mines"
- },
- {
-  "town": "rossland-bc",
-  "year": 1947,
-  "label": "December 16, 1947",
-  "title": "The Red Mountain chairlift makes its first run",
-  "body": "The Trail and Rossland ski clubs joined to form the Red Mountain Ski Club in 1947. The first ride on the club's new chairlift was on December 16.",
-  "cat": "Sports",
-  "source": "Rossland Museum: Skiing in Rossland and Area",
-  "source_url": "https://rosslandmuseum.ca/ski-history"
- },
- {
-  "town": "rossland-bc",
-  "year": 1967,
-  "label": "1967",
-  "title": "The Rossland Museum opens",
-  "body": "The museum opened in 1967 on the site of the Black Bear mine. Visitors could tour the mine underground until 2009, when the tours stopped for safety reasons.",
-  "cat": "Town life",
-  "source": "Rossland Museum: The Rossland Mines",
-  "source_url": "https://www.rosslandmuseum.ca/mines"
- },
- {
-  "town": "rossland-bc",
-  "year": 1968,
-  "label": "1968",
-  "title": "The World Cup comes to Red Mountain",
-  "body": "The Red Mountain club hosted Canada's first World Cup ski race in 1968. Nancy Greene won the giant slalom and secured her second World Cup title.",
-  "cat": "Sports",
-  "source": "Rossland Museum: Skiing in Rossland and Area",
-  "source_url": "https://rosslandmuseum.ca/ski-history"
- },
- {
-  "town": "prince-rupert-bc",
-  "year": 1906,
-  "label": "February 1906",
-  "title": "A contest names the new city",
-  "body": "The railway held a contest to name its new port. Prince Rupert was chosen in February 1906.",
-  "cat": "Settlement",
-  "source": "City of Prince Rupert",
-  "source_url": "https://www.princerupert.ca/node/93"
- },
- {
-  "town": "prince-rupert-bc",
-  "year": 1912,
-  "label": "1912",
-  "title": "The cold storage plant opens",
-  "body": "The Canadian Fish and Cold Storage plant opened in 1912. Prince Rupert came to be called the Halibut Capital of the World.",
-  "cat": "Businesses",
-  "source": "City of Prince Rupert",
-  "source_url": "https://www.princerupert.ca/node/93"
- },
- {
-  "town": "prince-rupert-bc",
-  "year": 1914,
-  "label": "April 9, 1914",
-  "title": "The first through train arrives",
-  "body": "The first train to come all the way from Winnipeg pulled in on April 9, 1914. Charles Hays, the railway president who picked the site, had died on the Titanic two years earlier.",
-  "cat": "Railway",
-  "source": "City of Prince Rupert",
-  "source_url": "https://www.princerupert.ca/node/93"
- },
- {
-  "town": "prince-rupert-bc",
-  "year": 1915,
-  "label": "1915",
-  "title": "The drydock and shipyard are finished",
-  "body": "The Grand Trunk Pacific completed a drydock and shipyard in 1915. Canadian National took it over later, and it ran until 1954.",
-  "cat": "Businesses",
-  "source": "City of Prince Rupert",
-  "source_url": "https://www.princerupert.ca/node/93"
- },
- {
-  "town": "prince-rupert-bc",
-  "year": 1939,
-  "label": "1939 to 1945",
-  "title": "The war fills the city",
-  "body": "Thousands of American and Canadian troops were stationed at Prince Rupert during the Second World War, and the population passed 21,000. The U.S. Army shipped supplies through the port.",
-  "cat": "Military",
-  "source": "City of Prince Rupert",
-  "source_url": "https://www.princerupert.ca/node/93"
- },
- {
-  "town": "prince-rupert-bc",
-  "year": 1951,
-  "label": "1951",
-  "title": "A pulp mill opens on Watson Island",
-  "body": "The mill started up in 1951 and ran for almost 50 years. It closed for good in 2004.",
-  "cat": "Businesses",
-  "source": "City of Prince Rupert",
-  "source_url": "https://www.princerupert.ca/node/93"
- },
- {
-  "town": "prince-rupert-bc",
-  "year": 1977,
-  "label": "1977",
-  "title": "Fairview Terminal opens",
-  "body": "Fairview, the city's first deep-sea terminal, opened in 1977. It became a container port in 2007.",
-  "cat": "Businesses",
-  "source": "City of Prince Rupert",
-  "source_url": "https://www.princerupert.ca/node/93"
- },
- {
-  "town": "powell-river-bc",
-  "year": 1911,
-  "label": "1911",
-  "title": "The Rodmay Hotel and the first hospital go up",
-  "body": "The Rodmay Hotel and Henderson House, the first hospital, both date from 1911. They are now protected heritage buildings.",
-  "cat": "Town life",
-  "source": "City of Powell River: Heritage Planning",
-  "source_url": "https://powellriver.ca/pages/heritage-planning"
- },
- {
-  "town": "powell-river-bc",
-  "year": 1911,
-  "label": "1911",
-  "title": "The company opens a library",
-  "body": "The Powell River Company opened a library for its workers in 1911, in the same building as the school. It moved to the basement of Dwight Hall in 1927 and stayed there for more than five decades.",
-  "cat": "Town life",
-  "source": "qathet Living, October 2022",
-  "source_url": "https://issuu.com/powellriverliving/docs/2210_october_2022/s/17025494"
- },
- {
-  "town": "powell-river-bc",
-  "year": 1927,
-  "label": "1927",
-  "title": "Dwight Hall is built",
-  "body": "Dwight Hall, the company town's community hall and dance hall, was built in 1927.",
-  "cat": "Town life",
-  "source": "City of Powell River: Heritage Planning",
-  "source_url": "https://powellriver.ca/pages/heritage-planning"
- },
- {
-  "town": "powell-river-bc",
-  "year": 1928,
-  "label": "1928",
-  "title": "The Patricia Theatre gets its present building",
-  "body": "The Patricia Theatre moved into its present building in 1928. The first theatre dated from 1913.",
-  "cat": "Town life",
-  "source": "City of Powell River: Heritage Planning",
-  "source_url": "https://powellriver.ca/pages/heritage-planning"
- },
- {
-  "town": "powell-river-bc",
-  "year": 1995,
-  "label": "July 6, 1995",
-  "title": "The Townsite becomes a national historic site",
-  "body": "The old company town was named a national historic site on July 6, 1995. It is a well-kept example of a planned single-industry town, with about 400 homes, nearly all built before 1940.",
-  "cat": "Town life",
-  "source": "Parks Canada",
-  "source_url": "https://www.pc.gc.ca/apps/dfhd/page_nhs_eng.aspx?id=842"
- },
- {
-  "town": "powell-river-bc",
-  "year": 2022,
-  "label": "February 2022",
-  "title": "The paper mill closes",
-  "body": "The mill shut down indefinitely in February 2022, after about 110 years.",
-  "cat": "Businesses",
-  "source": "qathet Living, October 2022",
-  "source_url": "https://issuu.com/powellriverliving/docs/2210_october_2022/s/17025494"
- },
- {
-  "town": "truro-ns",
-  "year": 1855,
-  "label": "1855",
-  "title": "Nova Scotia's teacher training school opens",
-  "body": "The Provincial Normal School opened at Truro in 1855 to train teachers. It later became the Nova Scotia Teachers College and closed in 1997.",
-  "cat": "Schools",
-  "source": "The Canadian Encyclopedia",
-  "source_url": "https://www.thecanadianencyclopedia.ca/en/article/truro/"
- },
- {
-  "town": "truro-ns",
-  "year": 1858,
-  "label": "December 1858",
-  "title": "The railway from Halifax arrives",
-  "body": "The Nova Scotia Railway opened its line from Richmond, in Halifax's North End, to Truro in December 1858.",
-  "cat": "Railway",
-  "source": "Wikipedia: Truro station",
-  "source_url": "https://en.wikipedia.org/wiki/Truro_station_(Nova_Scotia)"
- },
- {
-  "town": "truro-ns",
-  "year": 1870,
-  "label": "1870",
-  "title": "The woollen mill that became Stanfield's starts",
-  "body": "The mill that became Stanfield's was set up in 1870. It is the town's oldest surviving industry.",
-  "cat": "Businesses",
-  "source": "The Canadian Encyclopedia",
-  "source_url": "https://www.thecanadianencyclopedia.ca/en/article/truro/"
- },
- {
-  "town": "truro-ns",
+  "town": "comox-bc",
   "year": 1877,
   "label": "1877",
-  "title": "A bigger Normal College is built",
-  "body": "The first teacher training school had become too small by the 1870s. A new three-storey brick building was started in 1877, and it still stands on Prince Street.",
+  "title": "The first school is built",
+  "body": "A one-room school for grades 1 to 8 went up on Anderton Road in 1877. A new Comox school replaced it in 1927.",
   "cat": "Schools",
-  "source": "Parks Canada",
-  "source_url": "https://pc.gc.ca/apps/DFHD/page_nhs_eng.aspx?id=15512"
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
  },
  {
-  "town": "truro-ns",
-  "year": 1901,
-  "label": "1901",
-  "title": "The Science Building is finished",
-  "body": "The teacher training school's Science Building was built in 1900 and 1901, after a fire in 1898 destroyed its science rooms in Bible Hill. It is now the Colchester Historical Museum.",
-  "cat": "Schools",
-  "source": "Canadian Register of Historic Places",
-  "source_url": "https://www.historicplaces.ca/en/rep-reg/place-lieu.aspx?id=2165"
+  "town": "comox-bc",
+  "year": 1880,
+  "label": "1880",
+  "title": "Rodello's store burns",
+  "body": "Rodello's store, beside the wharf, burned down in 1880. It was open again in 1882.",
+  "cat": "Disasters",
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
  },
  {
-  "town": "truro-ns",
-  "year": 1905,
-  "label": "February 14, 1905",
-  "title": "The agricultural college opens",
-  "body": "The Nova Scotia Agricultural College officially opened on February 14, 1905, with its farm next door in Bible Hill.",
-  "cat": "Schools",
-  "source": "Dalhousie University",
-  "source_url": "https://dal.ca/faculty/agriculture/about/history/our-story.html"
+  "town": "comox-bc",
+  "year": 1913,
+  "label": "1913",
+  "title": "Four Sisters start St. Joseph's Hospital",
+  "body": "Four Sisters of St. Joseph came from Toronto and founded the hospital in 1913 or 1914. It gave acute care until a new hospital opened in Courtenay in 2017.",
+  "cat": "Town life",
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
  },
  {
-  "town": "truro-ns",
-  "year": 1916,
-  "label": "First World War",
-  "title": "The No. 2 Construction Battalion is based here",
-  "body": "The largest Black military unit in Canadian history had its headquarters at Truro during the First World War. Its chaplain, Rev. William Andrew White, was minister of Zion United Baptist Church in Truro.",
+  "town": "comox-bc",
+  "year": 1929,
+  "label": "1929",
+  "title": "The Filbergs build a lodge on the bay",
+  "body": "R.J. Filberg and his wife had a summer lodge built on Comox Bay in 1929, and they moved in for good in 1935. After his death in 1977 it became the Filberg Heritage Lodge and Park.",
+  "cat": "Town life",
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
+ },
+ {
+  "town": "comox-bc",
+  "year": 1940,
+  "label": "1940",
+  "title": "A navy training base opens on Goose Spit",
+  "body": "The base was built in 1940. It became a cadet training centre in 1954 and was named HMCS Quadra in 1956.",
   "cat": "Military",
-  "source": "The Canadian Encyclopedia",
-  "source_url": "https://www.thecanadianencyclopedia.ca/en/article/truro/"
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
+ },
+ {
+  "town": "comox-bc",
+  "year": 1942,
+  "label": "1942",
+  "title": "The air base is built",
+  "body": "The Comox air base was built after the attack on Pearl Harbor, and the Royal Canadian Air Force took it over in 1943. It closed after the war and opened again in 1952.",
+  "cat": "Military",
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
+ },
+ {
+  "town": "comox-bc",
+  "year": 2011,
+  "label": "2011",
+  "title": "Fire destroys the Lorne Hotel",
+  "body": "The Lorne Hotel burned in 2011. The town had lost another old hotel, the Elk, to fire in 1972.",
+  "cat": "Disasters",
+  "source": "Wikipedia: Comox",
+  "source_url": "https://en.wikipedia.org/wiki/Comox,_British_Columbia"
+ },
+ {
+  "town": "parksville-bc",
+  "year": 1791,
+  "label": "1791",
+  "title": "Spanish explorers reach the coast",
+  "body": "The Spanish were the first Europeans to explore this stretch of coast, in 1791. George Vancouver's British ships came soon after.",
+  "cat": "Events",
+  "source": "Wikipedia: Parksville",
+  "source_url": "https://en.wikipedia.org/wiki/Parksville,_British_Columbia"
+ },
+ {
+  "town": "parksville-bc",
+  "year": 1978,
+  "label": "1978",
+  "title": "Parksville becomes a town",
+  "body": "Parksville went from village to town in the spring of 1978. It became a city in the 1980s.",
+  "cat": "Settlement",
+  "source": "Wikipedia: Parksville",
+  "source_url": "https://en.wikipedia.org/wiki/Parksville,_British_Columbia"
+ },
+ {
+  "town": "parksville-bc",
+  "year": 1982,
+  "label": "1982",
+  "title": "Beachfest and its sandcastles begin",
+  "body": "The Parksville Beachfest sandcastle competition started in 1982.",
+  "cat": "Events",
+  "source": "Wikipedia: Parksville",
+  "source_url": "https://en.wikipedia.org/wiki/Parksville,_British_Columbia"
+ },
+ {
+  "town": "enderby-bc",
+  "year": 1866,
+  "label": "1866",
+  "title": "Alexander Leslie Fortune settles here",
+  "body": "Alexander Leslie Fortune, the area's first white settler, arrived in 1866.",
+  "cat": "Settlement",
+  "source": "Wikipedia: Enderby",
+  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
+ },
+ {
+  "town": "enderby-bc",
+  "year": 1887,
+  "label": "1887",
+  "title": "The Shuswap River floods",
+  "body": "A heavy snowmelt sent the Shuswap River over its banks in 1887.",
+  "cat": "Disasters",
+  "source": "Wikipedia: Enderby",
+  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
+ },
+ {
+  "town": "enderby-bc",
+  "year": 1921,
+  "label": "1921",
+  "title": "Enderby builds its first arena",
+  "body": "The original arena was built in 1921. When a new steel-framed one opened in 1975, the old building became a curling rink.",
+  "cat": "Sports",
+  "source": "Wikipedia: Enderby",
+  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
+ },
+ {
+  "town": "enderby-bc",
+  "year": 2015,
+  "label": "February 17, 2015",
+  "title": "An Enderby beagle wins Westminster",
+  "body": "Miss P, a four-year-old beagle from Enderby, was named Best in Show at the Westminster Kennel Club dog show in New York.",
+  "cat": "Events",
+  "source": "Wikipedia: Enderby",
+  "source_url": "https://en.wikipedia.org/wiki/Enderby,_British_Columbia"
+ },
+ {
+  "town": "armstrong-bc",
+  "year": 1921,
+  "label": "1921",
+  "title": "The province's first central school opens",
+  "body": "The Armstrong Spallumcheen Consolidated School opened in 1921 and took in pupils from about 13 one-room schools. It was the first of its kind in British Columbia.",
+  "cat": "Schools",
+  "source": "Wikipedia: Armstrong",
+  "source_url": "https://en.wikipedia.org/wiki/Armstrong,_British_Columbia"
+ },
+ {
+  "town": "armstrong-bc",
+  "year": 1983,
+  "label": "1983",
+  "title": "Highland Park Elementary opens",
+  "body": "Highland Park Elementary opened in 1983 because the town needed more classroom space.",
+  "cat": "Schools",
+  "source": "Wikipedia: Armstrong",
+  "source_url": "https://en.wikipedia.org/wiki/Armstrong,_British_Columbia"
+ },
+ {
+  "town": "armstrong-bc",
+  "year": 2004,
+  "label": "February 2004",
+  "title": "The cheese plant closes",
+  "body": "Armstrong had made cheese for more than 100 years when the plant closed in February 2004. Seventy-three people lost their jobs. Saputo had owned the plant since the year before.",
+  "cat": "Businesses",
+  "source": "Wikipedia: Armstrong",
+  "source_url": "https://en.wikipedia.org/wiki/Armstrong,_British_Columbia"
+ },
+ {
+  "town": "duncan-bc",
+  "year": 1921,
+  "label": "1921",
+  "title": "Queen Margaret's School is founded",
+  "body": "Queen Margaret's School opened at Duncan in 1921.",
+  "cat": "Schools",
+  "source": "Wikipedia: Duncan",
+  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
+ },
+ {
+  "town": "duncan-bc",
+  "year": 1969,
+  "label": "1969",
+  "title": "Chinatown is torn down",
+  "body": "Duncan's Chinatown was the social centre for Chinese families across the valley in the early 1900s. The city tore the buildings down in 1969 to make room for law courts.",
+  "cat": "Town life",
+  "source": "Wikipedia: Duncan",
+  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
+ },
+ {
+  "town": "duncan-bc",
+  "year": 1978,
+  "label": "June 1978",
+  "title": "Voters say no to joining North Cowichan",
+  "body": "A vote on reuniting Duncan with North Cowichan was defeated in June 1978.",
+  "cat": "Events",
+  "source": "Wikipedia: Duncan",
+  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
+ },
+ {
+  "town": "duncan-bc",
+  "year": 1985,
+  "label": "1985",
+  "title": "Duncan becomes the City of Totems",
+  "body": "Duncan took the official name City of Totems in 1985, for the totem poles that stand around the city.",
+  "cat": "Town life",
+  "source": "Wikipedia: Duncan",
+  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
+ },
+ {
+  "town": "duncan-bc",
+  "year": 2024,
+  "label": "2024",
+  "title": "The giant hockey stick comes down",
+  "body": "The World's Largest Hockey Stick was made for Expo 86 in Vancouver and later put up at Duncan's community centre. It was taken down in 2024 because the wood had decayed.",
+  "cat": "Sports",
+  "source": "Wikipedia: Duncan",
+  "source_url": "https://en.wikipedia.org/wiki/Duncan,_British_Columbia"
+ },
+ {
+  "town": "summerland-bc",
+  "year": 1922,
+  "label": "1922",
+  "title": "Fire sweeps Lower Town",
+  "body": "A fire in 1922 destroyed many of the buildings along the lake in Lower Town.",
+  "cat": "Disasters",
+  "source": "Wikipedia: Summerland",
+  "source_url": "https://en.wikipedia.org/wiki/Summerland,_British_Columbia"
+ },
+ {
+  "town": "port-edward-bc",
+  "year": 1953,
+  "label": "1953",
+  "title": "The canneries move into crab",
+  "body": "Crab canning equipment was put in at Port Edward in 1953. Shellfish work followed in 1959 and shrimp in 1961. By the early 1960s it was the biggest salmon canning centre on the north coast.",
+  "cat": "Businesses",
+  "source": "Wikipedia: Port Edward",
+  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
+ },
+ {
+  "town": "port-edward-bc",
+  "year": 1991,
+  "label": "April 17, 1991",
+  "title": "Port Edward becomes a district",
+  "body": "Port Edward changed from a village to a district municipality on April 17, 1991.",
+  "cat": "Settlement",
+  "source": "Wikipedia: Port Edward",
+  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
+ },
+ {
+  "town": "port-edward-bc",
+  "year": 2017,
+  "label": "July 25, 2017",
+  "title": "The Lelu Island gas plant is cancelled",
+  "body": "The Pacific Northwest LNG project, planned for Lelu Island, was called off on July 25, 2017.",
+  "cat": "Businesses",
+  "source": "Wikipedia: Port Edward",
+  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
+ },
+ {
+  "town": "port-edward-bc",
+  "year": 2021,
+  "label": "April 9, 2021",
+  "title": "Propane exports begin",
+  "body": "Pembina Pipeline began shipping propane from its Watson Island terminal on April 9, 2021.",
+  "cat": "Businesses",
+  "source": "Wikipedia: Port Edward",
+  "source_url": "https://en.wikipedia.org/wiki/Port_Edward,_British_Columbia"
+ },
+ {
+  "town": "summerside-pe",
+  "year": 1895,
+  "label": "1895",
+  "title": "Fox farming takes off",
+  "body": "Charles Dalton and Robert Oulton worked out how to breed foxes in captivity in Prince County in 1895. More than 200 fox farms opened on the Island by 1914, many of them around Summerside.",
+  "cat": "Agriculture",
+  "source": "Wikipedia: Summerside",
+  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
+ },
+ {
+  "town": "summerside-pe",
+  "year": 1934,
+  "label": "1934",
+  "title": "The town builds an airport",
+  "body": "Summerside built its own airport in 1934.",
+  "cat": "Town life",
+  "source": "Wikipedia: Summerside",
+  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
+ },
+ {
+  "town": "summerside-pe",
+  "year": 1941,
+  "label": "1941",
+  "title": "The air force base opens",
+  "body": "RCAF Station Summerside opened in 1941 and was renamed CFB Summerside in 1968. It closed in the early 1990s.",
+  "cat": "Military",
+  "source": "Wikipedia: Summerside",
+  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
+ },
+ {
+  "town": "summerside-pe",
+  "year": 1989,
+  "label": "1989",
+  "title": "The last trains leave the Island",
+  "body": "Rail service on Prince Edward Island ended in 1989.",
+  "cat": "Railway",
+  "source": "Wikipedia: Summerside",
+  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
+ },
+ {
+  "town": "summerside-pe",
+  "year": 1995,
+  "label": "April 1, 1995",
+  "title": "Summerside becomes a city",
+  "body": "Summerside joined with St. Eleanors and Wilmot to become a city on April 1, 1995.",
+  "cat": "Settlement",
+  "source": "Wikipedia: Summerside",
+  "source_url": "https://en.wikipedia.org/wiki/Summerside,_Prince_Edward_Island"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1905,
+  "label": "1905",
+  "title": "The railway and the first school arrive",
+  "body": "The townsite was surveyed in 1904, and the railway was finished in 1905. A school district was set up that year, and the Dysart Hotel was among the first businesses.",
+  "cat": "Railway",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1906,
+  "label": "February 13, 1906",
+  "title": "Romanian families plan their church",
+  "body": "Settlers mostly from Bucovina and Dobruja in Romania met on February 13, 1906, to plan a church of their own. St. George Romanian Orthodox Church was built that year. It is now a heritage property.",
+  "cat": "Churches",
+  "source": "Canadian Register of Historic Places",
+  "source_url": "https://historicplaces.ca/en/rep-reg/place-lieu.aspx?id=7070"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1906,
+  "label": "September 15, 1906",
+  "title": "The post office opens",
+  "body": "Dysart's post office opened on September 15, 1906. The first grain elevators went up the same year.",
+  "cat": "Town life",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1917,
+  "label": "1917",
+  "title": "The brick school is built",
+  "body": "The brick school was built in 1917 and made bigger in 1927. After pupils moved to a new school, it became the Dysart and District Museum in the late 1980s.",
+  "cat": "Schools",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1928,
+  "label": "1928",
+  "title": "The Royal Bank puts up a building",
+  "body": "The Royal Bank built a branch at Dysart in 1928, but it stayed open only two years. The building is now a home and a heritage property.",
+  "cat": "Businesses",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1956,
+  "label": "1956",
+  "title": "Dysart reaches its largest size",
+  "body": "The village had 341 people in 1956, the most it ever had. About 750 people did their business there.",
+  "cat": "Town life",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1957,
+  "label": "1957",
+  "title": "The Ukrainian Catholic church is built",
+  "body": "The Ukrainian Catholic Church of the Holy Eucharist dates from 1957.",
+  "cat": "Churches",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 1972,
+  "label": "1972",
+  "title": "The railway station is torn down",
+  "body": "Dysart's railway station was demolished in 1972.",
+  "cat": "Railway",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "dysart-sk",
+  "year": 2000,
+  "label": "June 2000",
+  "title": "Three grain elevators come down",
+  "body": "Three elevators that had served the district for close to 90 years were knocked down and burned in June 2000. One, built in 1950, was left standing.",
+  "cat": "Agriculture",
+  "source": "Encyclopedia of Saskatchewan",
+  "source_url": "https://esask.uregina.ca/entry/dysart.html"
+ },
+ {
+  "town": "coderre-sk",
+  "year": 1910,
+  "label": "1910",
+  "title": "A parish forms among settlers from North Dakota",
+  "body": "Settlers from North Dakota organized a Catholic parish in 1910. Services were held in the homes of L. de Courval and Philias Desnoyer.",
+  "cat": "Churches",
+  "source": "St. Charles Parish, Coderre (Waymarking)",
+  "source_url": "https://waymarking.com/waymarks/wm87CY_Coderre_Catholic_Church_St_Charles_Parish_Coderre_SK_Canada"
+ },
+ {
+  "town": "coderre-sk",
+  "year": 1913,
+  "label": "December 1913",
+  "title": "St. Charles church is finished",
+  "body": "The rectory was built in August 1913 and used as a chapel until the church was ready that December.",
+  "cat": "Churches",
+  "source": "St. Charles Parish, Coderre (Waymarking)",
+  "source_url": "https://waymarking.com/waymarks/wm87CY_Coderre_Catholic_Church_St_Charles_Parish_Coderre_SK_Canada"
+ },
+ {
+  "town": "coderre-sk",
+  "year": 1925,
+  "label": "1925",
+  "title": "The church is hauled to a new spot",
+  "body": "The railway needed the church and rectory moved, so both were hauled in 1925. The CPR gave the lots and $500.",
+  "cat": "Churches",
+  "source": "St. Charles Parish, Coderre (Waymarking)",
+  "source_url": "https://waymarking.com/waymarks/wm87CY_Coderre_Catholic_Church_St_Charles_Parish_Coderre_SK_Canada"
+ },
+ {
+  "town": "pennant-sk",
+  "year": 1909,
+  "label": "Summer 1909",
+  "title": "Lytle Yost rides for a railway petition",
+  "body": "Settlers needed a railway to ship their grain. In the summer of 1909 Lytle Yost rode around the district on horseback, gathering names on a petition for a line west from Swift Current.",
+  "cat": "Railway",
+  "source": "Lytle and Winnie Kistner Yost family history",
+  "source_url": "https://riverwye.us/histories/Yost-Lytle-and-Winnie.php"
+ },
+ {
+  "town": "pennant-sk",
+  "year": 1912,
+  "label": "1912",
+  "title": "The railway arrives",
+  "body": "The railway came through in 1912, the same year Pennant became a village.",
+  "cat": "Railway",
+  "source": "Lytle and Winnie Kistner Yost family history",
+  "source_url": "https://riverwye.us/histories/Yost-Lytle-and-Winnie.php"
+ },
+ {
+  "town": "rush-lake-sk",
+  "year": 1955,
+  "label": "1950s",
+  "title": "Four grain elevators stand at Rush Lake",
+  "body": "An aerial photo from the 1950s shows four grain elevators at Rush Lake. A Saskatchewan Wheat Pool elevator was still there in 1982. None are left today.",
+  "cat": "Agriculture",
+  "source": "Grain Elevators of Canada",
+  "source_url": "https://grainelevators.ca/saskatchewan/rush-lake"
+ },
+ {
+  "town": "tessier-sk",
+  "year": 1911,
+  "label": "1911",
+  "title": "The 1911 census counts 264 people at Tessier",
+  "body": "The 1911 census counted 264 people at Tessier, two years after it became a village.",
+  "cat": "Town life",
+  "source": "HGIS Canada, 1911 census",
+  "source_url": "https://jimclifford.ca/hgiscanada/places/sk/tessier-vl-sk208050-1911/"
+ },
+ {
+  "town": "brownlee-sk",
+  "year": 1921,
+  "label": "1921",
+  "title": "The 1921 census counts 165 people at Brownlee",
+  "body": "The 1921 census counted 165 people at Brownlee.",
+  "cat": "Town life",
+  "source": "HGIS Canada, 1921 census",
+  "source_url": "https://jimclifford.ca/hgiscanada/places/sk/brownlee-vl-sk177033-1921/"
  }
 ]
