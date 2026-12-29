@@ -247,6 +247,16 @@
       });
     }).catch(function () {});
   }
+  // Dec 29 2026: a visitor's photo or document says whether it may be printed in the town's book.
+  function printLine(sec, i) {
+    var dl = sec.querySelector("dl.kv");
+    if (!dl || i.origin !== "community" || !(i.kind === "photo" || i.kind === "document" || i.image_url) || dl.querySelector("[data-print]")) return;
+    getJSON("/rest/v1/items?id=eq." + encodeURIComponent(i.id) + "&select=book_ok").then(function (rows) {
+      if (!rows || !rows[0] || dl.querySelector("[data-print]")) return;
+      dl.insertAdjacentHTML("beforeend", "<dt>Printing</dt><dd data-print>" + (rows[0].book_ok === true ? "Approved for the town's history book." :
+        '<b>Not approved for printing.</b> You can see it here, but we can\'t print it in the town\'s history book unless we know we\'re allowed to. Is it yours? <a href="/contact">Let us know</a>.') + "</dd>");
+    }).catch(function () {});
+  }
   function itemPage(view) {
     var sec = view.querySelector("section.item"); if (!sec || sec.getAttribute("data-tag")) return;
     var m = /^#i-([0-9a-f-]{36})/.exec(location.hash); if (!m) return;
@@ -255,6 +265,7 @@
     var eb = sec.querySelector(".eyebrow");
     var pills = (isNew(i.created_at) ? NEW_PILL : "") + (i.origin === "community" && !i.contributor ? COMM_PILL : "");
     if (pills && eb) eb.insertAdjacentHTML("afterend", '<p class="tt-tags">' + pills + "</p>");
+    printLine(sec, i);
     contactBox(sec, i);
     var ph = sec.querySelector(".photo");
     if (ph && i.image_credit) ph.insertAdjacentHTML("beforeend", '<p class="tt-photo-by">' + esc(creditLine(i)) + "</p>");
