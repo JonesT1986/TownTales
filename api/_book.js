@@ -303,20 +303,23 @@ async function townPhotos(town) {
 
 async function samplePage(res, town) {
   const s = encodeURIComponent(town.slug), prov = PROV[town.prov] || town.prov, prairie = PRAIRIE.has(town.prov);
-  const [timeline, items, people, cems, teams, photos, revRow] = await Promise.all([
+  const [timeline, items, people, cems, teams, photos, revRow, okRows] = await Promise.all([
     q(`timeline?town=eq.${s}&select=year,label,title,body,cat,item_ids&order=year,sort`, { all: true }).catch(() => []),
-    q(`items?town=eq.${s}&status=eq.published&select=id,kind,title,body,date_label,source,image_url`, { all: true }).catch(() => []),
+    q(`items?town=eq.${s}&status=eq.published&select=id,kind,title,body,date_label,source,image_url,origin`, { all: true }).catch(() => []),
     q(`memorials?town=eq.${s}&status=eq.published&select=name,birth_date_label,death_date_label`, { all: true }).catch(() => []),
     q(`cemeteries?town=eq.${s}&select=name&order=name`).catch(() => []),
     q(`teams?town=eq.${s}&select=id`).catch(() => []),
     townPhotos(town),
     q(`town_books?slug=eq.${s}&select=revision`).then((r) => r[0]).catch(() => null),
+    // Dec 29 2026: a visitor's photo is only shown in the book when it is approved for printing. If this can't be read, none are.
+    q(`items?town=eq.${s}&status=eq.published&origin=eq.community&book_ok=is.true&select=id`, { all: true }).catch(() => []),
   ]);
+  const printOk = new Set(okRows.map((i) => i.id));
   const n = (x) => Number(x).toLocaleString('en-CA');
   const cut = (t, max) => { t = String(t || '').replace(/\s+/g, ' ').trim(); if (t.length <= max) return t; const i = t.lastIndexOf('. ', max); return i > max * 0.5 ? t.slice(0, i + 1) : t.slice(0, t.lastIndexOf(' ', max)) + '…'; };
   const AVOID = /unverified|klan|kkk|murder|killed|kills|suicide|massacre|scandal|disputed/i;
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
-  const ownPhotos = items.filter((i) => i.image_url).map((i) => ({ src: i.image_url, caption: i.title || '', credit: i.source || 'TownTales archive', wide: true }));
+  const ownPhotos = items.filter((i) => i.image_url && (i.origin !== 'community' || printOk.has(i.id))).map((i) => ({ src: i.image_url, caption: i.title || '', credit: i.source || 'TownTales archive', wide: true }));
   const pics = ownPhotos.concat(photos);
   let picAt = 0; const nextPic = () => pics[picAt++] || null;
 

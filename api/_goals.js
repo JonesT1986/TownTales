@@ -215,7 +215,7 @@ ${need(p.photos >= n.photos, `${n.photos} photos from people (${p.photos} so far
 ${need(p.chaptersDone >= n.chapters, `${n.chapters} of 8 chapters with real history (${p.chaptersDone} so far)${p.chaptersDone < n.chapters && missing.length ? '. Still thin: ' + esc(missing.join(', ')) : ''}`)}
 </ul>
 <div class="gl-lv">${p.levels.map((l) => `<div class="${l.met ? 'ok' : ''}"><b>${esc(l.label)}</b><span class="small">${l.pages} pages · ${l.chapters} chapters · ${l.photos} photos<br>${{ book: 'Paperback or hardcover', big: 'Family pages, a “Built by” page, Main Street then and now' }[l.key]}</span></div>`).join('')}</div>
-<p class="small muted">Everything shared counts: photos, stories, documents and names. History gathered automatically can fill up to 40% of a book; the rest comes from people. Every 2 photos or documents add about a page.</p>
+<p class="small muted">Everything shared counts: photos, stories, documents and names. History gathered automatically can fill up to 40% of a book; the rest comes from people. Every 2 photos or documents add about a page. <b>We can only print photos and documents we're allowed to</b>, so please tell us whose they are when you send them.</p>
 <div class="btns"><a class="btn" href="/#door-${esc(p.town)}">Add to ${name}'s book</a><a class="btn alt" href="#request">Join the free waiting list</a></div>
 ${acceptBlock(p, eds)}</div>${CSS}</section>`;
 }
@@ -237,7 +237,7 @@ function wantedPage(res, town) {
 <p class="gl-big" style="font-size:clamp(3rem,13vw,6rem);color:var(--red)">Wanted</p>
 <p class="gl-big">An old photo of Main Street<br>${name}, ${esc(PROV[town.prov] || town.prov)}</p>
 <p>It could be on the cover of ${name}'s history book. Check the albums, the shoeboxes and the museum drawer.</p>
-<p>A clear phone photo of the picture is a fine first step.</p>
+<p>A clear phone photo of the picture is a fine first step. We can only print it if we're allowed to, so tell us whose it is.</p>
 <p style="font-weight:700;font-size:1.25rem">towntales.ca/${esc(town.slug)}</p></div>
 <div class="btns noprint"><button class="btn" onclick="print()">Print this poster</button><a class="btn alt" href="/#upload">Send a photo</a></div>
 <style>@media print{header,footer,.noprint{display:none!important}}</style>${CSS}</section>`;
