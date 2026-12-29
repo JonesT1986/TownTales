@@ -30,408 +30,813 @@
   },
   "redirects": [
     {
-      "source": "/lac-baker-nb/:path*",
-      "destination": "/hautmadawaska-nb/:path*",
+      "source": "/lac-baker-nb",
+      "destination": "/hautmadawaska-nb",
       "permanent": false
     },
     {
-      "source": "/riviereverte-nb/:path*",
-      "destination": "/edmundston-nb/:path*",
+      "source": "/lac-baker-nb/:path+",
+      "destination": "/hautmadawaska-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/riviere-verte-nb/:path*",
-      "destination": "/edmundston-nb/:path*",
+      "source": "/riviereverte-nb",
+      "destination": "/edmundston-nb",
       "permanent": false
     },
     {
-      "source": "/saintleonard-nb/:path*",
-      "destination": "/valleedesrivieres-nb/:path*",
+      "source": "/riviereverte-nb/:path+",
+      "destination": "/edmundston-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/saint-leonard-nb/:path*",
-      "destination": "/valleedesrivieres-nb/:path*",
+      "source": "/riviere-verte-nb",
+      "destination": "/edmundston-nb",
       "permanent": false
     },
     {
-      "source": "/sainteannedemadawaska-nb/:path*",
-      "destination": "/valleedesrivieres-nb/:path*",
+      "source": "/riviere-verte-nb/:path+",
+      "destination": "/edmundston-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/sainte-anne-de-madawaska-nb/:path*",
-      "destination": "/valleedesrivieres-nb/:path*",
+      "source": "/saintleonard-nb",
+      "destination": "/valleedesrivieres-nb",
       "permanent": false
     },
     {
-      "source": "/drummond-nb/:path*",
-      "destination": "/grand-falls-grandsault-nb/:path*",
+      "source": "/saintleonard-nb/:path+",
+      "destination": "/valleedesrivieres-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/saintandre-nb/:path*",
-      "destination": "/grand-falls-grandsault-nb/:path*",
+      "source": "/saint-leonard-nb",
+      "destination": "/valleedesrivieres-nb",
       "permanent": false
     },
     {
-      "source": "/saint-andre-nb/:path*",
-      "destination": "/grand-falls-grandsault-nb/:path*",
+      "source": "/saint-leonard-nb/:path+",
+      "destination": "/valleedesrivieres-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/atholville-nb/:path*",
-      "destination": "/campbellton-nb/:path*",
+      "source": "/sainteannedemadawaska-nb",
+      "destination": "/valleedesrivieres-nb",
       "permanent": false
     },
     {
-      "source": "/tide-head-nb/:path*",
-      "destination": "/campbellton-nb/:path*",
+      "source": "/sainteannedemadawaska-nb/:path+",
+      "destination": "/valleedesrivieres-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/balmoral-nb/:path*",
-      "destination": "/boisjoli-nb/:path*",
+      "source": "/sainte-anne-de-madawaska-nb",
+      "destination": "/valleedesrivieres-nb",
       "permanent": false
     },
     {
-      "source": "/eel-river-crossing-nb/:path*",
-      "destination": "/boisjoli-nb/:path*",
+      "source": "/sainte-anne-de-madawaska-nb/:path+",
+      "destination": "/valleedesrivieres-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/dalhousie-nb/:path*",
-      "destination": "/heron-bay-baiedesherons-nb/:path*",
+      "source": "/drummond-nb",
+      "destination": "/grand-falls-grandsault-nb",
       "permanent": false
     },
     {
-      "source": "/charlo-nb/:path*",
-      "destination": "/heron-bay-baiedesherons-nb/:path*",
+      "source": "/drummond-nb/:path+",
+      "destination": "/grand-falls-grandsault-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/beresford-nb/:path*",
-      "destination": "/bellebaie-nb/:path*",
+      "source": "/saintandre-nb",
+      "destination": "/grand-falls-grandsault-nb",
       "permanent": false
     },
     {
-      "source": "/petitrocher-nb/:path*",
-      "destination": "/bellebaie-nb/:path*",
+      "source": "/saintandre-nb/:path+",
+      "destination": "/grand-falls-grandsault-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/petit-rocher-nb/:path*",
-      "destination": "/bellebaie-nb/:path*",
+      "source": "/saint-andre-nb",
+      "destination": "/grand-falls-grandsault-nb",
       "permanent": false
     },
     {
-      "source": "/nigadoo-nb/:path*",
-      "destination": "/bellebaie-nb/:path*",
+      "source": "/saint-andre-nb/:path+",
+      "destination": "/grand-falls-grandsault-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/pointeverte-nb/:path*",
-      "destination": "/bellebaie-nb/:path*",
+      "source": "/atholville-nb",
+      "destination": "/campbellton-nb",
       "permanent": false
     },
     {
-      "source": "/pointe-verte-nb/:path*",
-      "destination": "/bellebaie-nb/:path*",
+      "source": "/atholville-nb/:path+",
+      "destination": "/campbellton-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/bertrand-nb/:path*",
-      "destination": "/rivieredunord-nb/:path*",
+      "source": "/tide-head-nb",
+      "destination": "/campbellton-nb",
       "permanent": false
     },
     {
-      "source": "/grandeanse-nb/:path*",
-      "destination": "/rivieredunord-nb/:path*",
+      "source": "/tide-head-nb/:path+",
+      "destination": "/campbellton-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/grande-anse-nb/:path*",
-      "destination": "/rivieredunord-nb/:path*",
+      "source": "/balmoral-nb",
+      "destination": "/boisjoli-nb",
       "permanent": false
     },
     {
-      "source": "/maisonnette-nb/:path*",
-      "destination": "/rivieredunord-nb/:path*",
+      "source": "/balmoral-nb/:path+",
+      "destination": "/boisjoli-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/saintleolin-nb/:path*",
-      "destination": "/rivieredunord-nb/:path*",
+      "source": "/eel-river-crossing-nb",
+      "destination": "/boisjoli-nb",
       "permanent": false
     },
     {
-      "source": "/saint-leolin-nb/:path*",
-      "destination": "/rivieredunord-nb/:path*",
+      "source": "/eel-river-crossing-nb/:path+",
+      "destination": "/boisjoli-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/bascaraquet-nb/:path*",
-      "destination": "/caraquet-nb/:path*",
+      "source": "/dalhousie-nb",
+      "destination": "/heron-bay-baiedesherons-nb",
       "permanent": false
     },
     {
-      "source": "/bas-caraquet-nb/:path*",
-      "destination": "/caraquet-nb/:path*",
+      "source": "/dalhousie-nb/:path+",
+      "destination": "/heron-bay-baiedesherons-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/lameque-nb/:path*",
-      "destination": "/iledelameque-nb/:path*",
+      "source": "/charlo-nb",
+      "destination": "/heron-bay-baiedesherons-nb",
       "permanent": false
     },
     {
-      "source": "/saintemariesaintraphael-nb/:path*",
-      "destination": "/iledelameque-nb/:path*",
+      "source": "/charlo-nb/:path+",
+      "destination": "/heron-bay-baiedesherons-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/sainte-marie-saint-raphael-nb/:path*",
-      "destination": "/iledelameque-nb/:path*",
+      "source": "/beresford-nb",
+      "destination": "/bellebaie-nb",
       "permanent": false
     },
     {
-      "source": "/le-goulet-nb/:path*",
-      "destination": "/shippagan-nb/:path*",
+      "source": "/beresford-nb/:path+",
+      "destination": "/bellebaie-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/paquetville-nb/:path*",
-      "destination": "/hautesterres-nb/:path*",
+      "source": "/petitrocher-nb",
+      "destination": "/bellebaie-nb",
       "permanent": false
     },
     {
-      "source": "/saintisidore-nb/:path*",
-      "destination": "/hautesterres-nb/:path*",
+      "source": "/petitrocher-nb/:path+",
+      "destination": "/bellebaie-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/saint-isidore-nb/:path*",
-      "destination": "/hautesterres-nb/:path*",
+      "source": "/petit-rocher-nb",
+      "destination": "/bellebaie-nb",
       "permanent": false
     },
     {
-      "source": "/blackville-nb/:path*",
-      "destination": "/miramichi-river-valley-nb/:path*",
+      "source": "/petit-rocher-nb/:path+",
+      "destination": "/bellebaie-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/rogersville-nb/:path*",
-      "destination": "/nouvellearcadie-nb/:path*",
+      "source": "/nigadoo-nb",
+      "destination": "/bellebaie-nb",
       "permanent": false
     },
     {
-      "source": "/richibucto-nb/:path*",
-      "destination": "/beaurivage-nb/:path*",
+      "source": "/nigadoo-nb/:path+",
+      "destination": "/bellebaie-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/saintlouis-de-kent-nb/:path*",
-      "destination": "/beaurivage-nb/:path*",
+      "source": "/pointeverte-nb",
+      "destination": "/bellebaie-nb",
       "permanent": false
     },
     {
-      "source": "/saint-louis-de-kent-nb/:path*",
-      "destination": "/beaurivage-nb/:path*",
+      "source": "/pointeverte-nb/:path+",
+      "destination": "/bellebaie-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/rexton-nb/:path*",
-      "destination": "/five-rivers-nb/:path*",
+      "source": "/pointe-verte-nb",
+      "destination": "/bellebaie-nb",
       "permanent": false
     },
     {
-      "source": "/bouctouche-nb/:path*",
-      "destination": "/grandbouctouche-nb/:path*",
+      "source": "/pointe-verte-nb/:path+",
+      "destination": "/bellebaie-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/saintantoine-nb/:path*",
-      "destination": "/champdore-nb/:path*",
+      "source": "/bertrand-nb",
+      "destination": "/rivieredunord-nb",
       "permanent": false
     },
     {
-      "source": "/saint-antoine-nb/:path*",
-      "destination": "/champdore-nb/:path*",
+      "source": "/bertrand-nb/:path+",
+      "destination": "/rivieredunord-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/cocagne-nb/:path*",
-      "destination": "/beausoleil-nb/:path*",
+      "source": "/grandeanse-nb",
+      "destination": "/rivieredunord-nb",
       "permanent": false
     },
     {
-      "source": "/cappele-nb/:path*",
-      "destination": "/capacadie-nb/:path*",
+      "source": "/grandeanse-nb/:path+",
+      "destination": "/rivieredunord-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/cap-pele-nb/:path*",
-      "destination": "/capacadie-nb/:path*",
+      "source": "/grande-anse-nb",
+      "destination": "/rivieredunord-nb",
       "permanent": false
     },
     {
-      "source": "/beaubassin-east-nb/:path*",
-      "destination": "/capacadie-nb/:path*",
+      "source": "/grande-anse-nb/:path+",
+      "destination": "/rivieredunord-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/port-elgin-nb/:path*",
-      "destination": "/strait-shores-nb/:path*",
+      "source": "/maisonnette-nb",
+      "destination": "/rivieredunord-nb",
       "permanent": false
     },
     {
-      "source": "/sackville-nb/:path*",
-      "destination": "/tantramar-nb/:path*",
+      "source": "/maisonnette-nb/:path+",
+      "destination": "/rivieredunord-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/dorchester-nb/:path*",
-      "destination": "/tantramar-nb/:path*",
+      "source": "/saintleolin-nb",
+      "destination": "/rivieredunord-nb",
       "permanent": false
     },
     {
-      "source": "/hillsborough-nb/:path*",
-      "destination": "/fundy-albert-nb/:path*",
+      "source": "/saintleolin-nb/:path+",
+      "destination": "/rivieredunord-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/riversidealbert-nb/:path*",
-      "destination": "/fundy-albert-nb/:path*",
+      "source": "/saint-leolin-nb",
+      "destination": "/rivieredunord-nb",
       "permanent": false
     },
     {
-      "source": "/riverside-albert-nb/:path*",
-      "destination": "/fundy-albert-nb/:path*",
+      "source": "/saint-leolin-nb/:path+",
+      "destination": "/rivieredunord-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/alma-nb/:path*",
-      "destination": "/fundy-albert-nb/:path*",
+      "source": "/bascaraquet-nb",
+      "destination": "/caraquet-nb",
       "permanent": false
     },
     {
-      "source": "/petitcodiac-nb/:path*",
-      "destination": "/three-rivers-nb/:path*",
+      "source": "/bascaraquet-nb/:path+",
+      "destination": "/caraquet-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/sussex-corner-nb/:path*",
-      "destination": "/sussex-nb/:path*",
+      "source": "/bas-caraquet-nb",
+      "destination": "/caraquet-nb",
       "permanent": false
     },
     {
-      "source": "/norton-nb/:path*",
-      "destination": "/valley-waters-nb/:path*",
+      "source": "/bas-caraquet-nb/:path+",
+      "destination": "/caraquet-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/st-martins-nb/:path*",
-      "destination": "/fundyst-martins-nb/:path*",
+      "source": "/lameque-nb",
+      "destination": "/iledelameque-nb",
       "permanent": false
     },
     {
-      "source": "/st-george-nb/:path*",
-      "destination": "/eastern-charlotte-nb/:path*",
+      "source": "/lameque-nb/:path+",
+      "destination": "/iledelameque-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/blacks-harbour-nb/:path*",
-      "destination": "/eastern-charlotte-nb/:path*",
+      "source": "/saintemariesaintraphael-nb",
+      "destination": "/iledelameque-nb",
       "permanent": false
     },
     {
-      "source": "/gagetown-nb/:path*",
-      "destination": "/arcadia-nb/:path*",
+      "source": "/saintemariesaintraphael-nb/:path+",
+      "destination": "/iledelameque-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/cambridgenarrows-nb/:path*",
-      "destination": "/arcadia-nb/:path*",
+      "source": "/sainte-marie-saint-raphael-nb",
+      "destination": "/iledelameque-nb",
       "permanent": false
     },
     {
-      "source": "/cambridge-narrows-nb/:path*",
-      "destination": "/arcadia-nb/:path*",
+      "source": "/sainte-marie-saint-raphael-nb/:path+",
+      "destination": "/iledelameque-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/minto-nb/:path*",
-      "destination": "/grand-lake-nb/:path*",
+      "source": "/le-goulet-nb",
+      "destination": "/shippagan-nb",
       "permanent": false
     },
     {
-      "source": "/chipman-nb/:path*",
-      "destination": "/grand-lake-nb/:path*",
+      "source": "/le-goulet-nb/:path+",
+      "destination": "/shippagan-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/stanley-nb/:path*",
-      "destination": "/nashwaak-nb/:path*",
+      "source": "/paquetville-nb",
+      "destination": "/hautesterres-nb",
       "permanent": false
     },
     {
-      "source": "/nackawic-nb/:path*",
-      "destination": "/nackawicmillville-nb/:path*",
+      "source": "/paquetville-nb/:path+",
+      "destination": "/hautesterres-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/millville-nb/:path*",
-      "destination": "/nackawicmillville-nb/:path*",
+      "source": "/saintisidore-nb",
+      "destination": "/hautesterres-nb",
       "permanent": false
     },
     {
-      "source": "/canterbury-nb/:path*",
-      "destination": "/lakeland-ridges-nb/:path*",
+      "source": "/saintisidore-nb/:path+",
+      "destination": "/hautesterres-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/meductic-nb/:path*",
-      "destination": "/lakeland-ridges-nb/:path*",
+      "source": "/saint-isidore-nb",
+      "destination": "/hautesterres-nb",
       "permanent": false
     },
     {
-      "source": "/florencevillebristol-nb/:path*",
-      "destination": "/carleton-north-nb/:path*",
+      "source": "/saint-isidore-nb/:path+",
+      "destination": "/hautesterres-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/florenceville-bristol-nb/:path*",
-      "destination": "/carleton-north-nb/:path*",
+      "source": "/blackville-nb",
+      "destination": "/miramichi-river-valley-nb",
       "permanent": false
     },
     {
-      "source": "/bath-nb/:path*",
-      "destination": "/carleton-north-nb/:path*",
+      "source": "/blackville-nb/:path+",
+      "destination": "/miramichi-river-valley-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/centreville-nb/:path*",
-      "destination": "/carleton-north-nb/:path*",
+      "source": "/rogersville-nb",
+      "destination": "/nouvellearcadie-nb",
       "permanent": false
     },
     {
-      "source": "/perthandover-nb/:path*",
-      "destination": "/southern-victoria-nb/:path*",
+      "source": "/rogersville-nb/:path+",
+      "destination": "/nouvellearcadie-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/perth-andover-nb/:path*",
-      "destination": "/southern-victoria-nb/:path*",
+      "source": "/richibucto-nb",
+      "destination": "/beaurivage-nb",
       "permanent": false
     },
     {
-      "source": "/aroostook-nb/:path*",
-      "destination": "/southern-victoria-nb/:path*",
+      "source": "/richibucto-nb/:path+",
+      "destination": "/beaurivage-nb/:path+",
       "permanent": false
     },
     {
-      "source": "/plaster-rock-nb/:path*",
-      "destination": "/tobique-valley-nb/:path*",
+      "source": "/saintlouis-de-kent-nb",
+      "destination": "/beaurivage-nb",
+      "permanent": false
+    },
+    {
+      "source": "/saintlouis-de-kent-nb/:path+",
+      "destination": "/beaurivage-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/saint-louis-de-kent-nb",
+      "destination": "/beaurivage-nb",
+      "permanent": false
+    },
+    {
+      "source": "/saint-louis-de-kent-nb/:path+",
+      "destination": "/beaurivage-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/rexton-nb",
+      "destination": "/five-rivers-nb",
+      "permanent": false
+    },
+    {
+      "source": "/rexton-nb/:path+",
+      "destination": "/five-rivers-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/bouctouche-nb",
+      "destination": "/grandbouctouche-nb",
+      "permanent": false
+    },
+    {
+      "source": "/bouctouche-nb/:path+",
+      "destination": "/grandbouctouche-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/saintantoine-nb",
+      "destination": "/champdore-nb",
+      "permanent": false
+    },
+    {
+      "source": "/saintantoine-nb/:path+",
+      "destination": "/champdore-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/saint-antoine-nb",
+      "destination": "/champdore-nb",
+      "permanent": false
+    },
+    {
+      "source": "/saint-antoine-nb/:path+",
+      "destination": "/champdore-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/cocagne-nb",
+      "destination": "/beausoleil-nb",
+      "permanent": false
+    },
+    {
+      "source": "/cocagne-nb/:path+",
+      "destination": "/beausoleil-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/cappele-nb",
+      "destination": "/capacadie-nb",
+      "permanent": false
+    },
+    {
+      "source": "/cappele-nb/:path+",
+      "destination": "/capacadie-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/cap-pele-nb",
+      "destination": "/capacadie-nb",
+      "permanent": false
+    },
+    {
+      "source": "/cap-pele-nb/:path+",
+      "destination": "/capacadie-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/beaubassin-east-nb",
+      "destination": "/capacadie-nb",
+      "permanent": false
+    },
+    {
+      "source": "/beaubassin-east-nb/:path+",
+      "destination": "/capacadie-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/port-elgin-nb",
+      "destination": "/strait-shores-nb",
+      "permanent": false
+    },
+    {
+      "source": "/port-elgin-nb/:path+",
+      "destination": "/strait-shores-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/sackville-nb",
+      "destination": "/tantramar-nb",
+      "permanent": false
+    },
+    {
+      "source": "/sackville-nb/:path+",
+      "destination": "/tantramar-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/dorchester-nb",
+      "destination": "/tantramar-nb",
+      "permanent": false
+    },
+    {
+      "source": "/dorchester-nb/:path+",
+      "destination": "/tantramar-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/hillsborough-nb",
+      "destination": "/fundy-albert-nb",
+      "permanent": false
+    },
+    {
+      "source": "/hillsborough-nb/:path+",
+      "destination": "/fundy-albert-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/riversidealbert-nb",
+      "destination": "/fundy-albert-nb",
+      "permanent": false
+    },
+    {
+      "source": "/riversidealbert-nb/:path+",
+      "destination": "/fundy-albert-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/riverside-albert-nb",
+      "destination": "/fundy-albert-nb",
+      "permanent": false
+    },
+    {
+      "source": "/riverside-albert-nb/:path+",
+      "destination": "/fundy-albert-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/alma-nb",
+      "destination": "/fundy-albert-nb",
+      "permanent": false
+    },
+    {
+      "source": "/alma-nb/:path+",
+      "destination": "/fundy-albert-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/petitcodiac-nb",
+      "destination": "/three-rivers-nb",
+      "permanent": false
+    },
+    {
+      "source": "/petitcodiac-nb/:path+",
+      "destination": "/three-rivers-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/sussex-corner-nb",
+      "destination": "/sussex-nb",
+      "permanent": false
+    },
+    {
+      "source": "/sussex-corner-nb/:path+",
+      "destination": "/sussex-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/norton-nb",
+      "destination": "/valley-waters-nb",
+      "permanent": false
+    },
+    {
+      "source": "/norton-nb/:path+",
+      "destination": "/valley-waters-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/st-martins-nb",
+      "destination": "/fundyst-martins-nb",
+      "permanent": false
+    },
+    {
+      "source": "/st-martins-nb/:path+",
+      "destination": "/fundyst-martins-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/st-george-nb",
+      "destination": "/eastern-charlotte-nb",
+      "permanent": false
+    },
+    {
+      "source": "/st-george-nb/:path+",
+      "destination": "/eastern-charlotte-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/blacks-harbour-nb",
+      "destination": "/eastern-charlotte-nb",
+      "permanent": false
+    },
+    {
+      "source": "/blacks-harbour-nb/:path+",
+      "destination": "/eastern-charlotte-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/gagetown-nb",
+      "destination": "/arcadia-nb",
+      "permanent": false
+    },
+    {
+      "source": "/gagetown-nb/:path+",
+      "destination": "/arcadia-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/cambridgenarrows-nb",
+      "destination": "/arcadia-nb",
+      "permanent": false
+    },
+    {
+      "source": "/cambridgenarrows-nb/:path+",
+      "destination": "/arcadia-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/cambridge-narrows-nb",
+      "destination": "/arcadia-nb",
+      "permanent": false
+    },
+    {
+      "source": "/cambridge-narrows-nb/:path+",
+      "destination": "/arcadia-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/minto-nb",
+      "destination": "/grand-lake-nb",
+      "permanent": false
+    },
+    {
+      "source": "/minto-nb/:path+",
+      "destination": "/grand-lake-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/chipman-nb",
+      "destination": "/grand-lake-nb",
+      "permanent": false
+    },
+    {
+      "source": "/chipman-nb/:path+",
+      "destination": "/grand-lake-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/stanley-nb",
+      "destination": "/nashwaak-nb",
+      "permanent": false
+    },
+    {
+      "source": "/stanley-nb/:path+",
+      "destination": "/nashwaak-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/nackawic-nb",
+      "destination": "/nackawicmillville-nb",
+      "permanent": false
+    },
+    {
+      "source": "/nackawic-nb/:path+",
+      "destination": "/nackawicmillville-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/millville-nb",
+      "destination": "/nackawicmillville-nb",
+      "permanent": false
+    },
+    {
+      "source": "/millville-nb/:path+",
+      "destination": "/nackawicmillville-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/canterbury-nb",
+      "destination": "/lakeland-ridges-nb",
+      "permanent": false
+    },
+    {
+      "source": "/canterbury-nb/:path+",
+      "destination": "/lakeland-ridges-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/meductic-nb",
+      "destination": "/lakeland-ridges-nb",
+      "permanent": false
+    },
+    {
+      "source": "/meductic-nb/:path+",
+      "destination": "/lakeland-ridges-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/florencevillebristol-nb",
+      "destination": "/carleton-north-nb",
+      "permanent": false
+    },
+    {
+      "source": "/florencevillebristol-nb/:path+",
+      "destination": "/carleton-north-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/florenceville-bristol-nb",
+      "destination": "/carleton-north-nb",
+      "permanent": false
+    },
+    {
+      "source": "/florenceville-bristol-nb/:path+",
+      "destination": "/carleton-north-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/bath-nb",
+      "destination": "/carleton-north-nb",
+      "permanent": false
+    },
+    {
+      "source": "/bath-nb/:path+",
+      "destination": "/carleton-north-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/centreville-nb",
+      "destination": "/carleton-north-nb",
+      "permanent": false
+    },
+    {
+      "source": "/centreville-nb/:path+",
+      "destination": "/carleton-north-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/perthandover-nb",
+      "destination": "/southern-victoria-nb",
+      "permanent": false
+    },
+    {
+      "source": "/perthandover-nb/:path+",
+      "destination": "/southern-victoria-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/perth-andover-nb",
+      "destination": "/southern-victoria-nb",
+      "permanent": false
+    },
+    {
+      "source": "/perth-andover-nb/:path+",
+      "destination": "/southern-victoria-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/aroostook-nb",
+      "destination": "/southern-victoria-nb",
+      "permanent": false
+    },
+    {
+      "source": "/aroostook-nb/:path+",
+      "destination": "/southern-victoria-nb/:path+",
+      "permanent": false
+    },
+    {
+      "source": "/plaster-rock-nb",
+      "destination": "/tobique-valley-nb",
+      "permanent": false
+    },
+    {
+      "source": "/plaster-rock-nb/:path+",
+      "destination": "/tobique-valley-nb/:path+",
       "permanent": false
     }
   ],

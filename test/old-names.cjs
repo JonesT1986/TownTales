@@ -9,7 +9,9 @@ const call = (h, url) => new Promise((ok, no) => { const res = { statusCode: 200
   // every old name has an address that goes to its merged town, no loops, and nothing extra
   for (const [s, o] of Object.entries(OLD)) {
     assert(!OLD[o.to], s + ' leads to another old name');
-    assert(V.redirects.some((r) => r.source === `/${s}/:path*` && r.destination === `/${o.to}/:path*` && r.permanent === false), s);
+    // two rules each: a single "/:path*" rule sends /sackville-nb to /tantramar-nb/ (extra slash), which is not found
+    for (const p of ['', '/:path+']) assert(V.redirects.some((r) => r.source === `/${s}${p}` && r.destination === `/${o.to}${p}` && r.permanent === false), s + p);
+    assert(!V.redirects.some((r) => /:path\*/.test(r.source)));
   }
   const homes = new Set(Object.values(OLD).map((o) => o.to));
   for (const r of V.redirects) { assert(homes.has(r.destination.split('/')[1]), r.destination); assert(!homes.has(r.source.split('/')[1]), r.source); }
