@@ -24,6 +24,10 @@
     if (i.origin === "community") return "visitor";
     return "other";
   }
+  // Dec 29 2026: whose photo or document it is, and whether it may be printed in a book.
+  var OWNS = { own: "Theirs or their family's", permission: "They have the owner's permission", found: "Found online or in a book", unsure: "Not sure" };
+  function askBook(i) { return i.origin === "community" && (i.kind === "photo" || i.kind === "document" || !!i.image_url); }
+  function bookPill(i) { return i.book_ok ? '<span class="pill doc">OK for the book</span>' : '<span class="pill tta-ask">Book: ask first</span>'; }
   function tkey(i) { return i.town || ("rm:" + i.rm); }
   function townName(slug) { if (String(slug).indexOf("rm:") === 0) return "RM page: " + String(slug).slice(3); var t = town(slug); return (t && t.name) || slug; }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
@@ -143,10 +147,10 @@
       var s = srcOf(i);
       if (editing === i.id) return editBox(i);
       return '<div class="qitem" id="tta-item-' + esc(i.id) + '"><div class="top"><label class="tta-check tta-pick"><input type="checkbox" data-tta="pick" data-id="' + esc(i.id) + '"' + (qf.sel.has(i.id) ? " checked" : "") + '><span class="sr">Select</span></label><h3>' + esc(i.title) + "</h3><span>" +
-        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span>" + (i.batch_code ? ' <button type="button" class="pill" data-tta="pick-batch" data-code="' + esc(i.batch_code) + '" title="Tick everything sent together with this one">Batch ' + esc(i.batch_code) + " (tick all)</button>" : "") + (i.contact_ok ? ' <span class="pill">OK to contact</span>' : "") + "</span></div>" +
+        '<span class="pill st">' + esc(KINDS[i.kind] || i.kind) + '</span> <span class="pill new">' + esc(townName(tkey(i))) + '</span> <span class="pill tta-src tta-' + s + '">' + SRC[s] + "</span>" + (i.batch_code ? ' <button type="button" class="pill" data-tta="pick-batch" data-code="' + esc(i.batch_code) + '" title="Tick everything sent together with this one">Batch ' + esc(i.batch_code) + " (tick all)</button>" : "") + (i.contact_ok ? ' <span class="pill">OK to contact</span>' : "") + (askBook(i) ? " " + bookPill(i) : "") + "</span></div>" +
         qimg(i) + "<p>" + esc(i.body) + "</p>" +
         '<dl class="kv"><dt>When</dt><dd>' + esc(i.date_label || "—") + "</dd><dt>Source</dt><dd>" + esc(i.source || "—") +
-        (i.source_url ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener">open page</a>' : "") + "</dd><dt>From</dt><dd>" + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "</dd></dl>" +
+        (i.source_url ? ' · <a href="' + esc(i.source_url) + '" target="_blank" rel="noopener">open page</a>' : "") + "</dd><dt>From</dt><dd>" + esc(i.contributor || "Anonymous") + (i.contact_email ? " · " + esc(i.contact_email) : "") + "</dd>" + (askBook(i) ? "<dt>Whose</dt><dd>" + (OWNS[i.owner_rights] || "Not asked") + "</dd>" : "") + "</dl>" +
         '<div class="btns"><button class="btn sm" data-act="approve" data-id="' + esc(i.id) + '">Publish</button>' + (LIVE ? '<button class="btn sm alt" data-tta="edit" data-id="' + esc(i.id) + '">Edit</button>' : "") + '<button class="btn sm alt" data-act="decline" data-id="' + esc(i.id) + '">Trash</button></div></div>';
     }).join("");
 

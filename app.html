@@ -97,6 +97,7 @@ input[type=file]::file-selector-button{font:inherit;font-weight:700;font-size:1.
 input:focus,select:focus,textarea:focus{border-color:var(--denim);outline:none;box-shadow:0 0 0 3px rgba(61,90,115,.18)}
 textarea{min-height:140px;resize:vertical}
 .check{display:flex;gap:12px;align-items:flex-start;font-weight:400;background:var(--sunk);padding:14px;border-radius:4px}
+[data-ownbox][hidden],[data-bookbox][hidden]{display:none!important}
 .check input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--red)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
 .formbox{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:26px;display:flex;flex-direction:column;gap:18px;max-width:780px;box-shadow:6px 6px 0 var(--wheat)}
@@ -444,7 +445,7 @@ async upload(file){const path=`${Date.now()}-${Math.random().toString(36).slice(
 const r=await fetch(`${CFG.url}/storage/v1/object/uploads/${path}`,{method:"POST",headers:{apikey:CFG.anon,Authorization:"Bearer "+CFG.anon,"Content-Type":"image/jpeg"},body:file});
 if(!r.ok)throw new Error("Photo upload failed");return `${CFG.url}/storage/v1/object/public/uploads/${path}`;},
 async addItem(it,blob){if(blob)it.image_url=await this.upload(blob);
-const row={town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline,batch_code:it.batch_code||null};if(it.contact_ok)row.contact_ok=true;if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
+const row={...(it.owner_rights?{owner_rights:it.owner_rights,book_ok:!!it.book_ok}:{}),town:it.town,kind:it.kind,title:it.title,body:it.body,year:it.year,date_label:it.date_label,image_url:it.image_url,source:it.source,source_url:it.source_url,contributor:it.contributor,contact_email:it.contact_email,source_type:it.source_type,add_to_timeline:it.add_to_timeline,batch_code:it.batch_code||null};if(it.contact_ok)row.contact_ok=true;if(it.scope)row.scope=it.scope;if(it.rm)row.rm=it.rm;
 await this.post("items",row);return it;},
 async api(action,payload){const key=sessionStorage.getItem("tt-admin")||"";const r=await fetch(CFG.url+"/functions/v1/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify(payload)});if(!r.ok)throw new Error(await r.text());return r.json();},
 setItem(id,patch){return this.api("moderate",{item:id,patch});},
@@ -615,6 +616,13 @@ ${used.length?`<div class="stack"><h2>On the timeline</h2><div class="stack">${u
 <div class="btns"><a class="btn alt" href="#t-${esc(t.slug)}/archive">Back to the archive</a><button class="btn alt" data-act="correct" data-id="${esc(i.id)}">Report a problem</button></div>
 </section>`;};
 const WHO=[["family","Family or personal","Your own album, letters or memories"],["museum","Museum or archive","A museum, archive or heritage centre"],["society","Historical society or library","A local history group or library"],["town","Town or RM office","The town, village or rural municipality"],["school","School or church","A school, church or congregation"],["media","Newspaper or publisher","A newspaper, magazine or book"],["other","Something else","Anything that doesn't fit above"]];
+// Dec 29 2026: whose is it, and may it go in the book (photos, documents, and anything with a photo attached).
+const OWNS=[["own","It's mine or my family's"],["permission","I have permission from the owner"],["found","I found it online or in a book"],["unsure","I'm not sure"]];
+function ownerBox(en){const n=en.dataset.entry,f=en.closest("form"),v=q=>(en.querySelector(q)||{}).value;const k=v('input[name="kind'+n+'"]:checked'),own=v('input[name="own'+n+'"]:checked');
+const pics=((f&&f._photos&&f._photos[n])||[]).length;const need=k==="photo"||k==="document"||pics>0,found=need&&own==="found",yes=need&&(own==="own"||own==="permission");
+en.querySelector("[data-ownbox]").hidden=!need;const bk=en.querySelector("[data-bookbox]");bk.hidden=!yes;if(!yes)bk.querySelector("input").checked=false;
+en.querySelector("[data-source-l]").textContent=found?"Where did you find it?":"Where did it come from?";const si=en.querySelector("#source"+n);si.placeholder=found?"e.g. a Facebook group, the 1980 town history book":"e.g. Grandma's album, the Leader-Post";si.required=found;
+return {need,own:need?own||"":"",book:yes&&bk.querySelector("input").checked};}
 function entryHtml(n,pk){
 return `<fieldset class="entry" data-entry="${n}" style="border:2px solid var(--ink);padding:14px;margin:0 0 18px"><legend class="lbl"><span class="up-step">Item ${n}</span></legend>
 <div class="stack" style="gap:12px">
@@ -622,8 +630,10 @@ return `<fieldset class="entry" data-entry="${n}" style="border:2px solid var(--
 <div class="field" data-filebox><label for="file${n}">Upload a photo or a picture of the page</label><input type="file" id="file${n}" name="file${n}" accept="image/*" multiple data-cam-max="12"><span class="hint">A phone photo of a clipping or a booklet page works fine. You can add up to 12 pages at once.</span><div data-prev></div></div>
 <div class="field"><label for="title${n}">Give it a short name</label><input type="text" id="title${n}" name="title${n}" placeholder="e.g. Main Street after the 1947 blizzard"><span class="hint">A few words, like a caption under a picture.</span></div>
 <div class="field"><label for="body${n}" data-body-l>Tell us about it</label><textarea id="body${n}" name="body${n}" rows="4" placeholder="Who's in it, what was happening, anything you know."></textarea><span class="hint">Write it the way you'd say it. Spelling doesn't matter.</span></div>
+<div class="field" data-ownbox role="radiogroup" aria-labelledby="own-l${n}"${pk&&pk!=="photo"&&pk!=="document"?" hidden":""}><span class="lbl" id="own-l${n}">Whose is it? Tap one.</span>${OWNS.map(([k,l])=>`<label class="check"><input type="radio" name="own${n}" value="${k}"> <span>${esc(l)}</span></label>`).join("")}
+<label class="check" data-bookbox hidden style="border-left:4px solid var(--ink);padding-left:10px;margin-top:6px"><input type="checkbox" name="book${n}"> <span><b>Optional:</b> TownTales can also print this in the town's history book, with credit. The book is sold.</span></label></div>
 <div class="grid2"><div class="field"><label for="when${n}">When was it? <span class="hint">(a guess is fine)</span></label><input type="text" id="when${n}" name="when${n}" placeholder="e.g. 1947, or 1950s"></div>
-<div class="field"><label for="source${n}">Where did it come from?</label><input type="text" id="source${n}" name="source${n}" placeholder="e.g. Grandma's album, the Leader-Post"></div></div>
+<div class="field"><label for="source${n}" data-source-l>Where did it come from?</label><input type="text" id="source${n}" name="source${n}" placeholder="e.g. Grandma's album, the Leader-Post"></div></div>
 <details class="up-more"><summary>More choices (optional): who is sharing, and where it goes</summary><div class="stack" style="gap:12px;margin-top:10px"><div class="field"><span class="lbl">Who is sharing this?</span>${WHO.map(([k,l,d],i)=>`<label class="check"><input type="radio" name="who${n}" value="${k}"${i===0?" checked":""}> <span><b>${esc(l)}</b> <span class="hint">${esc(d)}</span></span></label>`).join("")}</div>
 <div class="field"><span class="lbl">Should this go on the town timeline?</span>
 <label class="check"><input type="radio" name="tl${n}" value="timeline" checked> <span><b>Yes, add it to the timeline</b> <span class="hint">It shows in the year-by-year history as well as the archive.</span></span></label>
@@ -639,12 +649,12 @@ img.onload=()=>{try{const max=LIVE?2600:900,sc=Math.min(1,max/Math.max(img.width
 c.toBlob(b=>{if(!b)return bad();const pu=URL.createObjectURL(b);prev.innerHTML=`<img src="${pu}" alt="Preview" style="max-width:260px;border:2px solid var(--ink);margin-top:6px"><p class="hint">✓ Photo ready.</p>`;cb({data:LIVE?"":c.toDataURL("image/jpeg",0.8),blob:b});},"image/jpeg",0.82);}catch(_){bad();}};img.src=u;}
 function uploadChange(ev){const t=ev.target;const en=t.closest&&t.closest("[data-entry]");if(!en)return;const n=en.dataset.entry;
 if(t.name==="kind"+n){const k=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const fl=en.querySelector("[data-filebox] label");if(fl)fl.textContent=k==="story"||k==="link"?"Add a photo (optional)":k==="document"?"Upload a photo or picture of each page":"Upload a photo";const bl=en.querySelector("[data-body-l]");if(bl)bl.textContent=k==="story"?"Your story":k==="document"?"What does it say? (a summary or the text itself)":"Tell us about it";}
-else if(t.name==="file"+n){const files=[...t.files];t.value="";addPhotos(t,en,n,files);}}
+else if(t.name==="file"+n){const files=[...t.files];t.value="";addPhotos(t,en,n,files);}ownerBox(en);}
 // Each pick or camera shot adds to the item's list. Photos are read one at a time so older phones don't run out of memory.
 function addPhotos(input,en,n,files){const f=input.form,prev=en.querySelector("[data-prev]");f._photos=f._photos||{};f._pending=f._pending||{};const list=f._photos[n]||(f._photos[n]=[]);
 const room=()=>input.setAttribute("data-cam-max",12-list.length);let note=en.querySelector("[data-pic-note]");if(!note){note=document.createElement("p");note.className="err";note.setAttribute("data-pic-note","");prev.after(note);}note.textContent="";
 for(const file of files){if(list.length>=12){note.textContent="12 photos is the most for one item. Use \"Add another item\" for the rest.";break;}
-const slot={},box=document.createElement("div");list.push(slot);prev.appendChild(box);const drop=()=>{const i=list.indexOf(slot);if(i>=0)list.splice(i,1);room();};const key=n+"-"+(f._seq=(f._seq||0)+1);
+const slot={},box=document.createElement("div");list.push(slot);prev.appendChild(box);const drop=()=>{const i=list.indexOf(slot);if(i>=0)list.splice(i,1);room();ownerBox(en);};const key=n+"-"+(f._seq=(f._seq||0)+1);
 f._chain=f._pending[key]=(f._chain||Promise.resolve()).then(()=>new Promise(res=>readPhoto(file,box,p=>{if(p){Object.assign(slot,p);const x=document.createElement("button");x.type="button";x.className="btn alt sm";x.textContent="Remove this photo";x.onclick=()=>{if(f._busy||slot.sent)return;drop();box.remove();};box.appendChild(x);}else drop();delete f._pending[key];res();})));}
 room();}
 function uploadClick(ev){const b=ev.target.closest&&ev.target.closest("[data-act]");if(!b)return;const f=b.closest("form[data-form='upload']");if(!f)return;
@@ -673,7 +683,7 @@ ${has?`<form class="formbox" data-form="upload" novalidate>
 <span class="up-step">Step 3</span><div class="grid2"><div class="field"><label for="u-name">Your name</label><input type="text" id="u-name" name="name"><span class="hint">Shown as "Shared by". Leave blank to stay anonymous.</span></div><div class="field"><label for="u-email">Your email</label><input type="email" id="u-email" name="email" required autocomplete="email"><span class="hint">So we can send your receipt. Never shown.</span></div></div>
 <label class="check" id="u-contactok-row"><input type="checkbox" name="contact_ok"> <span><b>Optional:</b> relatives and others who recognize this can send me a message. TownTales passes it on by email. My address stays private unless I reply. (Needs your email above.)</span></label>
 <label class="check"><input type="checkbox" name="mkt"> <span>Email me about my town&#39;s book and new TownTales products.</span></label>
-<label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> it's OK to share this (it's mine, or it's already public), and TownTales can show it on the town's page with credit.</span></label>
+<label class="check"><input type="checkbox" name="rights"> <span><b>Tick this box:</b> as far as I know it's OK to share this, and TownTales can show it on the town's page with credit.</span></label>
 <input type="text" name="hp_site" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore style="position:absolute;left:-9999px" aria-hidden="true">
 <p class="err" id="u-err" role="alert"></p>
 <p class="hint" id="u-prog" role="status" aria-live="polite"></p>
@@ -860,9 +870,11 @@ for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;
  let url=g("url").replace(/\s+/g,"");if(url&&!/^https?:\/\//i.test(url))url="https://"+url.replace(/^\/+/,"");
  if(url&&!/^https?:\/\/[^\/\s.]+\.[^\/\s]+/i.test(url))return fail(e,lab+"That link doesn't look right. Copy it from the address bar at the top of the web page and paste it again.");
  if(kind==="link"&&!url)return fail(e,lab+"Paste the website address in the link box.");
+ const ow=ownerBox(en);if(ow.need&&!ow.own){const r=en.querySelector('input[name="own'+n+'"]');if(r)r.focus();return fail(e,lab+"Please tap whose it is.");}
+ if(ow.own==="found"&&!g("source")&&!url){en.querySelector("#source"+n).focus();return fail(e,lab+"Please tell us where you found it.");}
  const when=g("when");const many=ps.length;
  (many?ps:[null]).forEach((pic,i)=>{if(pic&&pic.sent)return;const hasFile=!!pic;
- items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title")+(many>1?" ("+(i+1)+" of "+many+")":""),body:i?"":g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?pic.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),contact_ok:!!(f.elements.contact_ok&&f.elements.contact_ok.checked&&okEmail(val(f,"email"))),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:!i&&(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug},blob:LIVE&&hasFile?pic.blob:null,pic,en});});}
+ items.push({it:{id:uid("i"),town:townSlug,kind,title:g("title")+(many>1?" ("+(i+1)+" of "+many+")":""),body:i?"":g("body"),year:yearOf(when),date_label:when,image_url:LIVE?"":(hasFile?pic.data:""),source:g("source"),source_url:url,contributor:val(f,"name"),contact_email:val(f,"email"),contact_ok:!!(f.elements.contact_ok&&f.elements.contact_ok.checked&&okEmail(val(f,"email"))),origin:"community",status:"pending",created_at:now(),batch_code:code,source_type:(en.querySelector('input[name="who'+n+'"]:checked')||{}).value||"other",add_to_timeline:!i&&(en.querySelector('input[name="tl'+n+'"]:checked')||{}).value!=="archive",scope:rmOn?"rm":"",rm:rmSlug,...(ow.need?{owner_rights:ow.own,book_ok:ow.book}:{})},blob:LIVE&&hasFile?pic.blob:null,pic,en});});}
 if(!okEmail(val(f,"email")))return fail(e,"Please add your email so we can send your receipt. It's never shown.");
 if(!f.elements.rights.checked)return fail(e,"Please tick the box to confirm it's OK to share.");
 const btn=document.getElementById("u-go");btn.disabled=true;btn.textContent="Sending…";document.getElementById(e).textContent="";

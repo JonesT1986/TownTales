@@ -12,7 +12,7 @@ PIC = """async (sel) => { const c = document.createElement('canvas'); c.width = 
   const i = document.querySelector(sel); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); }"""
 async def upload(pg):
     await pg.goto(BASE + '/wapella-sk#upload'); await pg.wait_for_selector('#u-go'); await pg.wait_for_timeout(800)
-    await pg.evaluate(PIC, '#file1'); await pg.fill('#title1', 'Test'); await pg.fill('#u-email', EMAIL); await pg.check('[data-form=upload] [name=rights]'); await pg.wait_for_timeout(500)
+    await pg.evaluate(PIC, '#file1'); await pg.fill('#title1', 'Test'); await pg.check('[name=own1][value=own]'); await pg.fill('#u-email', EMAIL); await pg.check('[data-form=upload] [name=rights]'); await pg.wait_for_timeout(500)
     await pg.click('#u-go'); return '#u-err'
 async def fix(pg):
     await pg.goto(BASE + '/wapella-sk'); await pg.click('.tt-fix-btn'); await pg.locator('form.tt-report input[type=radio]').first.check()
@@ -70,4 +70,4 @@ async def main():
                 bad += not ok; print('PASS' if ok else 'FAIL', how, '|', name, why, flush=True); await c.unroute_all(behavior='ignoreErrors'); await c.close()
         await b.close()
     sys.exit(1 if bad else 0)
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())

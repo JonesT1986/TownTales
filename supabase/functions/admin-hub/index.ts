@@ -75,6 +75,21 @@ async function orderDone(b: any) {
   return r && r[0] ? json({ order: r[0] }) : json({ error: "No such order" }, 404);
 }
 
+// Visitors' photos and documents that are on the site: whose they are and whether they may be printed (Dec 29 2026).
+async function rightsList() {
+  const items: any[] = await db("items?origin=eq.community&status=eq.published&or=(kind.in.(photo,document),image_url.like.http*)&select=id,town,title,contributor,contact_email,source,source_url,image_url,owner_rights,book_ok,towns(name)&order=book_ok.asc,created_at.desc&limit=500");
+  return { items: items.map(({ towns, ...i }) => ({ ...i, town_name: towns?.name || i.town || "RM page" })) };
+}
+async function rightsSet(b: any) {
+  if (!UUID.test(b.id ?? "") || typeof b.ok !== "boolean") return json({ error: "Bad request" }, 400);
+  const [now] = await db("items?id=eq." + b.id + "&origin=eq.community&select=owner_rights");
+  if (!now) return json({ error: "No such item" }, 404);
+  const patch: Record<string, unknown> = { book_ok: b.ok };
+  if (b.ok && now.owner_rights !== "own") patch.owner_rights = "permission";
+  const r = await db("items?id=eq." + b.id + "&origin=eq.community&select=id,owner_rights,book_ok", { method: "PATCH", body: JSON.stringify(patch) });
+  return json({ item: r[0] });
+}
+
 async function peopleList() {
   await db("rpc/people_sync", { method: "POST", body: "{}" });
   const all: any[] = [];
@@ -196,6 +211,8 @@ Deno.serve(async (req) => {
     if (a === "order-done") return await orderDone(b);
     if (a === "people") return json(await peopleList());
     if (a === "person-save") return await peopleSave(b);
+    if (a === "book-rights") return json(await rightsList());
+    if (a === "book-rights-set") return await rightsSet(b);
     if (a === "books") return json(await reviewList());
     if (a === "trees") return json(await treesList());
     if (a === "matches") {
