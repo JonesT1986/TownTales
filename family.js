@@ -599,6 +599,13 @@
     if (p.history_family && p.history_town) out.push(`<a class="fam-chip" href="/${esc(p.history_town)}/family-history/${encodeURIComponent(p.history_family)}">${esc(p.history_family)} family history</a>`);
     return out.length ? `<div class="fam-rel"><b>See also:</b>${out.join("")}</div>` : "";
   }
+  // Families whose builders agreed someone is in both trees.
+  function linkedHTML(t) {
+    const P = related(t).P, by = {};
+    (t.links || []).forEach((l) => { const p = P[l.person]; if (p) (by[l.slug] = by[l.slug] || { l, who: [] }).who.push(fullName(p)); });
+    const v = Object.values(by); if (!v.length) return "";
+    return `<div class="formbox" id="fam-linked" style="gap:8px"><h2 style="font-size:1.25rem">Linked families</h2>${v.map(({ l, who }) => `<p><a href="#fam-${esc(l.slug)}">${esc(l.title)}</a>${l.owner_name ? `, built by ${esc(l.owner_name)}` : ""}<br><span class="small muted">In both trees: ${esc(who.join(", "))}</span></p>`).join("")}</div>`;
+  }
   function detailHTML(t, id, L) {
     const p = L.P[id]; if (!p) return "";
     const priv = p.living && p.surname === undefined;
@@ -616,6 +623,7 @@
       ${!priv ? coverHTML(t, p) : ""}
       ${!priv && p.bio ? `<p style="white-space:pre-wrap">${esc(p.bio)}</p>` : ""}
       ${!priv ? linksHTML(p) : ""}
+      ${!priv && t.links && t.links.some((l) => l.person === id) ? `<div class="fam-rel"><b>Also in:</b>${t.links.filter((l) => l.person === id).map((l) => `<a class="fam-chip" href="#fam-${esc(l.slug)}">${esc(l.title)}</a>`).join("")}</div>` : ""}
       ${parents.length ? `<div class="fam-rel"><b>Parents:</b>${parents.map(chip).join("")}</div>` : ""}
       ${sp.length ? `<div class="fam-rel"><b>Spouse${sp.length > 1 ? "s" : ""}:</b>${sp.map((x) => chip(x.q) + (x.label ? `<span class="small muted">${esc(x.label)}</span>` : "")).join("")}</div>` : ""}
       ${kids.length ? `<div class="fam-rel"><b>Children:</b>${kids.map(chip).join("")}</div>` : ""}
@@ -663,14 +671,14 @@
 
   /* ---------- tree page ---------- */
   async function pageTree(seq, slug) {
-    const [{ data: t0, error }, { data: photos }, hv] = await Promise.all([sb.rpc("family_get", { p_slug: slug }), sb.rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] })), user ? sb.rpc("family_helper_view", { p_slug: slug }).then((r) => r, () => ({ data: null })) : Promise.resolve({ data: null })]);
+    const [{ data: t0, error }, { data: photos }, hv, lk] = await Promise.all([sb.rpc("family_get", { p_slug: slug }), sb.rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] })), user ? sb.rpc("family_helper_view", { p_slug: slug }).then((r) => r, () => ({ data: null })) : Promise.resolve({ data: null }), sb.rpc("family_links_get", { p_slug: slug }).then((r) => r, () => ({ data: null }))]);
     if (error) throw error;
     const t = (hv && hv.data && hv.data.helper && hv.data) || t0; // helpers see the whole tree, including living people
     // The helper copy has no box positions or bottom box of its own: take them from the builder's tree so it looks the same as theirs.
     if (t && t.helper) { t.root = t0 ? t0.root : t.root; t.pos = t0 && t0.pos ? t0.pos : {}; if (t0) t.slug = t0.slug; } else if (t && !t.helper && t.pos === undefined) t.pos = {};
     if (t && t.helper) { const r = await sb.rpc("family_photo_room", { p_tree: t.id }).then((x) => x.data, () => null); t.room = r && r.limit ? r : null; } // paid trees: helpers can add photos too
     if (seq !== renderSeq) return;
-    if (t) t.photos = Array.isArray(photos) ? photos : [];
+    if (t) { t.photos = Array.isArray(photos) ? photos : []; t.links = lk && Array.isArray(lk.data) ? lk.data : []; }
     if (!t) { paint(`<section class="wrap stack" style="padding:40px 16px"><h1>Tree not found</h1><p class="muted">It may have been removed or made private.</p><p><a href="#families">See all family trees</a></p></section>`); return; }
     document.title = t.title + " · Family trees · TownTales";
     const link = location.origin + "/#fam-" + t.slug;
@@ -686,6 +694,7 @@
       <p class="small muted">Tap anyone in the tree to ${t.mine ? "add to their family, or to" : ""} ${t.helper ? "suggest a change or see their story" : "see their story"}.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
       <div id="fam-detail-slot" class="ft-modal"></div>
+      ${linkedHTML(t)}
       <div id="fam-contact"></div>
       ${t.photos.length || t.helper ? `<div class="stack" style="gap:10px" id="fam-photos"><h2>Family photos</h2>${galleryHTML(t)}${t.helper ? helperPhotosHTML(t) : ""}</div>` : ""}
       <p class="fam-fine">People marked as living show a first name only. See something wrong or private? <a href="#corrections">Ask for a correction or removal</a>.</p>
@@ -725,6 +734,37 @@
       if (q.error || !q.data || !q.data.ok) { err.textContent = (q.data && q.data.error) || "That didn't save. Please try again."; err.hidden = false; $$("button", card).forEach((k) => (k.disabled = false)); return; }
       if (v === "no") return matchBox();
       await reloadTree(); matchBox(`${fullName(p)} is now connected to their remembrance page.`);
+    }));
+  }
+
+  /* ---------- the same person in another family's tree ---------- */
+  // One builder asks, the other answers. Only a yes from both links the trees, and nothing is copied between them.
+  async function linkBox(said) {
+    const id = ED.t.id, r = await sb.rpc("family_links_mine", { p_tree: id }).then((x) => x, () => null), box = $("#fe-links");
+    if (!box || !ED.t || ED.t.id !== id || !r || r.error || !Array.isArray(r.data)) return;
+    const P = related(ED.t).P, all = r.data.filter((m) => P[m.person] && m.other && !later.has(m.person + m.other.id)), of = (s) => all.filter((m) => m.state === s);
+    const ok = said ? `<p class="fam-ok" role="status">${esc(said)}</p>` : "";
+    if (!all.length) { box.innerHTML = ok; return; }
+    const life = (b, d) => [b ? "born " + b : "", d ? "died " + d : ""].filter(Boolean).join(", ") || "no dates", by = (o) => o.owner_name || "The other family";
+    const btn = (v, label, alt) => `<button type="button" class="btn${alt ? " alt" : ""} sm" data-lv="${v}">${label}</button>`;
+    const card = (m) => { const p = P[m.person], o = m.other; return `<div class="stack" data-lk="${all.indexOf(m)}" style="gap:8px;border-top:1.5px solid var(--ink);padding-top:12px">
+      ${m.state === "asked" ? `<p><b>${esc(by(o))} asked: is this the same person?</b></p>` : ""}<p><b>In your tree:</b> ${esc(fullName(p))}, ${esc(life(p.born_label || p.born_year, p.died_label || p.died_year))}</p>
+      <p><b>In <a href="#fam-${esc(o.slug)}" target="_blank" rel="noopener">${esc(o.title)}</a>:</b> ${esc(o.name)}${o.maiden ? ` (née ${esc(o.maiden)})` : ""}, ${esc(life(o.born, o.died))}${o.born_place ? `, from ${esc(o.born_place)}` : ""}</p>
+      <p class="fam-err" role="alert" hidden></p><div class="btns">${btn("yes", m.state === "asked" ? "Yes, link our trees" : "Yes, ask to link")}${btn("no", "No", 1)}${btn("later", "Not sure", 1)}</div></div>`; };
+    const row = (m, text, label) => `<div data-lk="${all.indexOf(m)}" style="border-top:1.5px solid var(--ink);padding-top:12px"><p>${text}</p><p class="fam-err" role="alert" hidden></p><div class="btns">${btn("no", label, 1)}</div></div>`;
+    const open = of("asked").concat(of("maybe"));
+    box.innerHTML = `<div class="formbox" style="gap:14px"><h2 style="font-size:1.25rem">${open.length ? "Another family may share your relatives" : "Linked families"}</h2>
+      ${open.length ? `<p>These people look like they're in both trees. If you both say yes, the trees link at that person. Each family keeps its own tree, and only you can change yours.</p>` : ""}${ok}${open.slice(0, 5).map(card).join("")}${open.length > 5 ? `<p class="small muted">${open.length - 5} more after these.</p>` : ""}
+      ${of("waiting").map((m) => row(m, `<b>${esc(fullName(P[m.person]))}:</b> waiting for ${esc(m.other.owner_name || "the other family")} to answer.`, "Take it back")).join("")}
+      ${of("linked").map((m) => row(m, `<b>${esc(fullName(P[m.person]))}</b> links to <a href="#fam-${esc(m.other.slug)}">${esc(m.other.title)}</a>${m.other.owner_name ? `, built by ${esc(m.other.owner_name)}` : ""}.`, "Unlink")).join("")}</div>`;
+    $$("[data-lv]", box).forEach((b) => (b.onclick = async () => {
+      const c = b.closest("[data-lk]"), m = all[+c.dataset.lk], v = b.dataset.lv, err = $(".fam-err", c);
+      if (v === "later") { later.add(m.person + m.other.id); return linkBox(); }
+      if (m.state === "linked" && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to unlink"; return; }
+      $$("button", c).forEach((k) => (k.disabled = true)); err.hidden = true;
+      const q = await sb.rpc("family_link_say", { p_person: m.person, p_other: m.other.id, p_yes: v === "yes" }).then((k) => k, (e) => ({ error: e }));
+      if (q.error || !q.data || !q.data.ok) { err.textContent = (q.data && q.data.error) || "That didn't save. Please try again."; err.hidden = false; $$("button", c).forEach((k) => (k.disabled = false)); return; }
+      linkBox(q.data.state === "linked" ? `Your tree is now linked to ${m.other.title}.` : q.data.state === "waiting" ? `We'll ask ${m.other.owner_name || "the other family"}. You'll get an email if they say yes.` : "");
     }));
   }
 
@@ -889,6 +929,7 @@
       <div class="stack" style="gap:10px"><p class="fam-fine">${t.people.length ? `<b>Tap anyone</b> to add their parents, partner, children, brothers or sisters, or to change their details, photo and story. Every person can grow in every direction.` : `<b>Tap the glowing box</b> and add yourself. Then tap your own box to add parents, a partner, children, brothers and sisters.`} The tools on the side can also draw arrows and move boxes around.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
       <div id="fe-match"></div>
+      <div id="fe-links"></div>
       <div id="fe-contact"></div>
       ${t.people.length ? `<details class="formbox"><summary><b>Everyone in this tree, as a list</b></summary><div class="fam-plist" style="margin-top:14px">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button></div></div>`).join("")}</div></details>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
@@ -918,7 +959,7 @@
       <p class="fam-fine">${esc(FINE_GENERAL)} <b>Living people:</b> anyone marked “living” shows to visitors as a first name only, with no dates, places, photos or story. Only you see their full details here.</p>
     </section>`);
     const root = view();
-    contactAsk(); matchBox();
+    contactAsk(); matchBox(); linkBox();
     const pickTool = (name) => {
       ED.tool = name; ED.connect = null;
       const c = $("#fam-chart"); if (c) c.dataset.tool = name;

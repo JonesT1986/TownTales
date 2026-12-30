@@ -10,3 +10,4 @@ All use the fake database in test/fixtures.js; nothing touches the live site.
 - `SBJS=/path/supabase.js python3 tree_down.py` — working down a family tree from an ancestor
 - `SBJS=/path/supabase.js python3 family_contact.py` — relatives message the person who built a tree
 - `SBJS=/path/supabase.js python3 family_matches.py` — possible cemetery records for people in a tree
+- `SBJS=/path/supabase.js python3 family_links.py` — linking two trees at the same person
