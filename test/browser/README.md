@@ -8,3 +8,4 @@ All use the fake database in test/fixtures.js; nothing touches the live site.
 - `python3 send_fail.py` — every visitor form shows the "didn't send" message and logs the failure (server error, no signal, stalled)
 - `python3 share_prompts.py` — photo boxes on town pages, phone and desktop
 - `SBJS=/path/supabase.js python3 tree_down.py` — working down a family tree from an ancestor
+- `SBJS=/path/supabase.js python3 family_contact.py` — relatives message the person who built a tree
