@@ -378,6 +378,16 @@ async function keepGoing(m, town, cem) {
   return out ? `<div class="rm-keep"><h2>Keep going</h2>${out}</div>` : '';
 }
 
+// Everyone who is both on a remembrance page and on a published family tree. remember() doesn't keep an empty list or a failure, and this must, or every page view would ask again.
+let treeRows = { at: 0, rows: [] };
+async function treeList() {
+  if (Date.now() - treeRows.at < KEEP_MS) return treeRows.rows;
+  treeRows = { at: Date.now(), rows: treeRows.rows };
+  const rows = await q('rpc/memorial_trees', { timeout: 2500 }).catch(() => treeRows.rows);
+  treeRows.rows = Array.isArray(rows) ? rows : [];
+  return treeRows.rows;
+}
+
 async function memorialPage(req, res, town, id, url) {
   let freePhotoRow = null, contribs = [];
   const [rows, hrows] = await Promise.all([
@@ -411,6 +421,8 @@ async function memorialPage(req, res, town, id, url) {
   const hasContent = indexable(m, h, freePhotoRow, contribs);
   const bio = contribs.find((c) => c.kind === 'bio');
   const more = await keepGoing(m, town, cem);
+  // Trees this person is on, so relatives can find the family. Shared list, kept a few minutes; the page works without it.
+  const trees = (await treeList()).filter((x) => x && x.memorial_id === m.id).slice(0, 5);
 
   const main = `<section class="wrap stack rm rm-person" style="padding-top:22px">
 ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembrance</a>`)}
@@ -430,6 +442,7 @@ ${srcHtml(m.source, m.source_url)}
 <p class="small muted">Dates and places are shown exactly as the source records them.</p>
 ${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
+${trees.length ? `<div class="rm-card"><h2>${esc(firstName(m.name) || 'This person')}'s family is on TownTales</h2>${trees.map((x) => `<p><a href="/#fam-${esc(x.slug)}">${esc(x.title)}</a>${x.owner_name ? `, built by ${esc(x.owner_name)}` : ''}</p>`).join('')}<p class="small muted">Related? Open the tree to see how you connect.</p></div>` : ''}
 ${more}
 <div class="btns"><a class="btn alt" href="/#fam-new~${esc(town.slug)}~${encodeURIComponent(m.id)}">Add ${esc(firstName(m.name) || 'them')} to my family tree</a><a class="btn alt" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
 <div class="rm-fix small"><div class="tt-r-row"><button type="button" class="btn sm alt" data-tt-report="${esc('Memorial: ' + m.name + ', ' + town.name)}" data-tt-town="${esc(town.slug)}" data-tt-link="${esc(pageUrl)}">Something wrong?</button></div>

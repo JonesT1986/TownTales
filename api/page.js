@@ -3,7 +3,7 @@
 // town.js is left untouched; if anything here fails the page is served as before.
 const town = require('./town');
 const { secureBox } = require('./_shell');
-const TAG = '<script src="/towntales-tree.js?v=7" defer></script>\n<script src="/api/fam?v=29" defer></script>';
+const TAG = '<script src="/towntales-tree.js?v=7" defer></script>\n<script src="/api/fam?v=30" defer></script>';
 // First, so it is in place before any form can send (towntales-send.js: failed sends are logged).
 const SEND_TAG = '<script src="/towntales-send.js?v=1" defer></script>';
 const DONORS_TAG = '<script src="/towntales-donors.js?v=3" defer></script>';
