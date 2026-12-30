@@ -1,3 +1,6 @@
+/* Anything you can press shows the pointing hand (Dec 30 2026). No weight, so any other cursor rule wins. */
+:where(button,summary,select,[role=button],[role=tab],[role=menuitem],[role=option],[onclick]:not(nav,form,section),a[href],label:has(input[type=checkbox],input[type=radio],input[type=file]),input[type=checkbox],input[type=radio],input[type=button],input[type=submit],input[type=range],input[type=color],input[type=file]){cursor:pointer}
+:where(button,select,input):where(:disabled){cursor:default}
 /* TownTales add-ons: Cemetery & Remembrance, newspaper clippings, province pages, homepage "help us grow".
    Uses the site's own colours and type (see :root in app.html). Large, plain and phone-first. */
 

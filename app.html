@@ -80,6 +80,8 @@ main>.wrap{width:100%}
 input[type=file]{max-width:100%;min-width:0}
 .kind{min-width:0}
 fieldset{min-width:0}
+:where(button,summary,select,[role=button],[role=tab],[role=menuitem],[role=option],[onclick]:not(nav,form,section),a[href],label:has(input[type=checkbox],input[type=radio],input[type=file]),input[type=checkbox],input[type=radio],input[type=button],input[type=submit],input[type=range],input[type=color],input[type=file]){cursor:pointer}
+:where(button,select,input):where(:disabled){cursor:default}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 22px;border-radius:3px;border:2px solid var(--red);background:var(--red);color:#FFF8EC;font:700 1.02rem/1.2 var(--body);cursor:pointer;text-decoration:none;box-shadow:0 3px 0 var(--red-2)}
 .btn:hover{background:var(--red-2);border-color:var(--red-2);color:#FFF8EC}
 .btn:active{transform:translateY(1px);box-shadow:none}
