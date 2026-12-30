@@ -195,6 +195,7 @@
       else if (r === "fam-login") pageCode();
       else if (r === "fam-reset") pageReset();
       else if (r.startsWith("fam-join-")) await pageJoin(seq, r.slice(9));
+      else if (r.startsWith("fam-number-")) await pageNumber(seq, r.slice(11));
       else if (r.startsWith("fam-new")) await pageStart(seq, r.split("~")[1] || "", decodeURIComponent(r.split("~")[2] || ""));
       else if (r.startsWith("fam-edit-")) await pageEdit(seq, r.slice(9));
       else await pageTree(seq, r.slice(4));
@@ -685,11 +686,13 @@
       <p class="small muted">Tap anyone in the tree to ${t.mine ? "add to their family, or to" : ""} ${t.helper ? "suggest a change or see their story" : "see their story"}.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
       <div id="fam-detail-slot" class="ft-modal"></div>
+      <div id="fam-contact"></div>
       ${t.photos.length || t.helper ? `<div class="stack" style="gap:10px" id="fam-photos"><h2>Family photos</h2>${galleryHTML(t)}${t.helper ? helperPhotosHTML(t) : ""}</div>` : ""}
       <p class="fam-fine">People marked as living show a first name only. See something wrong or private? <a href="#corrections">Ask for a correction or removal</a>.</p>
     </section>`);
     const root = view();
     const pick = wireChart(t, root);
+    if (!t.mine) contactForm(t);
     const lv = $("#fam-leave", root); if (lv) lv.onclick = () => leaveTree(t.slug, lv, () => { location.hash = "#families"; });
     if (t.helper) wireHelperPhotos(t);
     const sgAdd = $("#fam-sg-add", root); if (sgAdd) { sgAdd.onclick = () => suggestForm(t, "add", ""); helperBox(t); }
@@ -698,6 +701,77 @@
     $$("#fam-photos [data-gal-url]", root).forEach((a, i) => (a.onclick = (e) => { if (!window.ttPhotos) return; e.preventDefault(); window.ttPhotos(t.photos.map((f) => ({ url: f.url, cap: [f.caption, f.year ? `(${f.year})` : ""].filter(Boolean).join(" ") })), i); }));
     $$("#fam-photos [data-go]", root).forEach((b) => (b.onclick = () => pick(b.dataset.go)));
     $("#fam-share").onclick = async () => { try { await navigator.clipboard.writeText(link); $("#fam-share").textContent = "Link copied"; } catch (e) { prompt("Copy this link:", link); } };
+  }
+
+  /* ---------- relatives getting in touch ---------- */
+  // The builder is asked, and nothing is on until they say yes. If the database doesn't have this yet, nothing shows.
+  async function callContact(body) {
+    const { data } = await sb.auth.getSession(), tok = data && data.session ? data.session.access_token : SB_KEY;
+    let r; try { r = await fetch(SB_URL + "/functions/v1/family-contact", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + tok }, body: JSON.stringify(body) }); } catch (e) { throw new Error("That didn't send. Check your connection and try again."); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { const e = new Error(j.error || "That didn't send. Please try again in a few minutes."); e.status = r.status; throw e; }
+    return j;
+  }
+  async function contactAsk(change) {
+    const id = ED.t.id, r = await sb.rpc("family_contact_mine", { p_tree: id }).then((x) => x, () => null);
+    const box = $("#fe-contact"), c = r && !r.error && r.data && typeof r.data === "object" && "ok" in r.data ? r.data : null;
+    if (!box || !c || !ED.t || ED.t.id !== id) return;
+    if (c.asked && !change) {
+      box.innerHTML = `<div class="formbox" style="gap:8px"><p><b>${c.ok ? "Relatives can message you." : "Messages from relatives are off."}</b> ${c.ok ? `Messages come to your email.${c.phone ? ` Your phone number (${esc(c.phone)}) stays private until you choose to send it to someone.` : ""}` : "Other relations could be looking for you. You can turn this on any time."}${c.ok && ED.t.status !== "published" ? " This starts once your tree is published." : ""}</p><div class="btns"><button type="button" class="btn alt sm" id="ct-change">${c.ok ? "Change this" : "Let relatives message me"}</button></div></div>`;
+      $("#ct-change").onclick = () => contactAsk(true); return;
+    }
+    box.innerHTML = `<form class="formbox" id="ct-form" style="gap:12px" novalidate><h2 style="font-size:1.25rem">Can relatives get in touch with you?</h2>
+      <p>Other relations could be looking for you. If you say yes, your tree gets a <b>Message this family</b> button, and their message comes to your email. Nobody sees your email address unless you reply.</p>
+      <div class="field"><label for="ct-phone">Your phone number <span class="muted small">(optional)</span></label><input type="text" inputmode="tel" id="ct-phone" maxlength="30" autocomplete="tel" value="${esc(c.phone || "")}"><p class="fam-fine">It never shows on the site. When someone writes to you, you choose whether to send it to them. Please only put in your own number, not a relative's.</p></div>
+      <p class="fam-err" id="ct-err" role="alert" hidden></p>
+      <div class="btns"><button class="btn" type="submit">Yes, relatives can contact me</button><button class="btn alt" type="button" id="ct-no">${c.ok ? "Turn messages off" : "No thanks"}</button></div></form>`;
+    const save = async (ok) => {
+      const err = $("#ct-err"), bs = $$("#ct-form button"); err.hidden = true; bs.forEach((b) => (b.disabled = true));
+      const x = await sb.rpc("family_contact_save", { p_tree: id, p_ok: ok, p_phone: ok ? $("#ct-phone").value : null }).then((q) => q, (e) => ({ error: e }));
+      if (x.error || !x.data || !x.data.ok) { err.textContent = (x.data && x.data.error) || "That didn't save. Please try again."; err.hidden = false; bs.forEach((b) => (b.disabled = false)); return; }
+      contactAsk();
+    };
+    $("#ct-form").onsubmit = (e) => { e.preventDefault(); save(true); };
+    $("#ct-no").onclick = () => save(false);
+  }
+  async function contactForm(t) {
+    const r = await sb.rpc("family_contact_open", { p_slug: t.slug }).then((x) => x, () => null), box = $("#fam-contact");
+    if (!box || !r || r.error || r.data !== true) return;
+    const t0 = Date.now(), who = t.owner_name || "the person who built this tree";
+    box.innerHTML = `<div class="formbox" style="gap:10px"><p><b>Are you related to this family?</b> ${esc(t.owner_name || "The person who built this tree")} is happy to hear from relatives.</p><div class="btns"><button type="button" class="btn" id="ms-open">Message this family</button></div>
+      <form id="ms-form" class="stack" style="gap:12px" hidden novalidate>
+        <div class="grid2"><div class="field"><label for="ms-name">Your name</label><input type="text" id="ms-name" maxlength="80" autocomplete="name"></div><div class="field"><label for="ms-email">Your email</label><input type="email" id="ms-email" maxlength="200" autocomplete="email"></div></div>
+        <div class="field"><label for="ms-msg">Your message</label><textarea id="ms-msg" rows="5" maxlength="1500" placeholder="Tell them how you might be related"></textarea></div>
+        <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave this empty <input type="text" id="ms-hp" tabindex="-1" autocomplete="off"></label></div>
+        <p class="fam-fine">We email this to ${esc(who)} with your name and email, so they can reply to you.</p>
+        <p class="fam-err" id="ms-err" role="alert" hidden></p><div class="btns"><button class="btn" type="submit">Send message</button></div></form></div>`;
+    $("#ms-open").onclick = () => { $("#ms-open").hidden = true; $("#ms-form").hidden = false; $("#ms-name").focus(); };
+    $("#ms-form").onsubmit = async (e) => {
+      e.preventDefault(); const err = $("#ms-err"), b = $("#ms-form button[type=submit]"), v = (s) => $(s).value.trim(); err.hidden = true;
+      const bad = v("#ms-name").length < 2 ? "Please add your name." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("#ms-email")) ? "That email doesn't look right." : v("#ms-msg").length < 5 ? "Write a short message first." : "";
+      if (bad) { err.textContent = bad; err.hidden = false; return; }
+      b.disabled = true; b.textContent = "Sending…";
+      try {
+        await callContact({ action: "send", tree: t.slug, name: v("#ms-name"), email: v("#ms-email"), message: v("#ms-msg"), hp: $("#ms-hp").value, secs: (Date.now() - t0) / 1000 });
+        box.innerHTML = `<div class="formbox"><p role="status"><b>Your message is on its way.</b> If they'd like to talk, they'll reply to your email.</p></div>`;
+      } catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; b.textContent = "Send message"; }
+    };
+  }
+  // Opened from the email: the builder sends their own number to one person. Needs their login.
+  async function pageNumber(seq, id) {
+    if (!user) return needLogin("#fam-number-" + id);
+    const page = (h) => paint(`<section class="wrap stack" style="padding:40px 16px;gap:16px;max-width:640px">${h}</section>`);
+    let d; try { d = await callContact({ action: "peek", id }); } catch (x) { if (seq === renderSeq) page(`<h1>We couldn't open that</h1><p class="muted">${esc(x.message)}</p><p><a href="#families">Family trees</a></p>`); return; }
+    if (seq !== renderSeq) return;
+    const back = `<p><a href="#fam-edit-${esc(d.slug)}">Back to my tree</a></p>`;
+    if (d.sent) return page(`<h1>Already sent</h1><p>${esc(d.name)} has your phone number.</p>${back}`);
+    if (!d.phone) return page(`<h1>No phone number saved</h1><p>Add your number on your tree first, or reply to ${esc(d.name)}'s email instead.</p>${back}`);
+    page(`<h1>Send your phone number?</h1><p><b>${esc(d.name)}</b> wrote to you about ${esc(d.tree)}. If you press the button, we email them this number:</p><p style="font-size:1.5rem"><b>${esc(d.phone)}</b></p><p class="fam-fine">We can't check who people are. Once it's sent, it can't be taken back.</p><p class="fam-err" id="fn-err" role="alert" hidden></p><div class="btns"><button type="button" class="btn" id="fn-yes">Yes, send it to ${esc(d.name)}</button><a class="btn alt" href="#fam-edit-${esc(d.slug)}">No, don't send it</a></div>`);
+    $("#fn-yes").onclick = async () => {
+      const b = $("#fn-yes"), err = $("#fn-err"); b.disabled = true; err.hidden = true;
+      try { await callContact({ action: "number", id }); page(`<h1>Sent</h1><p>${esc(d.name)} now has your phone number.</p>${back}`); }
+      catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; }
+    };
   }
 
   /* ---------- new tree ---------- */
@@ -789,6 +863,7 @@
       <div id="fe-form-slot" class="ft-modal"></div>
       <div class="stack" style="gap:10px"><p class="fam-fine">${t.people.length ? `<b>Tap anyone</b> to add their parents, partner, children, brothers or sisters, or to change their details, photo and story. Every person can grow in every direction.` : `<b>Tap the glowing box</b> and add yourself. Then tap your own box to add parents, a partner, children, brothers and sisters.`} The tools on the side can also draw arrows and move boxes around.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
+      <div id="fe-contact"></div>
       ${t.people.length ? `<details class="formbox"><summary><b>Everyone in this tree, as a list</b></summary><div class="fam-plist" style="margin-top:14px">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button></div></div>`).join("")}</div></details>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
         ${roomHTML()}
@@ -817,6 +892,7 @@
       <p class="fam-fine">${esc(FINE_GENERAL)} <b>Living people:</b> anyone marked “living” shows to visitors as a first name only, with no dates, places, photos or story. Only you see their full details here.</p>
     </section>`);
     const root = view();
+    contactAsk();
     const pickTool = (name) => {
       ED.tool = name; ED.connect = null;
       const c = $("#fam-chart"); if (c) c.dataset.tool = name;
