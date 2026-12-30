@@ -1,7 +1,7 @@
 // Reading several memorial pages in a row must not ask for the same town, cemetery or surname twice,
 // must never list a person under their own "Keep going", and must not remember failures.
 const assert = require('assert');
-const calls = []; let down = false;
+const calls = []; let down = false, onTree = [];
 const people = ['a', 'b', 'c'].map((k) => ({ id: 'p-' + k, town: 'testville-sk', name: k.toUpperCase() + ' Smith', cemetery_id: 'cem-1', status: 'published' }));
 const json = (v, s = 200) => Promise.resolve(new Response(JSON.stringify(v), { status: s }));
 global.fetch = (u) => {
@@ -12,6 +12,7 @@ global.fetch = (u) => {
   if (p.startsWith('memorials?id=eq.')) return json(people.filter((x) => p.includes('id=eq.' + x.id + '&')));
   if (p.startsWith('memorials?') && p.includes('town=eq.')) return json(people);
   if (p.startsWith('memorials?') && p.includes('town=neq.')) return json([{ id: 'z', town: 'other-sk', name: 'Z Smith' }]);
+  if (p.startsWith('rpc/memorial_trees')) return json(onTree);
   return json([]);
 };
 const h = require('../api/remembrance');
@@ -28,5 +29,8 @@ const n = (f) => calls.filter(f).length;
   }
   assert.equal(n((c) => c.startsWith('towns?')), 1); assert.equal(n((c) => c.startsWith('cemeteries?id')), 1);
   assert.equal(n((c) => c.includes('town=eq.') && c.includes('ilike')), 1); assert.equal(n((c) => c.includes('town=neq.')), 1);
+  assert.equal(n((c) => c.startsWith('rpc/memorial_trees')), 1, 'an empty tree list is kept too');
+  const now = Date.now; Date.now = () => now() + 6 * 60 * 1000; onTree = [{ memorial_id: 'p-a', slug: 'smiths', title: 'The <Smiths>', owner_name: 'Ann' }];
+  const a = (await go('p-a')).b, b2 = (await go('p-b')).b; assert(a.includes('href="/#fam-smiths">The &lt;Smiths&gt;</a>, built by Ann') && !b2.includes('#fam-smiths')); assert.equal(n((c) => c.startsWith('rpc/memorial_trees')), 2); Date.now = now;
   console.log('crawl load: all checks passed;', calls.length, 'database calls for 3 pages');
 })().catch((e) => { console.error(e); process.exit(1); });

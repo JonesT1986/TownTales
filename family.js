@@ -703,6 +703,31 @@
     $("#fam-share").onclick = async () => { try { await navigator.clipboard.writeText(link); $("#fam-share").textContent = "Link copied"; } catch (e) { prompt("Copy this link:", link); } };
   }
 
+  /* ---------- "Is this your family?": people in the tree who look like someone in Cemetery & Remembrance ---------- */
+  // Only suggests. Nothing is joined until the builder says yes. If the database doesn't have this yet, nothing shows.
+  const later = new Set(); // "Not sure": put away until the page is opened again
+  async function matchBox(said) {
+    const id = ED.t.id, r = await sb.rpc("family_matches", { p_tree: id }).then((x) => x, () => null), box = $("#fe-match");
+    if (!box || !ED.t || ED.t.id !== id || !r || r.error || !Array.isArray(r.data)) return;
+    const P = related(ED.t).P, all = r.data.flatMap((m) => (P[m.person] ? (m.records || []).map((x) => ({ p: P[m.person], x })) : [])).filter((m) => !later.has(m.p.id + m.x.id));
+    const ok = said ? `<p class="fam-ok" role="status">${esc(said)}</p>` : "";
+    if (!all.length) { box.innerHTML = ok; return; }
+    const life = (b, d) => [b ? "born " + b : "", d ? "died " + d : ""].filter(Boolean).join(", ") || "no dates";
+    box.innerHTML = `<div class="formbox" style="gap:14px"><h2 style="font-size:1.25rem">Is this your family?</h2><p>We found ${all.length === 1 ? "a name" : all.length + " names"} in our cemetery and remembrance records that could be ${all.length === 1 ? "someone" : "people"} in your tree. Lots of people share a name, so check the dates and town first.</p>${ok}
+      ${all.slice(0, 5).map(({ p, x }, i) => `<div class="stack" data-mt="${i}" style="gap:8px;border-top:1.5px solid var(--ink);padding-top:12px"><p><b>In your tree:</b> ${esc(fullName(p))}, ${esc(life(p.born_label || p.born_year, p.died_label || p.died_year))}</p><p><b>We found:</b> ${esc(x.name)}, ${esc(life(x.born, x.died))}<br>${esc([x.cemetery, x.town_name].filter(Boolean).join(", "))}<br><a href="/${esc(x.town)}/remembrance/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">See their page</a></p>
+        <p class="fam-err" role="alert" hidden></p><div class="btns"><button type="button" class="btn sm" data-mv="yes">Yes, same person</button><button type="button" class="btn alt sm" data-mv="no">No</button><button type="button" class="btn alt sm" data-mv="later">Not sure</button></div></div>`).join("")}
+      ${all.length > 5 ? `<p class="small muted">${all.length - 5} more after these.</p>` : ""}</div>`;
+    $$("[data-mv]", box).forEach((b) => (b.onclick = async () => {
+      const card = b.closest("[data-mt]"), { p, x } = all[+card.dataset.mt], v = b.dataset.mv, err = $(".fam-err", card);
+      if (v === "later") { later.add(p.id + x.id); return matchBox(); }
+      $$("button", card).forEach((k) => (k.disabled = true)); err.hidden = true;
+      const q = await sb.rpc("family_match_decide", { p_person: p.id, p_memorial: x.id, p_yes: v === "yes" }).then((k) => k, (e) => ({ error: e }));
+      if (q.error || !q.data || !q.data.ok) { err.textContent = (q.data && q.data.error) || "That didn't save. Please try again."; err.hidden = false; $$("button", card).forEach((k) => (k.disabled = false)); return; }
+      if (v === "no") return matchBox();
+      await reloadTree(); matchBox(`${fullName(p)} is now connected to their remembrance page.`);
+    }));
+  }
+
   /* ---------- relatives getting in touch ---------- */
   // The builder is asked, and nothing is on until they say yes. If the database doesn't have this yet, nothing shows.
   async function callContact(body) {
@@ -863,6 +888,7 @@
       <div id="fe-form-slot" class="ft-modal"></div>
       <div class="stack" style="gap:10px"><p class="fam-fine">${t.people.length ? `<b>Tap anyone</b> to add their parents, partner, children, brothers or sisters, or to change their details, photo and story. Every person can grow in every direction.` : `<b>Tap the glowing box</b> and add yourself. Then tap your own box to add parents, a partner, children, brothers and sisters.`} The tools on the side can also draw arrows and move boxes around.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t, true)}</div><div id="ft-note"></div></div>
+      <div id="fe-match"></div>
       <div id="fe-contact"></div>
       ${t.people.length ? `<details class="formbox"><summary><b>Everyone in this tree, as a list</b></summary><div class="fam-plist" style="margin-top:14px">${people.map((p) => `<div class="fam-prow"><div class="who"><b>${esc(fullName(p))}${p.living ? ` <span class="pill st">Living</span>` : ""}</b><span class="small muted">${esc(lifeSpan(p) || "No dates yet")}</span></div><div class="btns"><button class="btn alt sm" data-edit="${esc(p.id)}" type="button">Edit</button></div></div>`).join("")}</div></details>` : ""}
       <details class="formbox" id="fe-photos"${t.photos && t.photos.length ? "" : ""}><summary><b>Family photos (${(t.photos || []).length})</b> <span class="small muted">Group photos, weddings, the farm, reunions. Tag who's in each one.</span></summary>
@@ -892,7 +918,7 @@
       <p class="fam-fine">${esc(FINE_GENERAL)} <b>Living people:</b> anyone marked “living” shows to visitors as a first name only, with no dates, places, photos or story. Only you see their full details here.</p>
     </section>`);
     const root = view();
-    contactAsk();
+    contactAsk(); matchBox();
     const pickTool = (name) => {
       ED.tool = name; ED.connect = null;
       const c = $("#fam-chart"); if (c) c.dataset.tool = name;
