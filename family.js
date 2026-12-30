@@ -35,6 +35,7 @@
           sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
           sb.auth.onAuthStateChange((ev, session) => {
             user = session ? session.user : null;
+            if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") window.dispatchEvent(new Event("tt-auth"));
             if (ev === "PASSWORD_RECOVERY") { location.hash = "fam-reset"; }
             if (ev === "SIGNED_IN" && /[?&]code=/.test(location.search)) {
               try { history.replaceState(null, "", location.pathname + (draftHas(getDraft()) ? "#fam-new" : "#families")); } catch (e) {}
@@ -333,6 +334,30 @@
     if (c && !/^(jr|sr|ii|iii|iv)\.?$/i.test(c[2])) return { given: c[2].trim(), surname: c[1].trim() };
     const w = n.split(/\s+/); return w.length > 1 ? { surname: w.pop(), given: w.join(" ") } : { given: n, surname: "" };
   }
+  // Dates that can't be right, in plain words. Only a warning: old records are often wrong, so people can save anyway.
+  function dateTrouble(people, unions, only) {
+    const P = {}; people.forEach((p) => (P[p.id] = p)); const out = [], nm = (p) => [p.given, p.surname].filter(Boolean).join(" "), say = (ids, s) => { if ((!only || ids.includes(only)) && !out.includes(s)) out.push(s); };
+    const b = (p) => p.born_year || null, d = (p) => p.died_year || null, LONG = THIS_YEAR - 110;
+    people.forEach((p) => {
+      if (b(p) && d(p) && d(p) < b(p)) say([p.id], `${nm(p)} died (${d(p)}) before they were born (${b(p)}).`);
+      else if (b(p) && d(p) && d(p) - b(p) > 115) say([p.id], `${nm(p)} would have lived to ${d(p) - b(p)}.`);
+      if (p.living && b(p) && b(p) < THIS_YEAR - 115) say([p.id], `${nm(p)} is marked as living, but was born in ${b(p)}.`);
+      [p.parent1, p.parent2].forEach((k) => {
+        const q = P[k]; if (!q) return;
+        if (b(p) && b(q) && b(p) - b(q) < 12) say([p.id, q.id], b(p) <= b(q) ? `${nm(q)} was born (${b(q)}) after their child ${nm(p)} (${b(p)}).` : `${nm(q)} would have been ${b(p) - b(q)} when their child ${nm(p)} was born.`);
+        else if (b(p) && d(q) && b(p) > d(q) + 1) say([p.id, q.id], `${nm(q)} died (${d(q)}) before their child ${nm(p)} was born (${b(p)}).`);
+        else if (p.living && !b(p) && d(q) && d(q) < LONG) say([p.id, q.id], `${nm(p)} is marked as living, but their parent ${nm(q)} died in ${d(q)}.`);
+      });
+    });
+    (unions || []).forEach((u) => {
+      const p = P[u.a], q = P[u.b]; if (!p || !q) return;
+      const gone = d(p) && b(q) && d(p) < b(q) ? [p, q] : d(q) && b(p) && d(q) < b(p) ? [q, p] : null;
+      if (gone) say([p.id, q.id], `${nm(gone[0])} died (${d(gone[0])}) before their partner ${nm(gone[1])} was born (${b(gone[1])}).`);
+      else [[p, q], [q, p]].forEach(([x, y]) => { if (x.living && !b(x) && d(y) && d(y) < LONG) say([p.id, q.id], `${nm(x)} is marked as living, but their partner ${nm(y)} died in ${d(y)}.`); });
+    });
+    return out;
+  }
+  const troubleText = (w) => `Please check the dates. ${w.slice(0, 3).join(" ")} If that's right, press the button again to save anyway.`;
   // Rows for the picture and for saving, oldest first so a parent always exists before their child.
   function draftPeople(d) {
     const on = (k) => (!k || !d.down) && d.p[k] && (d.p[k].given || "").trim() && (!k || on(k.slice(0, -1)));
@@ -355,7 +380,7 @@
   async function saveDraft(d) {
     const rows = draftPeople(d), you = d.p[""], last = (you.surname || "").trim();
     const title = (d.title || "").trim() || (last ? `The ${last} family` : `${you.given.trim()}'s family`);
-    const { data: t, error } = await sb.from("family_trees").insert({ title: title.slice(0, 120), surname: last.slice(0, 80), owner_name: d.down ? "" : [you.given.trim(), last].filter(Boolean).join(" ").slice(0, 80), intro: "", status: "published" }).select("id,slug").single();
+    const { data: t, error } = await sb.from("family_trees").insert({ title: title.slice(0, 120), surname: last.slice(0, 80), owner_name: d.down ? "" : you.given.trim().split(/\s+/)[0].slice(0, 80), intro: "", status: "published" }).select("id,slug").single();
     if (error) throw error;
     try {
       if (d.town) { const { error: e } = await sb.from("family_tree_towns").insert({ tree: t.id, town: d.town }); if (e) throw e; }
@@ -401,7 +426,7 @@
         <p class="small muted">${d.down ? "Grandchildren and everyone after them: save your tree, then keep working down, one family at a time." : "Aunts, uncles, cousins, nieces, nephews and second marriages: save your tree, then tap anyone to add their family."}</p></div></div>
         <div><div class="fam-chart" id="fs-pic" aria-hidden="true" style="overflow:hidden"></div></div></div>
       <div class="formbox" id="fs-save" style="max-width:640px"><h2>Save your tree</h2><p>Saving is free. After that you can add photos, stories and more relatives, and share it with family.</p><div id="fs-savebox"></div><p class="fam-err" id="fs-err" role="alert" hidden></p></div>
-      <p class="fam-fine">Saved trees can be seen by anyone. Living people show by first name only. You can make your tree private, rename it or delete it any time.</p></section>`);
+      <p class="fam-fine">Saved trees can be seen by anyone. Living people show by first name only. ${d.down ? "" : "The page says who built the tree, by first name only. You can change or remove that in Tree settings. "}You can make your tree private, rename it or delete it any time.</p></section>`);
     const root = view(), form = $(".ft-start", root);
     $$("[data-way]", root).forEach((b) => (b.onclick = () => {
       const down = b.dataset.way === "down"; if (down === !!d.down) return;
@@ -459,21 +484,52 @@
       const f = $(`[data-seat="${k}"]`, form); $("[data-f=given]", f).value = w.join(" "); $("[data-f=surname]", f).value = last; $("[data-f=gone]", f).checked = true;
       draw(); if (up) { $("#fs-tip").hidden = false; $("#fs-tip").dataset.k = k[0]; $("#fs-tip").textContent = `Now add your ${k[0] === "0" ? "dad" : "mom"}'s name and ${mem.name} will join the tree.`; $("#fs-g" + k[0]).focus(); } else $("#fs-g").focus();
     }));
+    // Adding a grave to a tree they already have: ask how this person is related, so they join the family and don't float beside it.
     $$("[data-own]", root).forEach((b) => (b.onclick = async () => {
-      const bs = $$("[data-own]", root), e = $("#fs-own .fam-err"), slug = b.dataset.own; bs.forEach((q) => (q.disabled = true)); e.hidden = true;
+      const box = $("#fs-own"), bs = $$("[data-own]", root), e = $(".fam-err", box), slug = b.dataset.own; bs.forEach((q) => (q.disabled = true)); e.hidden = true;
+      const oops = (x, m) => { e.textContent = m || "That didn't save. Please try again."; e.hidden = false; $$("button", box).forEach((q) => (q.disabled = false)); };
+      const open = (h, m) => { location.hash = "fam-edit-" + slug; if (window.ttConfirm) window.ttConfirm(h, m); };
       try {
         const { data: t, error } = await sb.rpc("family_get", { p_slug: slug }); if (error || !t || !t.id) throw error || new Error("no tree");
-        const there = t.people.find((p) => p.memorial && p.memorial.id === mem.id);
-        if (!there) {
-          const nm = memName(mem.name), born = (mem.birth_date_label || "").slice(0, 40), died = (mem.death_date_label || "").slice(0, 40);
-          const { error: x } = await sb.from("family_people").insert({ tree: t.id, given: nm.given.slice(0, 80), surname: nm.surname.slice(0, 80), maiden: (mem.maiden_name || "").slice(0, 80), living: false, memorial_id: mem.id, town: mem.town, born_label: born, died_label: died, born_year: yearOf(born), died_year: yearOf(died) }); if (x) throw x;
-        }
-        location.hash = "fam-edit-" + slug;
-        if (window.ttConfirm) window.ttConfirm(there ? `${mem.name} is already in this tree` : `${mem.name} is in your tree`, there ? "Tap them to add their family." : "Tap Arrow, then tap them and their parent, child or partner to connect them.");
-      } catch (x) { e.textContent = "That didn't save. Please try again."; e.hidden = false; bs.forEach((q) => (q.disabled = false)); }
+        if (t.people.some((p) => p.memorial && p.memorial.id === mem.id)) return open(`${mem.name} is already in this tree`, "Tap them to add their family.");
+        const nm = memName(mem.name), born = (mem.birth_date_label || "").slice(0, 40), died = (mem.death_date_label || "").slice(0, 40), first = nm.given.split(/\s+/)[0] || mem.name;
+        const row = { tree: t.id, given: nm.given.slice(0, 80), surname: nm.surname.slice(0, 80), maiden: (mem.maiden_name || "").slice(0, 80), living: false, memorial_id: mem.id, town: mem.town, born_label: born, died_label: died, born_year: yearOf(born), died_year: yearOf(died) };
+        const list = t.people.slice().sort((x, y) => fullName(x).localeCompare(fullName(y))), P = {}; list.forEach((p) => (P[p.id] = p));
+        const add = async (rel, of) => {
+          const extra = rel === "child" ? { parent1: of.id } : rel === "sibling" ? { parent1: of.parent1, parent2: of.parent2 } : {};
+          const { data: n, error: x } = await sb.from("family_people").insert(Object.assign({}, row, extra)).select("id").single(); if (x) throw x;
+          let e2 = null;
+          if (rel === "parent") e2 = (await sb.from("family_people").update({ [!of.parent1 ? "parent1" : "parent2"]: n.id }).eq("id", of.id)).error;
+          if (rel === "partner") e2 = (await sb.from("family_unions").insert({ tree: t.id, a: of.id, b: n.id, label: "" })).error;
+          if (rel && !e2) open(`${mem.name} is in your tree`, `Joined to ${fullName(of)}. Tap them to add more of their family.`);
+          else open(`${mem.name} is in your tree`, `They aren't joined to anyone yet. When you know how they fit, tap them, then press "To their parent", "To their child" or "To their partner".`);
+        };
+        if (!list.length) return await add("");
+        box.innerHTML = `<form class="stack" novalidate style="gap:12px"><p><b>How is ${esc(mem.name)} related to someone in ${esc(t.title)}?</b></p>
+          <div class="grid2"><div class="field"><label for="fo-rel">${esc(first)} is the</label><select id="fo-rel"><option value="">Choose one</option><option value="parent">mother or father of</option><option value="child">son or daughter of</option><option value="partner">husband, wife or partner of</option><option value="sibling">brother or sister of</option></select></div>
+          <div class="field"><label for="fo-who">This person</label><select id="fo-who"><option value="">Choose one</option>${list.map((p) => `<option value="${esc(p.id)}">${esc(fullName(p))}${p.born_year || p.died_year ? ` (${esc([p.born_year || "", p.died_year || ""].join(" to ").replace(/^ to /, "died ").replace(/ to $/, ""))})` : ""}</option>`).join("")}</select></div></div>
+          <p class="fam-err" role="alert" hidden></p><div class="btns"><button class="btn" type="submit">Add ${esc(first)}</button><button class="btn alt" type="button" id="fo-skip">I'm not sure yet</button></div></form>`;
+        const f = $("form", box), er = $(".fam-err", box); let warn = ""; $("#fo-rel").focus();
+        const bad = (m) => { er.textContent = m; er.hidden = false; $$("button", box).forEach((q) => (q.disabled = false)); };
+        const go = async (rel, of) => { $$("button", box).forEach((q) => (q.disabled = true)); er.hidden = true; try { await add(rel, of); } catch (x) { bad("That didn't save. Please try again."); } };
+        $("#fo-skip").onclick = () => go("");
+        f.onsubmit = (ev) => {
+          ev.preventDefault(); const rel = $("#fo-rel").value, of = P[$("#fo-who").value]; er.hidden = true;
+          if (!rel || !of) return bad("Please choose from both lists, or press “I'm not sure yet”.");
+          if (rel === "parent" && of.parent1 && of.parent2) return bad(`${fullName(of)} already has two parents in this tree. Choose someone else.`);
+          if (rel === "sibling" && !of.parent1 && !of.parent2) return bad(`Brothers and sisters are joined through their parents, and ${fullName(of)} has none in this tree yet. Choose someone else, or press “I'm not sure yet”.`);
+          const me = Object.assign({ id: "new" }, row, rel === "child" ? { parent1: of.id } : rel === "sibling" ? { parent1: of.parent1, parent2: of.parent2 } : {});
+          const ppl = list.map((p) => (p === of && rel === "parent" ? Object.assign({}, p, p.parent1 ? { parent2: "new" } : { parent1: "new" }) : p)).concat([me]);
+          const w = dateTrouble(ppl, rel === "partner" ? [{ a: of.id, b: "new" }] : [], "new");
+          if (w.length && warn !== w.join()) { warn = w.join(); return bad(troubleText(w)); }
+          go(rel, of);
+        };
+      } catch (x) { oops(x); }
     }));
     const err = (m) => { const p = $("#fs-err"); p.textContent = m; p.hidden = !m; };
     const ready = () => { if (!((d.p[""] || {}).given || "").trim()) { err(d.down ? "Please type the oldest relative's first name first, at the top." : "Please type your own first name first, at the top."); $("#fs-g").focus(); return false; } if (!d.down && !named("0") && !named("1") && (d.x || []).some((x) => x.r === "sib" && (x.given || "").trim())) { err("Please add your dad's or mom's name, so your brother or sister can join the tree."); $("#fs-g0").focus(); return false; } err(""); return true; };
+    let warned = "";
+    const datesOk = () => { const w = dateTrouble(draftPeople(d), draftUnions(d)); if (!w.length || warned === w.join()) return true; warned = w.join(); err(troubleText(w)); return false; };
     const finish = async () => {
       const box = $("#fs-savebox"); box.innerHTML = `<p role="status">Saving your tree…</p>`;
       try {
@@ -484,9 +540,9 @@
     };
     const saveUi = () => {
       const box = $("#fs-savebox");
-      if (user) { box.innerHTML = `<button type="button" class="btn" id="fs-go">Save my tree</button>`; $("#fs-go").onclick = () => ready() && finish(); return; }
+      if (user) { box.innerHTML = `<button type="button" class="btn" id="fs-go">Save my tree</button>`; $("#fs-go").onclick = () => ready() && datesOk() && finish(); return; }
       codeLogin(box, "Save my tree", finish);
-      box.addEventListener("submit", (e) => { if (!ready()) { e.preventDefault(); e.stopPropagation(); } }, true);
+      box.addEventListener("submit", (e) => { if (!ready() || !datesOk()) { e.preventDefault(); e.stopPropagation(); } }, true);
     };
     saveUi(); drawSide(); draw();
   }
@@ -699,8 +755,15 @@
   }
 
   /* ---------- tree page ---------- */
-  async function pageTree(seq, slug) {
-    const [{ data: t0, error }, { data: photos }, hv, lk] = await Promise.all([sb.rpc("family_get", { p_slug: slug }), sb.rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] })), user ? sb.rpc("family_helper_view", { p_slug: slug }).then((r) => r, () => ({ data: null })) : Promise.resolve({ data: null }), sb.rpc("family_links_get", { p_slug: slug }).then((r) => r, () => ({ data: null }))]);
+  // Asks as someone who is not signed in, so the answer is exactly what a visitor gets.
+  async function asVisitor(fn, args) {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+    return r.ok ? { data: await r.json(), error: null } : { data: null, error: new Error("We couldn't load the visitor view. Please try again.") };
+  }
+  async function pageTree(seq, slug0) {
+    const slug = slug0.split("~")[0], asV = slug0.split("~")[1] === "visitor", me = asV ? null : user, rpc = asV ? asVisitor : (fn, a) => sb.rpc(fn, a);
+    const back = asV ? `<div class="notice info" id="fam-preview" role="note" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>This is what visitors see</b> when they aren't signed in.</span><a class="btn sm" href="#fam-edit-${esc(slug)}">Back to editing</a></div>` : "";
+    const [{ data: t0, error }, { data: photos }, hv, lk] = await Promise.all([rpc("family_get", { p_slug: slug }), rpc("family_photos_get", { p_slug: slug }).then((r) => r, () => ({ data: [] })), me ? sb.rpc("family_helper_view", { p_slug: slug }).then((r) => r, () => ({ data: null })) : Promise.resolve({ data: null }), rpc("family_links_get", { p_slug: slug }).then((r) => r, () => ({ data: null }))]);
     if (error) throw error;
     const t = (hv && hv.data && hv.data.helper && hv.data) || t0; // helpers see the whole tree, including living people
     // The helper copy has no box positions or bottom box of its own: take them from the builder's tree so it looks the same as theirs.
@@ -708,18 +771,18 @@
     if (t && t.helper) { const r = await sb.rpc("family_photo_room", { p_tree: t.id }).then((x) => x.data, () => null); t.room = r && r.limit ? r : null; } // paid trees: helpers can add photos too
     if (seq !== renderSeq) return;
     if (t) { t.photos = Array.isArray(photos) ? photos : []; t.links = lk && Array.isArray(lk.data) ? lk.data : []; }
-    if (!t) { paint(`<section class="wrap stack" style="padding:40px 16px"><h1>Tree not found</h1><p class="muted">It may have been removed or made private.</p><p><a href="#families">See all family trees</a></p></section>`); return; }
+    if (!t) { paint(`<section class="wrap stack" style="padding:40px 16px">${back}<h1>Tree not found</h1><p class="muted">It may have been removed or made private.</p><p><a href="#families">See all family trees</a></p></section>`); return; }
     document.title = t.title + " · Family trees · TownTales";
     const link = location.origin + "/#fam-" + t.slug;
     paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:22px">
-      <p class="eyebrow"><a href="#families">Family trees</a>${t.towns.map((w) => ` · <a href="/${esc(w.slug)}">${esc(w.name)}</a>`).join("")}</p>
+      ${back}<p class="eyebrow"><a href="#families">Family trees</a>${t.towns.map((w) => ` · <a href="/${esc(w.slug)}">${esc(w.name)}</a>`).join("")}</p>
       <div class="fam-hero"><div class="stack" style="gap:8px"><h1>${esc(t.title)}</h1>${t.owner_name ? `<p class="hand">Built by ${esc(t.owner_name)}</p>` : ""}${t.status !== "published" ? `<p><span class="pill warn">${t.status === "draft" ? "Draft: only you can see this" : "Hidden by TownTales"}</span></p>` : ""}</div>
       <div class="btns">${t.mine ? `<a class="btn" href="#fam-edit-${esc(t.slug)}">Edit this tree</a>` : ""}<button class="btn alt sm" type="button" id="fam-share">Copy link</button></div></div>
       ${t.intro ? `<p class="lede" style="white-space:pre-wrap">${esc(t.intro)}</p>` : ""}
       ${t.towns.length ? `<div class="fam-rel"><b>Connected towns:</b>${t.towns.map((w) => `<a class="fam-chip" href="/${esc(w.slug)}">${esc(w.name)}, ${esc(w.prov)}</a>`).join("")}</div>` : ""}
       ${t.helper ? `<div class="formbox" style="gap:8px"><p><b>You're helping with this tree.</b> Tap anyone to suggest a change, or add someone new. ${esc(t.owner_name || "The tree's builder")} reviews every suggestion, and nothing changes until they accept.</p><p class="small muted">${esc(HELPER_WAIT)}</p><div class="btns"><button class="btn sm" type="button" id="fam-sg-add">Suggest adding a person</button><button class="btn alt sm" type="button" id="fam-leave">Stop helping with this tree</button></div><div id="fam-sg-box" class="stack" style="gap:8px"></div></div>` : ""}
       ${t.helper ? `<p class="formbox" id="fam-sgtip" hidden style="margin:0">To change someone, tap their box, then press <b>Suggest a change</b> or <b>Suggest removing</b>. To add someone, press <b>Add a person</b> on the left.</p>` : ""}
-      ${!user ? `<div class="formbox" id="fam-own" style="gap:8px"><p><b>Is this your tree?</b> You're not logged in, so you can only look at it. Log in with the email you saved it with to add family, photos and stories.</p><div class="btns"><a class="btn" href="#fam-edit-${esc(t.slug)}">Log in to add to this tree</a></div></div>` : ""}
+      ${!me ? `<div class="formbox" id="fam-own" style="gap:8px"><p><b>Is this your tree?</b> You're not logged in, so you can only look at it. Log in with the email you saved it with to add family, photos and stories.</p><div class="btns"><a class="btn" href="#fam-edit-${esc(t.slug)}">Log in to add to this tree</a></div></div>` : ""}
       <p class="small muted">Tap anyone in the tree to ${t.mine ? "add to their family, or to" : ""} ${t.helper ? "suggest a change or see their story" : "see their story"}.</p>
       <div id="ft-area" class="stack" style="gap:10px">${chartHTML(t)}</div>
       <div id="fam-detail-slot" class="ft-modal"></div>
@@ -847,7 +910,9 @@
       b.disabled = true; b.textContent = "Sending…";
       try {
         await callContact({ action: "send", tree: t.slug, name: v("#ms-name"), email: v("#ms-email"), message: v("#ms-msg"), hp: $("#ms-hp").value, secs: (Date.now() - t0) / 1000 });
-        box.innerHTML = `<div class="formbox"><p role="status"><b>Your message is on its way.</b> If they'd like to talk, they'll reply to your email.</p></div>`;
+        // The form was tall and this is short: bring it into view, or the page is left at the bottom.
+        box.innerHTML = `<div class="formbox" id="ms-done" tabindex="-1"><p role="status"><b>Your message is on its way.</b> If they'd like to talk, they'll reply to your email.</p></div>`;
+        const done = $("#ms-done"); done.focus({ preventScroll: true }); done.scrollIntoView({ block: "center" });
       } catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; b.textContent = "Send message"; }
     };
   }
@@ -950,7 +1015,7 @@
     paint(`<section class="wrap stack" style="padding:36px 16px 56px;gap:22px">
       <p class="eyebrow"><a href="#families">Family trees</a> · Editing</p>
       <div class="fam-hero"><div class="stack" style="gap:6px"><h1>${esc(t.title)}</h1><p class="muted">${t.people.length} ${t.people.length === 1 ? "person" : "people"} · ${t.status === "published" ? "Published, anyone can view it" : t.status === "draft" ? "Draft, only you can see it" : "Hidden by TownTales"}</p></div>
-      <div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}">View as visitors see it</a><button type="button" class="btn alt sm" id="fe-del-top" style="border-color:var(--bad);color:var(--bad)">Delete tree</button></div></div>
+      <div class="btns"><a class="btn alt sm" href="#fam-${esc(t.slug)}~visitor">View as visitors see it</a><button type="button" class="btn alt sm" id="fe-del-top" style="border-color:var(--bad);color:var(--bad)">Delete tree</button></div></div>
       <div id="fe-del-ask" hidden class="formbox" style="border-color:var(--bad)"><p><b>Delete “${esc(t.title)}” and everyone in it?</b> This can't be undone. Any photos and stories in this tree are deleted too.</p>
         <p class="fam-err" id="fe-del-err" hidden></p>
         <div class="btns"><button type="button" class="btn" id="fe-del-yes" style="background:var(--bad);border-color:var(--bad)">Yes, delete it</button><button type="button" class="btn alt" id="fe-del-no">Keep it</button></div></div>
@@ -978,7 +1043,7 @@
         <form id="fe-tf" class="stack" style="gap:16px;margin-top:16px" novalidate>
           <div class="field"><label for="ft-title">Tree name</label><input type="text" id="ft-title" maxlength="120" value="${esc(t.title)}"></div>
           <div class="grid2"><div class="field"><label for="ft-surname">Main family name</label><input type="text" id="ft-surname" maxlength="80" value="${esc(t.surname)}"></div>
-          <div class="field"><label for="ft-owner">Your name, shown as “Built by”</label><input type="text" id="ft-owner" maxlength="80" value="${esc(t.owner_name)}"></div></div>
+          <div class="field"><label for="ft-owner">Your name, shown as “Built by”</label><input type="text" id="ft-owner" maxlength="80" value="${esc(t.owner_name)}"><p class="fam-fine">Everyone can see this, here and on linked trees and remembrance pages. A first name is enough. Leave it blank to show no name, or type your full name only if you want it public.</p></div></div>
           <div class="field"><label for="ft-intro">About this family</label><textarea id="ft-intro" maxlength="8000">${esc(t.intro)}</textarea></div>
           ${townPicker(t.towns.map((w) => w.slug), ED.all)}
           ${t.status === "hidden" ? `<p class="fam-fine">TownTales has hidden this tree. <a href="#corrections">Contact us</a> if you think that's a mistake.</p>` : `<div class="field"><label for="ft-status">Who can see this tree</label><select id="ft-status"><option value="published"${t.status === "published" ? " selected" : ""}>Published: anyone can view it</option><option value="draft"${t.status === "draft" ? " selected" : ""}>Draft: only me</option></select></div>`}
@@ -1248,7 +1313,10 @@
       if (error) return note(errMsg(error));
       if ((t.pos || {})[child.id]) await savePos(t, child.id, null); // the child goes under its parents
     }
+    const had = dateTrouble(t.people, t.unions);
     await reloadTree();
+    const w = dateTrouble(ED.t.people, ED.t.unions).filter((x) => !had.includes(x));
+    if (w.length) note(`Joined, but please check the dates. ${w[0]}`, true);
   }
 
   /* ---------- links to a town, a remembrance page and a family history ---------- */
@@ -1497,6 +1565,7 @@
       if (error) return alert(errMsg(error));
       await reloadTree();
     };
+    let warned = "";
     $("#fp").onsubmit = async (e) => {
       e.preventDefault(); const err = $("#fp-err"); err.hidden = true; const more1 = !!(e.submitter && e.submitter.id === "fp-again");
       const btn = $("#fp button[type=submit]"); btn.disabled = true; btn.textContent = "Saving…";
@@ -1517,6 +1586,12 @@
           if (!ED.rem.town) throw new Error("Choose their town, so we know whose remembrance page to add them to.");
           if (!ED.rem.src) throw new Error("Please tell us how you know about them. It's shown as the source on their page.");
         }
+        const me = Object.assign({}, p || {}, row, { id: p ? p.id : "new" }), ppl = t.people.filter((q) => q.id !== me.id).concat([me]), un = t.unions.slice();
+        if (!p && ctx && of && ctx.rel === "parent") ppl.splice(ppl.findIndex((q) => q.id === of.id), 1, Object.assign({}, of, !of.parent1 ? { parent1: "new" } : { parent2: "new" }));
+        if (!p && ctx && of && ctx.rel === "spouse") un.push({ a: of.id, b: "new" });
+        if (p && $("#fp-newsp") && $("#fp-newsp").value) un.push({ a: p.id, b: $("#fp-newsp").value });
+        const was = p ? dateTrouble(t.people, t.unions, p.id) : [], w = dateTrouble(ppl, un, me.id).filter((s) => !was.includes(s));
+        if (w.length && warned !== w.join()) { warned = w.join(); throw new Error(troubleText(w)); }
         Object.assign(row, linksRow());
         const file = $("#fp-photo").files[0];
         if (file) row.photo_url = await uploadPhoto(file);
