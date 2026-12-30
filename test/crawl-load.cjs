@@ -31,6 +31,6 @@ const n = (f) => calls.filter(f).length;
   assert.equal(n((c) => c.includes('town=eq.') && c.includes('ilike')), 1); assert.equal(n((c) => c.includes('town=neq.')), 1);
   assert.equal(n((c) => c.startsWith('rpc/memorial_trees')), 1, 'an empty tree list is kept too');
   const now = Date.now; Date.now = () => now() + 6 * 60 * 1000; onTree = [{ memorial_id: 'p-a', slug: 'smiths', title: 'The <Smiths>', owner_name: 'Ann' }];
-  const a = (await go('p-a')).b, b2 = (await go('p-b')).b; assert(a.includes('href="/#fam-smiths">The &lt;Smiths&gt;</a>, built by Ann') && !b2.includes('#fam-smiths')); assert.equal(n((c) => c.startsWith('rpc/memorial_trees')), 2); Date.now = now;
+  const a = (await go('p-a')).b, b2 = (await go('p-b')).b; assert(a.includes('href="/#fam-smiths"><b>The &lt;Smiths&gt;</b></a>, built by Ann') && !b2.includes('#fam-smiths')); assert.equal(n((c) => c.startsWith('rpc/memorial_trees')), 2); Date.now = now;
   console.log('crawl load: all checks passed;', calls.length, 'database calls for 3 pages');
 })().catch((e) => { console.error(e); process.exit(1); });

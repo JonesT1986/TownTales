@@ -196,7 +196,7 @@ ${crumbs(town, 'Cemetery &amp; Remembrance')}
 <h1>Remembering the people of ${esc(town.name)}</h1>
 ${intro}
 <div class="rm-legend"><p>${pill('documented')} ${esc(TIER.documented.note)}</p><p>${pill('community')} ${esc(TIER.community.note)}</p></div>
-<div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}">Back to ${esc(town.name)}'s history</a></div>
+<div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/#fam-new~${esc(town.slug)}" rel="nofollow">Start my family tree</a><a class="btn alt" href="/${esc(town.slug)}">Back to ${esc(town.name)}'s history</a></div>
 </section>
 ${stories.length ? `<section class="wrap stack" id="stories"><h2>Life stories and photos</h2>
 <p class="small muted">${stories.length === 1 ? 'One person here has' : n(stories.length) + ' people here have'} a page with a life story or photos.</p>
@@ -209,6 +209,7 @@ ${cems.length > 1 ? `<div class="field"><label for="rm-c">Cemetery</label><selec
 <div class="field rm-go"><button class="btn" type="submit">Search</button></div>
 </form>
 <p class="small muted" id="rm-count" role="status">${statusLine}</p>
+${fq && shown.length ? '<p class="notice info">Is this your family? Tap a name to see their page and start a family tree with them.</p>' : ''}
 ${filtered && letters.length > 3 ? `<nav class="rm-az" aria-label="Jump to a letter">${letters.map((l) => `<a href="#l-${esc(l)}">${esc(l)}</a>`).join('')}</nav>` : ''}
 <div id="rm-list">${!filtered ? (shown.length ? `<ul class="rm-names">${shown.map(row).join('')}</ul>` : '') : letters.map((l) => `<div class="rm-group" id="l-${esc(l)}"><h3 class="rm-letter">${esc(l)}</h3><ul class="rm-names">${groups[l].map(row).join('')}</ul></div>`).join('') || '<div class="empty">No names match that search.</div>'}</div>
 </section>` : ''}
@@ -275,6 +276,16 @@ function honourOffer(m, town, cfg) {
 <p><b>${esc(cfg.price)}, one time.</b> No subscription. It also helps keep TownTales free for every town.</p>
 <div class="btns"><a class="btn" href="/${esc(town.slug)}/remembrance/${encodeURIComponent(m.id)}/honour">Honour ${fn}</a><a class="btn alt" href="/honour-example">See an example</a></div>
 </aside>`;
+}
+
+// "Is this your family?" near the top of every page (Dec 30 2026): the way into family trees.
+// If the person is already on a published tree, that family comes first.
+const NOT_A_NAME = /^\W*(baby|infant|child|twins?|son|daughter|stillborn|unknown|unnamed|mrs?|miss|dr|rev|sister|brother|father|mother)\b/i;
+function treeBox(m, town, trees) {
+  // "Baby", "Mrs." and bare initials are not first names: those pages say "them".
+  const f = firstName(m.name), plain = f.replace(/\W/g, '').length < 2 || NOT_A_NAME.test(f), fn = plain ? 'them' : esc(f), start = `/#fam-new~${esc(town.slug)}~${encodeURIComponent(m.id)}`;
+  if (trees.length) return `<aside class="rm-tree" aria-label="Family tree"><h2>${plain ? 'This' : fn + "'s"} family is on TownTales</h2>${trees.map((x) => `<p><a href="/#fam-${esc(x.slug)}"><b>${esc(x.title)}</b></a>${x.owner_name ? `, built by ${esc(x.owner_name)}` : ''}</p>`).join('')}<p>Related? Open the tree to see how you connect.</p><p class="small"><a href="${start}" rel="nofollow">Add ${fn} to my own family tree</a></p></aside>`;
+  return `<aside class="rm-tree" aria-label="Family tree"><h2>Is this your family?</h2><p>Start a family tree with ${fn}, so other relatives can find you.</p><div class="btns"><a class="btn" href="${start}" rel="nofollow">Start my tree with ${fn}</a></div><p class="small">Free, and no account needed to start. Already have a tree? This adds ${fn} to it.</p></aside>`;
 }
 
 // The empty frame at the top of a page with no photo yet (Dec 22 2026).
@@ -430,7 +441,9 @@ ${crumbs(town, `<a href="/${esc(town.slug)}/remembrance">Cemetery &amp; Remembra
 <h1 class="rm-title">${fullName(m)}</h1>
 ${d ? `<p class="rm-dates">${esc(d)}</p>` : ''}
 ${h ? honourSection(m, h, town) : ''}
+${h || freePhotoRow ? '' : treeBox(m, town, trees)}
 ${!h ? freePhoto(m, town, freePhotoRow, cfg) || photoFrame(m, town, cfg) : ''}
+${h || freePhotoRow ? treeBox(m, town, trees) : ''}
 ${contribSections(m, contribs)}
 ${videoSection(m, videos)}
 <div class="rm-card">
@@ -442,9 +455,8 @@ ${srcHtml(m.source, m.source_url)}
 <p class="small muted">Dates and places are shown exactly as the source records them.</p>
 ${createForm(m, town, { hasPhoto: !!(h || freePhotoRow), hasContent, cfg })}
 ${!h && cfg.link ? honourOffer(m, town, cfg) : ''}
-${trees.length ? `<div class="rm-card"><h2>${esc(firstName(m.name) || 'This person')}'s family is on TownTales</h2>${trees.map((x) => `<p><a href="/#fam-${esc(x.slug)}">${esc(x.title)}</a>${x.owner_name ? `, built by ${esc(x.owner_name)}` : ''}</p>`).join('')}<p class="small muted">Related? Open the tree to see how you connect.</p></div>` : ''}
 ${more}
-<div class="btns"><a class="btn alt" href="/#fam-new~${esc(town.slug)}~${encodeURIComponent(m.id)}">Add ${esc(firstName(m.name) || 'them')} to my family tree</a><a class="btn alt" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
+<div class="btns"><a class="btn alt" href="/${esc(town.slug)}/remembrance/add">Add a family member</a><a class="btn alt" href="/${esc(town.slug)}/remembrance">Everyone remembered in ${esc(town.name)}</a></div>
 <div class="rm-fix small"><div class="tt-r-row"><button type="button" class="btn sm alt" data-tt-report="${esc('Memorial: ' + m.name + ', ' + town.name)}" data-tt-town="${esc(town.slug)}" data-tt-link="${esc(pageUrl)}">Something wrong?</button></div>
 <noscript><p>Something wrong or missing? <a href="/#corrections">Tell us</a>.</p></noscript>
 <div class="rm-copyrow"><code class="rm-url">${esc(pageUrl)}</code><button type="button" class="btn sm alt" data-copy-url="${esc(pageUrl)}">Copy address</button></div>

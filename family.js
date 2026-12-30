@@ -327,6 +327,12 @@
   const draftHas = (d) => Object.values(d.p).some((x) => x && (x.given || "").trim());
   // People beside and below you: d.x = [{ r: "partner" | "child" | "sib", given, surname, gone }]
   const SIDE = { partner: ["Your husband, wife or partner", "+ Husband, wife or partner"], child: ["Your son or daughter", "+ Son or daughter"], sib: ["Your brother or sister", "+ Brother or sister"] };
+  // "Smith, John" and "John Smith" both come from cemetery records.
+  function memName(n) {
+    n = String(n || "").trim(); const c = /^([^,]+),\s*(.+)$/.exec(n);
+    if (c && !/^(jr|sr|ii|iii|iv)\.?$/i.test(c[2])) return { given: c[2].trim(), surname: c[1].trim() };
+    const w = n.split(/\s+/); return w.length > 1 ? { surname: w.pop(), given: w.join(" ") } : { given: n, surname: "" };
+  }
   // Rows for the picture and for saving, oldest first so a parent always exists before their child.
   function draftPeople(d) {
     const on = (k) => (!k || !d.down) && d.p[k] && (d.p[k].given || "").trim() && (!k || on(k.slice(0, -1)));
@@ -336,7 +342,7 @@
       const x = d.p[k], row = { id: "s" + k, given: x.given.trim().slice(0, 80), surname: (x.surname || "").trim().slice(0, 80), sex: !k ? "" : k.slice(-1) === "0" ? "M" : "F", living: k || d.down ? !x.gone : true };
       row.parent1 = on(k + "0") ? "s" + k + "0" : on(k + "1") ? "s" + k + "1" : null;
       row.parent2 = on(k + "0") && on(k + "1") ? "s" + k + "1" : null;
-      if (x.mem) { row.memorial_id = x.mem; row.town = x.memTown; row.born_label = (x.born || "").slice(0, 40); row.died_label = (x.died || "").slice(0, 40); row.born_year = yearOf(x.born); row.died_year = yearOf(x.died); }
+      if (x.mem) { row.memorial_id = x.mem; row.town = x.memTown; if (x.maiden) row.maiden = x.maiden.slice(0, 80); row.born_label = (x.born || "").slice(0, 40); row.died_label = (x.died || "").slice(0, 40); row.born_year = yearOf(x.born); row.died_year = yearOf(x.died); }
       return row;
     });
     const me = line[line.length - 1], mate = side("partner")[0];
@@ -369,9 +375,12 @@
     const d = getDraft(), all = await towns().catch(() => []);
     let mem = null;
     if (memId && !Object.values(d.p).some((x) => x && x.mem === memId)) {
-      const r = await sb.from("memorials").select("id,town,name,birth_date_label,death_date_label").eq("status", "published").eq("id", memId).maybeSingle().then((x) => x, () => null);
+      const r = await sb.from("memorials").select("id,town,name,maiden_name,birth_date_label,death_date_label").eq("status", "published").eq("id", memId).maybeSingle().then((x) => x, () => null);
       mem = r && r.data;
+      if (mem) { const nm = memName(mem.name); mem.name = [nm.given, nm.surname].filter(Boolean).join(" "); }
     }
+    // Someone who already has a tree is asked before starting a second one.
+    const own = mem && user ? (await sb.rpc("family_mine").then((x) => x.data || [], () => [])).slice(0, 6) : [];
     if (seq !== renderSeq) return;
     if (preTown && all.some((w) => w.slug === preTown)) d.town = preTown;
     const tn = (all.find((w) => w.slug === d.town) || {}).name;
@@ -383,7 +392,8 @@
     paint(`<section class="wrap stack" style="padding:28px 16px 56px;gap:18px">
       <p class="eyebrow"><a href="#families">Family trees</a></p><h1>Start your family tree</h1>
       <p class="lede">Type the names you know and watch it grow. It's free, and you don't need an account to start.${tn ? ` It will be connected to <b>${esc(tn)}</b>.` : ""}</p>
-      ${mem ? `<div class="notice info" id="fs-mem"><p><b>Who was ${esc(mem.name)} to you?</b></p><div class="fam-rel">${SEATS.slice(1).map(([k, l]) => `<button type="button" class="fam-chip" data-who="${k}">${esc(l.replace("Your d", "My d").replace("Your m", "My m"))}</button>`).join("")}<button type="button" class="fam-chip" data-who="no">Someone else</button></div></div>` : ""}
+      ${own.length ? `<div class="notice info" id="fs-own"><p><b>Add ${esc(mem.name)} to a tree you already have?</b></p><div class="fam-rel">${own.map((t) => `<button type="button" class="fam-chip" data-own="${esc(t.slug)}">${esc(t.title)}</button>`).join("")}</div><p class="fam-err" role="alert" hidden></p><p class="small">Or start a new tree below.</p></div>` : ""}
+      ${mem ? `<div class="notice info" id="fs-mem"><p><b>Who was ${esc(mem.name)} to you?</b></p><div class="fam-rel">${SEATS.slice(1).map(([k, l]) => `<button type="button" class="fam-chip" data-who="${k}">${esc(l.replace("Your d", "My d").replace("Your m", "My m"))}</button>`).join("")}<button type="button" class="fam-chip" data-who="down">Great-grandparent or further back</button><button type="button" class="fam-chip" data-who="no">Someone else</button></div></div>` : ""}
       ${mem ? "" : `<div class="stack" style="gap:8px"><b id="fs-way">Where do you want to start?</b><div class="btns" role="group" aria-labelledby="fs-way"><button type="button" class="btn${d.down ? " alt" : ""}" data-way="up" aria-pressed="${!d.down}">↑ Start with me and work up</button><button type="button" class="btn${d.down ? "" : " alt"}" data-way="down" aria-pressed="${!!d.down}">↓ Start with an ancestor and work down</button></div></div>`}
       <div class="ft-start"><div class="stack" style="gap:12px"><p class="notice info" id="fs-tip" role="status" hidden></p>${SEATS.map(seat).join("")}
         <div id="fs-side" class="stack" style="gap:12px"></div>
@@ -434,14 +444,33 @@
       const from = d.p[k.slice(0, -1)], s = from && from.surname; if (s) { e.target.value = s; e.target.dispatchEvent(new Event("input", { bubbles: true })); e.target.select(); }
     });
     $$("[data-who]", root).forEach((b) => (b.onclick = () => {
-      const k = b.dataset.who; $("#fs-mem").remove();
+      const k = b.dataset.who, nm = memName(mem.name), w = [nm.given], last = nm.surname;
+      const who = { given: nm.given, surname: last, maiden: mem.maiden_name || "", gone: true, mem: mem.id, memTown: mem.town, born: mem.birth_date_label || "", died: mem.death_date_label || "" };
+      if (k === "down") { // too far back for the seats here: start with them and work down
+        if (Object.values(d.p).some((x) => x && (x.given || "").trim())) d.other = { p: d.p, x: d.x || [] };
+        d.p = { "": who }; d.x = []; d.down = true; setDraft(d);
+        location.hash = "fam-new" + (d.town ? "~" + d.town : ""); return;
+      }
+      $("#fs-mem").remove();
       if (k === "no") return;
-      const w = mem.name.trim().split(/\s+/), last = w.length > 1 ? w.pop() : "";
       const up = k.length === 2 && !((d.p[k[0]] || {}).given || "").trim();
-      d.p[k] = { given: w.join(" "), surname: last, gone: true, mem: mem.id, memTown: mem.town, born: mem.birth_date_label || "", died: mem.death_date_label || "" };
+      d.p[k] = who;
       setDraft(d);
       const f = $(`[data-seat="${k}"]`, form); $("[data-f=given]", f).value = w.join(" "); $("[data-f=surname]", f).value = last; $("[data-f=gone]", f).checked = true;
       draw(); if (up) { $("#fs-tip").hidden = false; $("#fs-tip").dataset.k = k[0]; $("#fs-tip").textContent = `Now add your ${k[0] === "0" ? "dad" : "mom"}'s name and ${mem.name} will join the tree.`; $("#fs-g" + k[0]).focus(); } else $("#fs-g").focus();
+    }));
+    $$("[data-own]", root).forEach((b) => (b.onclick = async () => {
+      const bs = $$("[data-own]", root), e = $("#fs-own .fam-err"), slug = b.dataset.own; bs.forEach((q) => (q.disabled = true)); e.hidden = true;
+      try {
+        const { data: t, error } = await sb.rpc("family_get", { p_slug: slug }); if (error || !t || !t.id) throw error || new Error("no tree");
+        const there = t.people.find((p) => p.memorial && p.memorial.id === mem.id);
+        if (!there) {
+          const nm = memName(mem.name), born = (mem.birth_date_label || "").slice(0, 40), died = (mem.death_date_label || "").slice(0, 40);
+          const { error: x } = await sb.from("family_people").insert({ tree: t.id, given: nm.given.slice(0, 80), surname: nm.surname.slice(0, 80), maiden: (mem.maiden_name || "").slice(0, 80), living: false, memorial_id: mem.id, town: mem.town, born_label: born, died_label: died, born_year: yearOf(born), died_year: yearOf(died) }); if (x) throw x;
+        }
+        location.hash = "fam-edit-" + slug;
+        if (window.ttConfirm) window.ttConfirm(there ? `${mem.name} is already in this tree` : `${mem.name} is in your tree`, there ? "Tap them to add their family." : "Tap Arrow, then tap them and their parent, child or partner to connect them.");
+      } catch (x) { e.textContent = "That didn't save. Please try again."; e.hidden = false; bs.forEach((q) => (q.disabled = false)); }
     }));
     const err = (m) => { const p = $("#fs-err"); p.textContent = m; p.hidden = !m; };
     const ready = () => { if (!((d.p[""] || {}).given || "").trim()) { err(d.down ? "Please type the oldest relative's first name first, at the top." : "Please type your own first name first, at the top."); $("#fs-g").focus(); return false; } if (!d.down && !named("0") && !named("1") && (d.x || []).some((x) => x.r === "sib" && (x.given || "").trim())) { err("Please add your dad's or mom's name, so your brother or sister can join the tree."); $("#fs-g0").focus(); return false; } err(""); return true; };
