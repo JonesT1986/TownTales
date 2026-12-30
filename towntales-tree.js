@@ -410,7 +410,9 @@
     var near = Math.abs(a.cx - b.cx) <= U * 1.6 && Math.abs(a.cy - b.cy) < 20, mx = (a.cx + b.cx) / 2;
     if (near) {
       var l = a.cx < b.cx ? a : b, r = l === a ? b : a;
-      return { near: true, x: mx, y: (a.cy + b.cy) / 2 + 4, d: "M" + f(l.cx + BW / 2 - 2) + " " + f(l.cy + 4) + " L" + f(r.cx - BW / 2 + 2) + " " + f(r.cy + 4) };
+      // level with the round pictures, so it never covers a letter of either name
+      var up = BH / 2 - 34;
+      return { near: true, x: mx, y: (a.cy + b.cy) / 2 - up, d: "M" + f(l.cx + BW / 2 - 2) + " " + f(l.cy - up) + " L" + f(r.cx - BW / 2 + 2) + " " + f(r.cy - up) };
     }
     var y = Math.max(a.cy, b.cy) + BH / 2;
     return { near: false, x: mx, y: 0.25 * (a.cy + BH / 2) + 0.25 * (b.cy + BH / 2) + 0.5 * (y + 26),

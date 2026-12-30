@@ -697,6 +697,20 @@ var TT_SHOWN = Date.now();
   }
 
   /* ---------- "Create this page" (Dec 6 2026): short biography, family connections, the free photo ---------- */
+  // "Is this your family?": the page may be a saved copy, so ask which trees this person is on right now.
+  // Same words as treeBox() in api/remembrance.js.
+  function wireTreeBox(box) {
+    var id = box.getAttribute("data-tt-treebox"), start = box.getAttribute("data-start"), fn = box.getAttribute("data-first");
+    fetch(SB + "/rest/v1/rpc/memorial_trees?memorial_id=eq." + encodeURIComponent(id), { headers: H(), cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (list) {
+      if (!Array.isArray(list)) return;
+      list = list.filter(function (x) { return x.memorial_id === id; });
+      var who = fn || "them";
+      box.innerHTML = list.length
+        ? "<h2>" + (fn ? esc(fn) + "'s" : "This") + " family is on TownTales</h2>" + list.map(function (x) { return '<p><a href="/#fam-' + esc(x.slug) + '"><b>' + esc(x.title) + "</b></a>" + (x.owner_name ? ", built by " + esc(x.owner_name) : "") + "</p>"; }).join("") +
+          '<p>Related? Open the tree to see how you connect.</p><p class="small"><a href="' + esc(start) + '" rel="nofollow">Add ' + esc(who) + " to my own family tree</a></p>"
+        : '<h2>Is this your family?</h2><p>Start a family tree with ' + esc(who) + ', so other relatives can find you.</p><div class="btns"><a class="btn" href="' + esc(start) + '" rel="nofollow">Start my tree with ' + esc(who) + '</a></div><p class="small">Free, and no account needed to start. Already have a tree? This adds ' + esc(who) + " to it.</p>";
+    }).catch(function () {});
+  }
   function wireMemPage(f) {
     if (f.getAttribute("data-wired")) return; f.setAttribute("data-wired", "1");
     var BIO_MIN = 80, BIO_MAX = 500;
@@ -1635,6 +1649,7 @@ var TT_SHOWN = Date.now();
     $$("[data-tt-memform]").forEach(function (f) { try { wireMemForm(f); } catch (e) {} });
     $$("[data-tt-contact]").forEach(function (f) { try { wireContact(f); } catch (e) {} });
     $$("[data-tt-memphoto]").forEach(function (f) { try { wireMemPhoto(f); } catch (e) {} });
+    $$("[data-tt-treebox]").forEach(function (f) { try { wireTreeBox(f); } catch (e) {} });
     $$("[data-tt-mempage]").forEach(function (f) { try { wireMemPage(f); } catch (e) {} });
     if ($("[data-tt-video]")) { try { wireVideos(); } catch (e) {} }
     $$("[data-tt-bookform]").forEach(function (f) { try { wireBookForm(f); } catch (e) {} });

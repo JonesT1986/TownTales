@@ -24,7 +24,7 @@ def page(mode): return subprocess.run(['node', '-e', PAGE, mode], cwd=os.path.jo
 async def main():
     baby = page('baby'); assert 'Start my tree with them' in baby and 'tree with Baby' not in baby
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox']); base = make_route(); calls = []; errs = []; there = [False]; fail = [False]
+        b = await pw.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox']); base = make_route(); calls = []; errs = []; there = [False]; fail = [False]; live = [None]; people = [[]]
         async def route(r):
             u = r.request.url; m = r.request.method
             async def js(v, s=200): await r.fulfill(status=s, content_type='application/json', body=json.dumps(v), headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*'})
@@ -34,7 +34,8 @@ async def main():
             if u.endswith('/remembrance/wap-tree'): return await r.fulfill(content_type='text/html', body=page('tree'))
             if '/auth/v1/' in u: return await js(USER)
             if 'rpc/family_mine' in u: return await js([{'slug': 'my-tree', 'title': 'My <b>tree</b>', 'status': 'published', 'updated_at': '2026-12-01'}])
-            if 'rpc/family_get' in u: return await js({'id': 't1', 'slug': 'my-tree', 'title': 'My tree', 'surname': 'Henderson', 'intro': '', 'owner_name': '', 'status': 'published', 'mine': True, 'root': None, 'pos': {}, 'towns': [], 'people': [{'id': 'p1', 'given': 'Mary Ann', 'surname': 'Henderson', 'memorial': {'id': 'wap-0001', 'town': 'wapella-sk'}}] if there[0] else [], 'unions': []})
+            if 'rpc/family_get' in u: return await js({'id': 't1', 'slug': 'my-tree', 'title': 'My tree', 'surname': 'Henderson', 'intro': '', 'owner_name': '', 'status': 'published', 'mine': True, 'root': None, 'pos': {}, 'towns': [], 'people': [{'id': 'p1', 'given': 'Mary Ann', 'surname': 'Henderson', 'memorial': {'id': 'wap-0001', 'town': 'wapella-sk'}}] if there[0] else people[0], 'unions': []})
+            if 'rpc/memorial_trees' in u: return await js(live[0]) if live[0] is not None else await js({'message': 'no'}, 500)
             if '/rest/v1/family_' in u and m in ('POST', 'PATCH'):
                 if fail[0]: return await js({'message': 'no'}, 500)
                 calls.append((u.split('/rest/v1/')[1].split('?')[0], json.loads(r.request.post_data))); return await js({'id': f'id{len(calls)}', 'slug': 'x'}, 201)
@@ -73,6 +74,23 @@ async def main():
         p = rows[0]; assert (p['tree'], p['given'], p['surname'], p['maiden'], p['living'], p['memorial_id'], p['town'], p['born_year'], p['died_year']) == ('t1', 'Mary Ann', 'Henderson', 'Kerr', False, 'wap-0001', 'wapella-sk', 1840, 1911), p
         there[0] = True; calls.clear(); await pg.goto(start); await pg.reload(); await pg.wait_for_selector('#fs-own'); await pg.click('[data-own]')
         await pg.wait_for_function("location.hash==='#fam-edit-my-tree'"); assert not calls, 'never added twice'
+        # a grave added to a tree with people in it: asked how they're related, and joined
+        there[0] = False; people[0] = [{'id': 'p1', 'given': 'Robert', 'surname': 'Henderson', 'living': True}, {'id': 'p2', 'given': 'James', 'surname': 'Henderson', 'living': False, 'born_year': 1870, 'parent1': None, 'parent2': None}]
+        async def again():
+            calls.clear(); await pg.goto(start); await pg.reload(); await pg.wait_for_selector('#fs-own'); await pg.click('[data-own]'); await pg.wait_for_timeout(600); await pg.wait_for_selector('#fo-rel',timeout=3000)
+        await again(); await shot(pg, 'cem7'); assert not calls and await pg.evaluate('document.documentElement.scrollWidth') == 390
+        await pg.click('#fs-own button[type=submit]'); assert 'both lists' in await pg.inner_text('#fs-own .fam-err') and not calls
+        await pg.select_option('#fo-rel', 'sibling'); await pg.select_option('#fo-who', 'p2'); await pg.click('#fs-own button[type=submit]'); assert 'through their parents' in await pg.inner_text('#fs-own .fam-err') and not calls
+        await pg.select_option('#fo-rel', 'parent'); await pg.select_option('#fo-who', 'p1'); await pg.click('#fs-own button[type=submit]'); assert 'Robert Henderson is marked as living' in await pg.inner_text('#fs-own .fam-err') and not calls
+        await pg.select_option('#fo-who', 'p2'); await pg.click('#fs-own button[type=submit]'); await pg.wait_for_function("location.hash==='#fam-edit-my-tree'")
+        assert [x[0] for x in calls] == ['family_people', 'family_people'] and calls[1][1] == {'parent1': 'id1'}, calls
+        await again(); await pg.select_option('#fo-rel', 'partner'); await pg.select_option('#fo-who', 'p2'); await pg.click('#fs-own button[type=submit]'); await pg.wait_for_function("location.hash==='#fam-edit-my-tree'")
+        assert calls[1] == ('family_unions', {'tree': 't1', 'a': 'p2', 'b': 'id1', 'label': ''}), calls
+        await again(); await pg.click('#fo-skip'); await pg.wait_for_function("location.hash==='#fam-edit-my-tree'"); assert len(calls) == 1 and 'parent1' not in calls[0][1]
+        # an old saved copy of the grave page catches up by itself, both ways, signed out
+        v = await ctx(False); live[0] = [{'memorial_id': 'wap-0001', 'slug': 'new-one', 'title': 'The <i>New</i> family', 'owner_name': 'Ann'}]
+        await v.goto(BASE + '/wapella-sk/remembrance/wap-0001'); await v.wait_for_selector('.rm-tree a[href="/#fam-new-one"]'); assert 'The <i>New</i> family' in await v.inner_text('.rm-tree') and 'built by Ann' in await v.inner_text('.rm-tree')
+        live[0] = []; await v.goto(BASE + '/wapella-sk/remembrance/wap-tree'); await v.wait_for_selector('.rm-tree a.btn'); assert 'hendersons' not in await v.inner_html('.rm-tree'); await v.click('.rm-tree a.btn'); await v.wait_for_selector('#fs-mem')
         assert not errs, errs
         await b.close(); print('cemetery page to family tree: all checks passed')
 asyncio.run(main())

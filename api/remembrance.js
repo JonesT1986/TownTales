@@ -284,8 +284,10 @@ const NOT_A_NAME = /^\W*(baby|infant|child|twins?|son|daughter|stillborn|unknown
 function treeBox(m, town, trees) {
   // "Baby", "Mrs." and bare initials are not first names: those pages say "them".
   const f = firstName(m.name), plain = f.replace(/\W/g, '').length < 2 || NOT_A_NAME.test(f), fn = plain ? 'them' : esc(f), start = `/#fam-new~${esc(town.slug)}~${encodeURIComponent(m.id)}`;
-  if (trees.length) return `<aside class="rm-tree" aria-label="Family tree"><h2>${plain ? 'This' : fn + "'s"} family is on TownTales</h2>${trees.map((x) => `<p><a href="/#fam-${esc(x.slug)}"><b>${esc(x.title)}</b></a>${x.owner_name ? `, built by ${esc(x.owner_name)}` : ''}</p>`).join('')}<p>Related? Open the tree to see how you connect.</p><p class="small"><a href="${start}" rel="nofollow">Add ${fn} to my own family tree</a></p></aside>`;
-  return `<aside class="rm-tree" aria-label="Family tree"><h2>Is this your family?</h2><p>Start a family tree with ${fn}, so other relatives can find you.</p><div class="btns"><a class="btn" href="${start}" rel="nofollow">Start my tree with ${fn}</a></div><p class="small">Free, and no account needed to start. Already have a tree? This adds ${fn} to it.</p></aside>`;
+  // Saved copies of this page can be a day old, so a visitor's browser asks for the trees itself (wireTreeBox in towntales-extra.js).
+  const live = ` data-tt-treebox="${esc(m.id)}" data-start="${start}" data-first="${plain ? '' : fn}"`;
+  if (trees.length) return `<aside class="rm-tree" aria-label="Family tree"${live}><h2>${plain ? 'This' : fn + "'s"} family is on TownTales</h2>${trees.map((x) => `<p><a href="/#fam-${esc(x.slug)}"><b>${esc(x.title)}</b></a>${x.owner_name ? `, built by ${esc(x.owner_name)}` : ''}</p>`).join('')}<p>Related? Open the tree to see how you connect.</p><p class="small"><a href="${start}" rel="nofollow">Add ${fn} to my own family tree</a></p></aside>`;
+  return `<aside class="rm-tree" aria-label="Family tree"${live}><h2>Is this your family?</h2><p>Start a family tree with ${fn}, so other relatives can find you.</p><div class="btns"><a class="btn" href="${start}" rel="nofollow">Start my tree with ${fn}</a></div><p class="small">Free, and no account needed to start. Already have a tree? This adds ${fn} to it.</p></aside>`;
 }
 
 // The empty frame at the top of a page with no photo yet (Dec 22 2026).
