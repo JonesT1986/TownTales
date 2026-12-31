@@ -68,8 +68,12 @@ async def main():
             assert max(t[1] for t in tops) - min(t[1] for t in tops) < 12
         await d.click('#fam-out'); await d.wait_for_function("!document.querySelector('.tt-bell') && !document.querySelector('#fam-out')")
         # 1. a new tree says first name only
-        n = await ctx(True); await n.goto(BASE + '/#fam-new'); await n.wait_for_selector('#fs-go'); calls.clear(); await n.fill('#fs-g', 'Testtwo Ann'); await n.fill('#fs-s', 'Jones'); assert 'first name only' in await n.inner_text('.fam-fine')
+        n = await ctx(True); await n.goto(BASE + '/#fam-new'); await n.wait_for_selector('#fs-go'); calls.clear(); await n.fill('#fs-g', 'Testtwo Ann'); await n.fill('#fs-s', 'Jones'); assert await n.is_checked('#fs-by [value=first]') and await n.evaluate('document.documentElement.scrollWidth') == 390; await n.locator('#fs-by').scroll_into_view_if_needed(); await shot(n, 'fx-by')
         await n.click('#fs-go'); await n.wait_for_function("location.hash.startsWith('#fam-edit')"); t = [x[1] for x in calls if x[0] == 'family_trees'][0]; assert t['owner_name'] == 'Testtwo', t
-        await n.wait_for_selector('#fe-tf', state='attached'); assert 'full name only if you want it public' in await n.text_content('#fe-settings')
+        await n.wait_for_selector('#fe-tf', state='attached'); assert 'however you want it shown' in await n.text_content('#fe-settings')
+        for by, want in (('full', 'Testtwo Ann Jones'), ('none', '')):
+            await n.goto(BASE + '/#fam-new'); await n.reload(); await n.wait_for_selector('#fs-go'); calls.clear(); await n.fill('#fs-g', 'Testtwo Ann'); await n.fill('#fs-s', 'Jones'); await n.check(f'#fs-by [value={by}]')
+            await n.reload(); await n.wait_for_selector('#fs-go'); assert await n.is_checked(f'#fs-by [value={by}]'), 'choice kept'
+            await n.click('#fs-go'); await n.wait_for_function("location.hash.startsWith('#fam-edit')"); t = [x[1] for x in calls if x[0] == 'family_trees'][0]; assert t['owner_name'] == want, t
         assert not errs, errs; await b.close(); print('family tree fixes: all checks passed')
 asyncio.run(main())

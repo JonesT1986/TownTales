@@ -377,10 +377,16 @@
     return line;
   }
   const draftUnions = (d) => draftPeople(d).filter((p) => p.id[0] === "x" && d.x[+p.id.slice(1)].r === "partner").map((p) => ({ a: "s", b: p.id }));
+  // How the builder asked to be named: first name (unless they choose otherwise), full name, or nothing.
+  function builtBy(d) {
+    const you = d.p[""] || {}, g = (you.given || "").trim();
+    if (d.down || d.by === "none") return "";
+    return (d.by === "full" ? [g, (you.surname || "").trim()].filter(Boolean).join(" ") : g.split(/\s+/)[0]).slice(0, 80);
+  }
   async function saveDraft(d) {
     const rows = draftPeople(d), you = d.p[""], last = (you.surname || "").trim();
     const title = (d.title || "").trim() || (last ? `The ${last} family` : `${you.given.trim()}'s family`);
-    const { data: t, error } = await sb.from("family_trees").insert({ title: title.slice(0, 120), surname: last.slice(0, 80), owner_name: d.down ? "" : you.given.trim().split(/\s+/)[0].slice(0, 80), intro: "", status: "published" }).select("id,slug").single();
+    const { data: t, error } = await sb.from("family_trees").insert({ title: title.slice(0, 120), surname: last.slice(0, 80), owner_name: builtBy(d), intro: "", status: "published" }).select("id,slug").single();
     if (error) throw error;
     try {
       if (d.town) { const { error: e } = await sb.from("family_tree_towns").insert({ tree: t.id, town: d.town }); if (e) throw e; }
@@ -425,8 +431,8 @@
         <div class="stack" id="fs-adds" style="gap:8px" hidden><b>${d.down ? "Now add their family" : "Who else is in your family?"}</b><div class="btns"><button type="button" class="btn alt sm" id="fs-more" hidden>+ Grandparents</button>${Object.keys(SIDE).filter((r) => !d.down || r !== "sib").map((r) => `<button type="button" class="btn alt sm" data-side="${r}">${SIDE[r][1]}</button>`).join("")}</div>
         <p class="small muted">${d.down ? "Grandchildren and everyone after them: save your tree, then keep working down, one family at a time." : "Aunts, uncles, cousins, nieces, nephews and second marriages: save your tree, then tap anyone to add their family."}</p></div></div>
         <div><div class="fam-chart" id="fs-pic" aria-hidden="true" style="overflow:hidden"></div></div></div>
-      <div class="formbox" id="fs-save" style="max-width:640px"><h2>Save your tree</h2><p>Saving is free. After that you can add photos, stories and more relatives, and share it with family.</p><div id="fs-savebox"></div><p class="fam-err" id="fs-err" role="alert" hidden></p></div>
-      <p class="fam-fine">Saved trees can be seen by anyone. Living people show by first name only. ${d.down ? "" : "The page says who built the tree, by first name only. You can change or remove that in Tree settings. "}You can make your tree private, rename it or delete it any time.</p></section>`);
+      <div class="formbox" id="fs-save" style="max-width:640px"><h2>Save your tree</h2><p>Saving is free. After that you can add photos, stories and more relatives, and share it with family.</p>${d.down ? "" : `<fieldset id="fs-by" style="border:0;padding:0;margin:0" class="stack"><legend style="padding:0"><b>How should we show who built this tree?</b> <span class="small muted">Everyone can see this.</span></legend>${[["first", "First name only"], ["full", "My full name"], ["none", "Don't show my name"]].map(([v, l]) => `<label class="fam-check"><input type="radio" name="fs-by" value="${v}"${(d.by || "first") === v ? " checked" : ""}><span>${l}</span></label>`).join("")}</fieldset>`}<div id="fs-savebox"></div><p class="fam-err" id="fs-err" role="alert" hidden></p></div>
+      <p class="fam-fine">Saved trees can be seen by anyone. Living people show by first name only. ${d.down ? "" : "You can change how your own name shows any time in Tree settings. "}You can make your tree private, rename it or delete it any time.</p></section>`);
     const root = view(), form = $(".ft-start", root);
     $$("[data-way]", root).forEach((b) => (b.onclick = () => {
       const down = b.dataset.way === "down"; if (down === !!d.down) return;
@@ -538,6 +544,7 @@
         if (window.ttConfirm) window.ttConfirm("Your tree is saved", d.down ? "Now keep working down: add their children, then their grandchildren." : "Tap anyone to add their family, a photo or a story.");
       } catch (x) { if (window.ttSendError) window.ttSendError("save family tree", errMsg(x), d.town); saveUi(); err("Your tree didn't save, but nothing is lost: the names are still here. Please press Save my tree again, or email towntalesinfo@gmail.com."); }
     };
+    $$("#fs-by input", root).forEach((r) => (r.onchange = () => { d.by = r.value; setDraft(d); }));
     const saveUi = () => {
       const box = $("#fs-savebox");
       if (user) { box.innerHTML = `<button type="button" class="btn" id="fs-go">Save my tree</button>`; $("#fs-go").onclick = () => ready() && datesOk() && finish(); return; }
@@ -1043,7 +1050,7 @@
         <form id="fe-tf" class="stack" style="gap:16px;margin-top:16px" novalidate>
           <div class="field"><label for="ft-title">Tree name</label><input type="text" id="ft-title" maxlength="120" value="${esc(t.title)}"></div>
           <div class="grid2"><div class="field"><label for="ft-surname">Main family name</label><input type="text" id="ft-surname" maxlength="80" value="${esc(t.surname)}"></div>
-          <div class="field"><label for="ft-owner">Your name, shown as “Built by”</label><input type="text" id="ft-owner" maxlength="80" value="${esc(t.owner_name)}"><p class="fam-fine">Everyone can see this, here and on linked trees and remembrance pages. A first name is enough. Leave it blank to show no name, or type your full name only if you want it public.</p></div></div>
+          <div class="field"><label for="ft-owner">Your name, shown as “Built by”</label><input type="text" id="ft-owner" maxlength="80" value="${esc(t.owner_name)}"><p class="fam-fine">Type it however you want it shown: first name, full name or a nickname. Leave it blank to show no name. Everyone can see this, here and on linked trees and remembrance pages.</p></div></div>
           <div class="field"><label for="ft-intro">About this family</label><textarea id="ft-intro" maxlength="8000">${esc(t.intro)}</textarea></div>
           ${townPicker(t.towns.map((w) => w.slug), ED.all)}
           ${t.status === "hidden" ? `<p class="fam-fine">TownTales has hidden this tree. <a href="#corrections">Contact us</a> if you think that's a mistake.</p>` : `<div class="field"><label for="ft-status">Who can see this tree</label><select id="ft-status"><option value="published"${t.status === "published" ? " selected" : ""}>Published: anyone can view it</option><option value="draft"${t.status === "draft" ? " selected" : ""}>Draft: only me</option></select></div>`}
