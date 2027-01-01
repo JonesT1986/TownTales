@@ -5,6 +5,7 @@ const EMAIL = 'towntalesinfo@gmail.com';
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.searchParams.get('example')) return require('./_anniversary-example')(req, res);
   const slug = String(url.searchParams.get('town') || 'wapella-sk').toLowerCase();
   let town = null, timeline = [];
   try {
@@ -25,7 +26,7 @@ module.exports = async (req, res) => {
 <p class="eyebrow">For anniversary and reunion committees</p>
 <h1>Your town's story, ready for the big weekend</h1>
 <p class="lede">Planning a town anniversary, homecoming or school reunion? We turn your town's TownTales history into displays and keepsakes people will gather around, all sourced and checked with your committee.</p>
-<div class="btns"><a class="btn" href="${esc(mail)}">Ask about a pack for your town</a></div>
+<div class="btns"><a class="btn" href="/anniversary/example">See a sample pack</a><a class="btn alt" href="${esc(mail)}">Ask about a pack for your town</a></div>
 </section>
 
 ${banner ? `<section class="wrap stack"><h2>Sample: a timeline banner</h2>${banner}</section>` : ''}

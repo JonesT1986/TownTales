@@ -906,6 +906,10 @@
       "destination": "/api/extra?kind=donors"
     },
     {
+      "source": "/anniversary/example",
+      "destination": "/api/extra?kind=anniversary&example=1"
+    },
+    {
       "source": "/anniversary",
       "destination": "/api/extra?kind=anniversary"
     },
