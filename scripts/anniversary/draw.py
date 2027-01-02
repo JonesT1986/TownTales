@@ -15,7 +15,7 @@ PAL = {
  'autumn': ['#F3D9A4','#FAF0D6','#E8813A','#C79A5B','#B4602E','#8C3B22','#4F2A1C','#8FA9A0','#5A2218','#FFF6E2','#43200F','#9A3A1C'],
  'night':  ['#0E2238','#2D5D73','#FDF3D0','#244A5E','#1B3A4D','#122A3A','#0A1B28','#3D7488','#C4563C','#FFE2A6','#FFF6E0','#F6C667'],
  'spring': ['#BFDCC6','#F7F3DC','#FFFDF0','#9DBE9A','#6FA06B','#477B4C','#29543A','#79B0B2','#B34A3A','#FFFBEF','#1E3B2B','#9A3527'],
- 'gold':   ['#E9A93C','#F9E2A6','#FFF8DC','#C98E43','#9C6A36','#6B4A2B','#3E2D1E','#C9B987','#7C2F20','#FFF5DB','#3B220E','#7C2F20'],
+ 'gold':   ['#E9A93C','#F9E2A6','#FFF8DC','#C98E43','#9C6A36','#6B4A2B','#3E2D1E','#4F8C96','#7C2F20','#FFF5DB','#3B220E','#7C2F20'],
  'winter': ['#A9C4D6','#EEF3F3','#FFFFFF','#B7CAD6','#8FA9BB','#E4ECEF','#F8FAFA','#86A9BE','#A63F34','#FFF7E8','#1B3247','#A5352B'],
 }
 ORDER = ['noon','autumn','dusk','spring','dawn','night','gold','winter']
@@ -105,7 +105,7 @@ class Scene:
         s.rect(x + z * 1.15, y - z * .55, z * 1.0, z * .55 + 8, s.roof); s.poly([(x + z * 1.1, y - z * .55), (x + z * 1.65, y - z * .85), (x + z * 2.2, y - z * .55)], s.ink if not s.dark else '#2A2038')
         for k in range(3): s.rect(x + z * (1.25 + k * .29), y - z * .4, z * .15, z * .18, s.win())
     def lighthouse(s, x, y, z):
-        z *= s.u; red = s.t['slug'].startswith('la-martre'); h = z * (1.7 if red else 1.25)
+        z *= s.u; red = s.t['slug'].startswith('la-martre'); h = z * (1.7 if red else .88)
         wall = '#B23A2A' if red else s.wall
         s.poly([(x - z * .24, y + 6), (x - z * .15, y - h), (x + z * .15, y - h), (x + z * .24, y + 6)], wall)
         if red: s.poly([(x - z * .05, y + 6), (x - z * .035, y - h), (x + z * .035, y - h), (x + z * .05, y + 6)], '#FFF8EA')

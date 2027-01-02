@@ -1,10 +1,10 @@
 # 2027 milestone towns: slug | shown name | founding year | scene | fact (English) | fact (French, Quebec towns)
 # The fact is what the town's own page records for that year. Keep it honest: a township proclaimed is not a town founded.
 T = '''
-cassiar-bc|Cassiar|1952|mine-peaks|The mine and townsite opened in 1952|
+cassiar-bc|Cassiar|1952|village-peaks|The mine and townsite opened in 1952|
 edgewood-bc|Edgewood|1902|lake-peaks|The Edgewood post office opened in 1902|
 klemtu-bc|Klemtu|1927|coast-peaks|The post office and cannery opened in 1927|
-morrissey-bc|Morrissey|1902|mine-peaks|The Morrissey post office opened in 1902|
+morrissey-bc|Morrissey|1902|village-peaks|The Morrissey post office opened in 1902|
 tatla-lake-bc|Tatla Lake|1902|ranch-peaks|Robert Graham settled here in 1902|
 central-york-nb|Central York|1802|village-river|Families moved to Keswick Ridge about 1802|
 bishops-cove-nl|Bishop's Cove|1827|coast-village|St. John's Church stood here by 1827|
