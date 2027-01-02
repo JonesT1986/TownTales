@@ -1,5 +1,6 @@
 // One handler for the add-on pages (keeps the site under Vercel's 12-function limit on the Hobby plan).
 //   ?kind=boot         → town list + counts for the app's first paint (_boot.js)
+//   ?kind=fresh        → what visitors shared lately, for the "New" markers (_fresh.js)
 //   ?kind=book         → /<town>/book               (_book.js)
 //   ?kind=family       → /<town>/family/<surname>   (_family-report.js)
 //   ?kind=partners     → /partners/funeral-homes    (_partners.js)
@@ -14,6 +15,7 @@
 //   ?kind=help|review  → /help, /review/<token>     (_help.js)
 const PAGES = {
   boot: () => require('./_boot'),
+  fresh: () => require('./_fresh'),
   book: () => require('./_book'),
   family: () => require('./_family-report'),
   partners: () => require('./_partners'),

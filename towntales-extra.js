@@ -492,7 +492,7 @@ var TT_SHOWN = Date.now();
       (c.description ? "<p>" + esc(c.description) + "</p>" : "") + clipLabel(c) +
       (c.transcription ? '<div class="cl-trans" tabindex="0" aria-label="Transcription">' + esc(c.transcription) + "</div>" : "") + clipSrc(c);
   }
-  var CLIPS = {};
+  var CLIPS = {}, CLIP_TOWN = "";
   function openClip(id) {
     var c = CLIPS[id]; if (!c) return;
     var d = $("#tt-cl-dlg");
@@ -502,7 +502,8 @@ var TT_SHOWN = Date.now();
       d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
       document.body.appendChild(d);
     }
-    $(".cl-dlg-body", d).innerHTML = clipFull(c);
+    $(".cl-dlg-body", d).innerHTML = clipFull(c) + (CLIP_TOWN && window.ttAddButton ? '<div class="tt-know tt-addto"><h2>Know more about this?</h2><p>Write what you remember, add a photo, or share a website link. We look at it first, then it goes on the site.</p>' + window.ttAddButton(CLIP_TOWN, clipHead(c), c.date_label) + "</div>" : "");
+    if (window.ttSeenClip) window.ttSeenClip(id);
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   }
   window.ttClip = { full: clipFull, label: clipLabel, open: openClip, cache: CLIPS };
@@ -511,6 +512,7 @@ var TT_SHOWN = Date.now();
     var anchor = $("#history", view); if (!anchor) return;
     var sec = document.createElement("section");
     sec.className = "wrap stack"; sec.id = "tt-cl";
+    CLIP_TOWN = t.slug;
     var tn = townName();
     sec.innerHTML = '<p class="eyebrow">Newspaper clippings</p><h2>Clippings from ' + esc(tn) + '</h2><div id="tt-cl-list" class="cl-grid"><p class="muted">Loading…</p></div>' + clipForm(t.slug, tn);
     if (window.ttOpenClip) anchor.parentNode.insertBefore(sec, anchor); else anchor.parentNode.insertBefore(sec, anchor.nextSibling);

@@ -3,8 +3,8 @@
    1. Place markers: provincial/territorial capitals get a legislature-building marker, other cities a small
       city marker, towns keep the normal look. Driven by towns.place_kind (capital | city | town).
    2. Timeline: a year shows at most 5 entries; "More" opens the rest of that year, "Show less" closes it.
-   3. "New" tag for a set number of days after something goes live (admin setting new_tag_days, counted
-      from new_tag_since), and "Shared by a community member" where a public contribution isn't credited.
+   3. "New" tag on things people shared, for a set number of days (admin setting new_tag_days, counted
+      from new_tag_since) or until this visitor has looked, and "Shared by a community member" where a public contribution isn't credited.
    4. Timeline entries that come from a newspaper clipping: "Read the full clipping" lands on the clipping
       itself (image + full transcription), shown on the entry's archive page. */
 (function () {
@@ -90,7 +90,51 @@
     var since = Date.parse(NEW_SINCE + "T00:00:00-06:00");
     return t >= (isNaN(since) ? 0 : since) && Date.now() - t < NEW_DAYS * 864e5;
   }
-  var NEW_PILL = '<span class="pill tt-new">New</span>';
+  // Jan 1 2027: "New" is only for things people shared, never for what research adds, and it goes away once this visitor has looked.
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.3 3.6 1.5-7.1L1.8 9.2l7.2-.8z"/></svg>';
+  var NEW_PILL = '<span class="pill tt-new">' + STAR + "New</span>";
+  var SEEN = null, FRESH = [];
+  function seenMap() { if (SEEN) return SEEN; try { SEEN = JSON.parse(localStorage.getItem("tt-seen") || "{}") || {}; } catch (e) { SEEN = {}; } return SEEN; }
+  function markSeen(ids) {
+    var m = seenMap(), hit = false, old = Date.now() - 120 * 864e5;
+    ids.forEach(function (id) { if (id && !m[id]) { m[id] = Date.now(); hit = true; } });
+    if (!hit) return;
+    Object.keys(m).forEach(function (k) { if (m[k] < old) delete m[k]; });
+    try { localStorage.setItem("tt-seen", JSON.stringify(m)); } catch (e) {} // private mode: remembered until the page closes
+    soon();
+  }
+  window.ttSeenClip = function (id) { var c = window.ttClip && window.ttClip.cache && window.ttClip.cache[id]; markSeen([id, c && c.item_id]); };
+  function itemNew(i) { return i.origin === "community" && isNew(i.created_at) && !seenMap()[i.id]; }
+  function clipNew(id, created) { return isNew(created) && !seenMap()[id]; }
+  function freshFor(slug) { return FRESH.filter(function (x) { return x.town === slug && isNew(x.at) && !seenMap()[x.id]; }); }
+  function whatsNew(view) {
+    // Town cards on the home and Towns pages.
+    $$('a.towncard[href^="#t-"]', view).forEach(function (a) {
+      var n = freshFor(a.getAttribute("href").slice(3).split("/")[0]).length, p = a.querySelector(".tt-new");
+      if (n && !p) { var b = a.querySelector("b"); if (b) b.insertAdjacentHTML("afterend", '<span class="tt-tags">' + NEW_PILL + "</span>"); }
+      else if (!n && p) p.parentNode.remove();
+    });
+    // A town's own page: say what is new and link to it.
+    var nav = view.querySelector("nav.ttabs"), slug = townSlug(view), bar = view.querySelector(".tt-newbar"); if (!nav) return;
+    if (!slug) { var tab = nav.querySelector('a[href^="#t-"]'); slug = tab ? tab.getAttribute("href").slice(3).split("/")[0] : ""; }
+    var list = freshFor(slug), sig = list.map(function (x) { return x.id; }).join();
+    if (bar && bar.getAttribute("data-sig") !== sig) { bar.remove(); bar = null; }
+    var arch = nav.querySelector('a[href$="/archive"]'), dot = arch && arch.querySelector(".tt-new");
+    if (arch && list.length && !dot) arch.insertAdjacentHTML("beforeend", " " + NEW_PILL);
+    if (dot && !list.length) dot.remove();
+    if (bar || !list.length) return;
+    bar = document.createElement("div"); bar.className = "tt-newbar"; bar.setAttribute("data-sig", sig);
+    bar.innerHTML = NEW_PILL + "<b>" + (list.length === 1 ? "Someone just shared this:" : list.length + " new things people shared:") + "</b><ul>" + list.slice(0, 5).map(function (x) {
+      return '<li><a href="' + (x.clip ? "/" + esc(slug) + "/archive?clip=" + esc(x.id) : "#i-" + esc(x.id)) + '">' + esc(x.title) + "</a></li>"; }).join("") + "</ul>" + (list.length > 5 ? '<a href="#t-' + esc(slug) + '/archive">See the rest in the archive</a>' : "");
+    nav.parentNode.insertBefore(bar, nav);
+  }
+  // Opening a timeline card counts as looking at what it was written from.
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d || !d.open || !d.closest) return;
+    var t = d.closest("article.tick"); if (!t) return;
+    var ids = String(t.getAttribute("data-items") || "").split(",").filter(function (id) { var i = itemById(id); return i && i.origin === "community"; });
+    if (ids.length) { var p = t.querySelector("summary .tt-new"); if (p) p.remove(); markSeen(ids); }
+  }, true);
   var COMM_PILL = '<span class="pill tt-comm">Shared by a community member</span>';
   function itemById(id) { var st = appState(); return st && st.items ? st.items.find(function (i) { return i.id === id; }) : null; }
 
@@ -110,7 +154,7 @@
       if (!t.getAttribute("data-tag")) {
         t.setAttribute("data-tag", "1");
         var btns = t.querySelector("summary .btns"), pills = "";
-        if (src.some(function (i) { return isNew(i.created_at); })) pills += NEW_PILL;
+        if (src.some(itemNew)) pills += NEW_PILL;
         if (src.some(function (i) { return i.origin === "community"; })) pills += COMM_PILL;
         if (pills && btns) btns.insertAdjacentHTML("afterbegin", pills);
       }
@@ -174,6 +218,12 @@
   var ADD = null;
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest(".tt-addto a"); if (!a) return;
+    if (a.hasAttribute("data-title")) { // an archive item or a newspaper clipping (Jan 1 2027)
+      ADD = { title: a.getAttribute("data-title"), when: a.getAttribute("data-when") || "", at: Date.now() };
+      try { prefill = { town: a.getAttribute("data-town"), kind: "story" }; } catch (err) {}
+      var dlg = a.closest("dialog"); if (dlg && dlg.close) dlg.close();
+      return;
+    }
     var tick = a.closest("article.tick"), h = tick.querySelector("h3"), when = tick.querySelector(".stub span");
     var label = when ? when.textContent.trim() : "";
     if (!/\b(1[6-9]\d\d|20\d\d)\b/.test(label)) label = tick.getAttribute("data-year") || label;
@@ -194,7 +244,7 @@
     if (!title.value) title.value = "More about: " + a.title;
     if (when && !when.value) when.value = a.when;
     var n = document.createElement("div"); n.className = "notice info tt-adding";
-    n.innerHTML = "<b>You're adding to: " + esc(a.when + ", " + a.title) + "</b><p>Type what you know in the story box. Photos are welcome too. The town and date are already filled in.</p>";
+    n.innerHTML = "<b>You're adding to: " + esc((a.when ? a.when + ", " : "") + a.title) + "</b><p>Write what you know, add photos, or paste a website link. You can do all three. The town is already filled in.</p>";
     step.parentNode.insertBefore(n, step);
     var story = f.querySelector('input[name="kind1"][value="story"]');
     if (story) { story.checked = true; story.dispatchEvent(new Event("change", { bubbles: true })); }
@@ -206,12 +256,12 @@
     $$("#a-list a.acard[href^='#i-']", view).forEach(function (a) {
       if (a.getAttribute("data-tag")) return; a.setAttribute("data-tag", "1");
       var i = itemById(a.getAttribute("href").slice(3)); if (!i) return;
-      var pills = (isNew(i.created_at) ? NEW_PILL : "") + (i.origin === "community" && !i.contributor ? COMM_PILL : "");
+      var pills = (itemNew(i) ? NEW_PILL : "") + (i.origin === "community" && !i.contributor ? COMM_PILL : "");
       var k = a.querySelector(".txt .k"); if (pills && k) k.insertAdjacentHTML("afterend", '<span class="tt-tags">' + pills + "</span>");
     });
     $$("#tt-cl-list .cl-card", view).forEach(function (c) {
       if (c.getAttribute("data-tag")) return; c.setAttribute("data-tag", "1");
-      if (isNew(c.getAttribute("data-created"))) { var m = c.querySelector(".cl-meta"); if (m) m.insertAdjacentHTML("beforebegin", '<span class="tt-tags">' + NEW_PILL + "</span>"); }
+      if (clipNew(c.getAttribute("data-clip"), c.getAttribute("data-created"))) { var m = c.querySelector(".cl-meta"); if (m) m.insertAdjacentHTML("beforebegin", '<span class="tt-tags">' + NEW_PILL + "</span>"); }
     });
   }
   /* ---------- "Contact the person who shared this" (Dec 8 2026) ---------- */
@@ -257,14 +307,43 @@
         '<b>Not approved for printing.</b> You can see it here, but we can\'t print it in the town\'s history book unless we know we\'re allowed to. Is it yours? <a href="/contact">Let us know</a>.') + "</dd>");
     }).catch(function () {});
   }
+  // Jan 1 2027: "Know more about this?" on every archive item, and the approved additions listed on the item they add to.
+  // An addition is tied to its item by its name: "More about: <item's name>" (several photos end in "(2 of 3)").
+  var MORE = "More about: ";
+  function rootTitle(t) { t = String(t || "").trim(); while (t.indexOf(MORE) === 0) t = t.slice(MORE.length).replace(/ \(\d+ of \d+\)$/, "").trim(); return t; }
+  function addButton(town, title, when) {
+    return '<a class="btn" href="#upload" data-town="' + esc(town) + '" data-title="' + esc(rootTitle(title)) + '" data-when="' + esc(/\d{4}/.test(when || "") ? when : "") + '">Add it here</a>';
+  }
+  window.ttAddButton = addButton;
+  function knowMore(sec, i) {
+    if (sec.querySelector(".tt-know")) return;
+    var st = appState(), all = (st && st.items) || [], root = rootTitle(i.title), isAdd = String(i.title).trim().indexOf(MORE) === 0;
+    var link = function (x) { return '<a href="#i-' + esc(x.id) + '">' + esc(isAdd && x === parent ? x.title : x.kind === "photo" ? "Photo" : x.kind === "link" ? "Website link" : x.kind === "document" ? "Document" : "Story") + "</a>"; };
+    var parent = isAdd ? all.filter(function (x) { return x.town === i.town && x.id !== i.id && x.status === "published" && String(x.title).trim() === root; })[0] : null;
+    var adds = all.filter(function (x) { return x.town === i.town && x.id !== i.id && x.status === "published" && String(x.title).trim().indexOf(MORE) === 0 && rootTitle(x.title) === root; });
+    var box = document.createElement("div"); box.className = "tt-know tt-addto";
+    box.innerHTML = "<h2>Know more about this?</h2><p>Write what you remember, add a photo, or share a website link. We look at it first, then it goes on the site.</p>" + addButton(i.town, i.title, i.date_label || (i.year ? String(i.year) : ""));
+    if (parent) sec.querySelector("h1").insertAdjacentHTML("afterend", '<p class="tt-adds-to">This adds to ' + link(parent) + "</p>");
+    var dl = sec.querySelector("dl.kv"); if (dl) dl.parentNode.insertBefore(box, dl.nextSibling); else sec.appendChild(box);
+    if (adds.length) {
+      var list = document.createElement("div"); list.className = "tt-added stack";
+      list.innerHTML = "<h2>What people have added</h2><ul>" + adds.map(function (x) {
+        var b = String(x.body || "").trim(); if (b.length > 240) b = b.slice(0, 240).replace(/\s+\S*$/, "") + "…";
+        return "<li>" + (x.image_url ? '<a href="#i-' + esc(x.id) + '"><img src="' + esc(x.image_url) + '" alt="" loading="lazy"></a>' : "") + "<div><b>" + link(x) + "</b>" + (b ? "<p>" + esc(b) + "</p>" : "") + '<span class="small muted">Shared by ' + esc(x.contributor || "a community member") + "</span></div></li>";
+      }).join("") + "</ul>";
+      box.parentNode.insertBefore(list, box);
+    }
+  }
   function itemPage(view) {
     var sec = view.querySelector("section.item"); if (!sec || sec.getAttribute("data-tag")) return;
     var m = /^#i-([0-9a-f-]{36})/.exec(location.hash); if (!m) return;
     sec.setAttribute("data-tag", "1");
     var i = itemById(m[1]); if (!i) return;
     var eb = sec.querySelector(".eyebrow");
-    var pills = (isNew(i.created_at) ? NEW_PILL : "") + (i.origin === "community" && !i.contributor ? COMM_PILL : "");
+    var pills = (itemNew(i) ? NEW_PILL : "") + (i.origin === "community" && !i.contributor ? COMM_PILL : "");
     if (pills && eb) eb.insertAdjacentHTML("afterend", '<p class="tt-tags">' + pills + "</p>");
+    if (i.origin === "community") markSeen([i.id]);
+    try { knowMore(sec, i); } catch (e) {}
     printLine(sec, i);
     contactBox(sec, i);
     var ph = sec.querySelector(".photo");
@@ -304,6 +383,7 @@
     try { archive(view); } catch (e) {}
     try { itemPage(view); } catch (e) {}
     try { addToFill(view); } catch (e) {}
+    try { whatsNew(view); } catch (e) {}
   }
   var queued = false;
   function soon() { if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function () { queued = false; try { decorate(); } catch (e) {} }); }
@@ -318,7 +398,8 @@
     ".towncard.tt-kind-city::before{content:'CITY';background:#2B5C80}" +
     ".sign .board .tt-mk{display:block;margin:0 auto 4px;width:max-content}.sign .board .tt-mk-svg{width:30px;height:30px}.sign .board .tt-mk-city .tt-mk-svg{width:20px;height:20px}" +
     ".tt-mk-line{margin:-4px 0 0;font:700 .9rem/1.2 var(--hand,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2,#46525A)}" +
-    ".pill.tt-new{background:#F6E7B8;color:#6E4C08;border-color:#D9B65A}" +
+    ".pill.tt-new{display:inline-flex;align-items:center;gap:4px;background:#B4512C;color:#fff;border-color:#B4512C;text-transform:none}.tt-new svg{width:.95em;height:.95em;fill:#F4C95D}" +
+    ".tt-newbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:12px 16px;border:2px solid #B4512C;background:#FFFCF3}.tt-newbar ul{margin:0;padding:0 0 0 20px;flex:1 1 100%}.tt-newbar li{padding:3px 0}" +
     ".pill.tt-comm{background:#E4EEE0;color:#2F4F2A;border-color:#9DB894}" +
     ".tt-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}" +
     ".tt-yr-more{align-self:flex-start;margin:2px 0 6px}" +
@@ -326,6 +407,8 @@
     ".tick .readfull a:hover{background:var(--denim,#2B5C80);color:#fff}" +
     ".tick .readfull{margin:4px 0 2px}" +
     ".tt-contact{margin:26px 0 8px;padding:16px;border:2px solid #2E251D;background:#FBF4E4}.tt-contact h2{margin:0 0 6px}.tt-contact-form{margin-top:14px}.tt-contact-ok{font-weight:bold;margin:10px 0 0}" +
+    ".tt-know{margin:22px 0;padding:16px;border:2px solid var(--ink,#1E2930);background:#F6E7B8}.tt-know h2,.tt-know p{margin:0;flex:1 1 100%}.tt-know a.btn{color:#fff;text-decoration:none}" +
+    ".tt-added ul{list-style:none;margin:0;padding:0}.tt-added li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid #D3C8B0}.tt-added img{width:110px;height:auto;display:block}.tt-added p{margin:4px 0}" +
     ".tt-addto{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 2px}" +
     ".tick .inner .tt-addto a{color:#fff;text-decoration:none}";
 
@@ -341,6 +424,7 @@
       getJSON("/rest/v1/towns?hidden=eq.false&place_kind=neq.town&select=slug,place_kind").then(function (rows) {
         (rows || []).forEach(function (t) { KIND[t.slug] = t.place_kind; });
       }),
+      fetch("/api/extra?kind=fresh").then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) { if (Array.isArray(rows)) FRESH = rows; }).catch(function () {}),
     ]);
     soon();
     var v = document.getElementById("view");
