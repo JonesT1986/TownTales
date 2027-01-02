@@ -867,7 +867,8 @@ F.upload=async f=>{if(isBot(f))return;const e="u-err";if(f._busy)return;const pe
 const townSlug=val(f,"town");if(!townSlug||!town(townSlug))return fail(e,"Please pick your town at the top: type its name, then tap it in the list.");
 const ens=[...f.querySelectorAll("[data-entry]")];const photos=f._photos||{};const items=[];const code=f._code||(f._code=newCode());const rmBox=f.querySelector('input[name="rmwide"]');const rmOn=!!(rmBox&&rmBox.checked);const rmSlug=rmOn?rmBox.getAttribute("data-rm"):"";
 for(const en of ens){if(en.dataset.sent==="1")continue;const n=en.dataset.entry;const lab=ens.length>1?"Item "+(ens.indexOf(en)+1)+": ":"";const g=k=>val(f,k+n);
- const kind=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const ps=(photos[n]||[]).filter(x=>x.blob);const p=ps[0]||null;
+ let kind=(en.querySelector('input[name="kind'+n+'"]:checked')||{}).value;const ps=(photos[n]||[]).filter(x=>x.blob);const p=ps[0]||null;
+ if(kind==="story"&&g("body").length<30)kind=p?"photo":g("url")?"link":kind; // only a photo or a link, with few or no words
  if(kind==="photo"&&!p)return fail(e,lab+"Choose a photo first.");
  if(!g("title"))return fail(e,lab+"Please give it a short name.");
  if(kind==="story"&&g("body").length<30)return fail(e,lab+"Tell us a little more of the story.");
