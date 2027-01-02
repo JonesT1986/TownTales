@@ -1,58 +1,84 @@
-// anniversary & reunion packs for town committees — /anniversary  (?town=wapella-sk for the sample banner)
-const { SITE, PROV, esc, q, page, send } = require('./_shell');
+// Free anniversary packs. Each town with a big birthday this year gets its own Facebook picture and cover.
+//   /anniversary           what it is, and the list of towns
+//   /anniversary/<town>    that town's pictures to download, with words to post (?lang=fr for French)
+//   /anniversary/example   the same page for Rockglen, as a sample
+// Pictures are drawn by scripts/anniversary/draw.py and saved in /anniversary/2027/.
+const { SITE, PROV, esc, page, send, notFound } = require('./_shell');
+const TOWNS = require('./_anniversary-towns');
 
 const EMAIL = 'towntalesinfo@gmail.com';
+const YEAR = 2027, SAMPLE = 'rockglen-sk';
+const pic = (slug, kind, fr) => `/anniversary/${YEAR}/${slug}-${kind}${fr ? '-fr' : ''}.jpg`;
+const ageOf = (t) => YEAR - Number(t.est);
+const mail = (subject) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
+
+const CSS = `<style>
+.fp-pics{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
+.fp-pics figure{margin:0;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.fp-pics img{display:block;width:100%;height:auto;border-radius:4px}
+@media(min-width:820px){.fp-pics{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start}}
+.fp-words{white-space:pre-wrap;background:var(--card,#fff);border:1px solid var(--rule,#D3C8B0);border-radius:4px;padding:16px 18px;margin:0;max-width:62ch}
+.fp-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));list-style:none;padding:0;margin:0}
+.fp-grid a{display:block;text-decoration:none}
+.fp-grid img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:4px;margin-bottom:6px}
+</style>`;
+
+const WORDS = {
+  en: {
+    eyebrow: 'Free anniversary pack', h1: (t) => `${t.name} turns ${ageOf(t)}`,
+    lede: 'These pictures were drawn for your town and nobody else. They are free. Use them on your Facebook page, your website or a poster.',
+    post: 'For a Facebook post', cover: 'For the top of your Facebook page', dl: 'Download picture', dlc: 'Download cover',
+    say: 'Words you can post with it', copy: 'Copy the words', done: 'Copied', see: (t) => `See ${t.name}'s page`, other: 'Version française', wrong: 'Is the date wrong, or does your town count from another year?', fix: 'Tell us and we will redraw it, free.',
+    words: (t, slug) => `${t.name} turns ${ageOf(t)} this year! ${t.en}.\n\nWhat do you remember about growing up here? Share an old photo or a story at towntales.ca/${slug}`,
+  },
+  fr: {
+    eyebrow: 'Trousse anniversaire gratuite', h1: (t) => `${t.name} fête ses ${ageOf(t)} ans`,
+    lede: 'Ces images ont été dessinées pour votre municipalité et pour aucune autre. Elles sont gratuites. Utilisez-les sur votre page Facebook, votre site Web ou une affiche.',
+    post: 'Pour une publication Facebook', cover: 'Pour le haut de votre page Facebook', dl: "Télécharger l'image", dlc: 'Télécharger la couverture',
+    say: "Un texte à publier avec l'image", copy: 'Copier le texte', done: 'Copié', see: (t) => `Voir la page de ${t.name}`, other: 'English version', wrong: "La date est inexacte, ou vous comptez à partir d'une autre année?", fix: "Écrivez-nous et nous referons l'image gratuitement.",
+    words: (t, slug) => `${t.name} fête ses ${ageOf(t)} ans cette année! ${t.fr}.\n\nQuels sont vos souvenirs d'ici? Partagez une vieille photo ou une histoire : towntales.ca/${slug}`,
+  },
+};
+
+function townPage(slug, fr) {
+  const t = TOWNS[slug], w = WORDS[fr ? 'fr' : 'en'], here = `/anniversary/${slug}`;
+  const fig = (kind, title, label, width, height) => `<figure><h2>${title}</h2><img src="${pic(slug, kind, fr)}" width="${width}" height="${height}" alt="${esc(`${w.h1(t)}. ${fr ? t.fr : t.en}.`)}"><a class="btn" href="${pic(slug, kind, fr)}" download="${slug}-${kind}.jpg">${label}</a></figure>`;
+  const main = `${CSS}<section class="wrap stack" style="padding-top:22px"${fr ? ' lang="fr"' : ''}>
+<p class="crumbs"><a href="/">TownTales</a> › <a href="/anniversary">${fr ? 'Anniversaires' : 'Anniversaries'}</a> › ${esc(t.name)}</p>
+<p class="eyebrow">${w.eyebrow}</p><h1>${esc(w.h1(t))}</h1><p class="lede">${esc(w.lede)}</p>
+${t.fr ? `<p><a href="${here}${fr ? '' : '?lang=fr'}">${w.other}</a></p>` : ''}
+<div class="fp-pics">${fig('post', w.post, w.dl, 1200, 1200)}${fig('cover', w.cover, w.dlc, 1640, 924)}</div>
+<h2>${w.say}</h2><p class="fp-words" id="fp-words">${esc(w.words(t, slug))}</p>
+<div class="btns"><button class="btn" type="button" id="fp-copy" data-done="${w.done}">${w.copy}</button><a class="btn alt" href="/${slug}">${esc(w.see(t))}</a></div>
+<p>${esc(w.wrong)} <a href="${esc(mail(`${t.name} ${YEAR}`))}">${esc(w.fix)}</a></p>
+</section>
+<script>document.getElementById('fp-copy').addEventListener('click',function(){var b=this,e=document.getElementById('fp-words'),ok=function(){b.textContent=b.dataset.done},sel=function(){var r=document.createRange();r.selectNodeContents(e);var s=getSelection();s.removeAllRanges();s.addRange(r);try{if(document.execCommand('copy'))ok()}catch(x){}};navigator.clipboard?navigator.clipboard.writeText(e.textContent).then(ok,sel):sel()})</script>`;
+  const html = page({ title: `${w.h1(t)} | TownTales`, desc: w.lede, canonical: SITE + here, main, noindex: true });
+  // When the page is shared, show the town's own picture.
+  return html && html.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${SITE}${pic(slug, 'post', fr)}">`).replace('og:image:height" content="630"', 'og:image:height" content="1200"');
+}
+
+function listPage() {
+  const all = Object.entries(TOWNS).sort((a, b) => a[1].name.localeCompare(b[1].name, 'en-CA'));
+  const s = TOWNS[SAMPLE], prov = (slug) => PROV[slug.split('-').pop().toUpperCase()] || '';
+  const main = `${CSS}<section class="wrap stack" style="padding-top:22px">
+<p class="crumbs"><a href="/">TownTales</a> › Anniversaries</p>
+<p class="eyebrow">Free for towns</p><h1>A free picture for your town's big birthday</h1>
+<p class="lede">Is your town turning 50, 75, 100 or more this year? We draw it a picture of its own for Facebook, and a matching cover for the top of the page. There is nothing to pay and nothing to sign up for.</p>
+<div class="fp-pics"><figure><img src="${pic(SAMPLE, 'post')}" width="1200" height="1200" alt="Facebook picture for ${s.name}, which turns ${ageOf(s)} in ${YEAR}"></figure><figure><img src="${pic(SAMPLE, 'cover')}" width="1640" height="924" alt="Matching Facebook cover for ${s.name}"><a class="btn" href="/anniversary/${SAMPLE}">See ${s.name}'s pack</a></figure></div>
+</section>
+<section class="wrap stack"><h2>${all.length} towns with a pack in ${YEAR}</h2>
+<ul class="fp-grid">${all.map(([slug, t]) => `<li><a href="/anniversary/${slug}"><img src="${pic(slug, 'post')}" width="300" height="300" loading="lazy" alt=""><b>${esc(t.name)}</b><br><span class="muted small">${ageOf(t)} years, ${esc(prov(slug))}</span></a></li>`).join('')}</ul></section>
+<section class="wrap stack"><h2>Not on the list?</h2><p>Tell us your town and the year it began. We will draw one for you, free.</p>
+<div class="btns"><a class="btn" href="${esc(mail('A free anniversary picture for our town'))}">Email ${EMAIL}</a></div></section>`;
+  return page({ title: 'Free anniversary pictures for towns | TownTales', desc: 'A free Facebook picture and cover, drawn for each town with a big birthday this year.', canonical: SITE + '/anniversary', main, noindex: true });
+}
 
 module.exports = async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  if (url.searchParams.get('example')) return require('./_anniversary-example')(req, res);
-  const slug = String(url.searchParams.get('town') || 'wapella-sk').toLowerCase();
-  let town = null, timeline = [];
-  try {
-    town = (await q(`towns?slug=eq.${encodeURIComponent(slug)}&hidden=eq.false&select=slug,name,prov,est`))[0] || null;
-    if (town) timeline = await q(`timeline?town=eq.${encodeURIComponent(slug)}&select=year,label,title&order=year,sort`, { all: true });
-  } catch (e) { /* sample is optional */ }
-  const mail = `mailto:${EMAIL}?subject=${encodeURIComponent('Anniversary pack' + (town ? ': ' + town.name : ''))}`;
-  // Pick up to 8 events spread across the years for the banner sample.
-  const pick = timeline.length > 8 ? Array.from({ length: 8 }, (_, i) => timeline[Math.round(i * (timeline.length - 1) / 7)]) : timeline;
-  const banner = town && pick.length ? `<div class="an-banner" role="img" aria-label="Sample timeline banner for ${esc(town.name)}">
-<div class="an-head"><span class="bk-kicker">${esc(town.name)}, ${esc(PROV[town.prov] || town.prov)}</span><b>Our story, year by year</b></div>
-<ol class="an-line">${pick.map((t) => `<li><span class="an-yr">${esc(t.label)}</span><span class="an-tx">${esc(t.title)}</span></li>`).join('')}</ol>
-<p class="an-foot">Every event sourced · towntales.ca/${esc(town.slug)}</p></div>
-<p class="small muted">Sample built automatically from ${esc(town.name)}'s timeline on TownTales. A real banner is printed large (e.g. 8 ft) and checked with your committee first.</p>` : '';
-
-  const main = `<section class="wrap stack" style="padding-top:22px">
-<p class="crumbs"><a href="/">TownTales</a> › Anniversaries and reunions</p>
-<p class="eyebrow">For anniversary and reunion committees</p>
-<h1>Your town's story, ready for the big weekend</h1>
-<p class="lede">Planning a town anniversary, homecoming or school reunion? We turn your town's TownTales history into displays and keepsakes people will gather around, all sourced and checked with your committee.</p>
-<div class="btns"><a class="btn" href="/anniversary/example">See a sample pack</a><a class="btn alt" href="${esc(mail)}">Ask about a pack for your town</a></div>
-</section>
-
-${banner ? `<section class="wrap stack"><h2>Sample: a timeline banner</h2>${banner}</section>` : ''}
-
-<section class="wrap stack"><h2>What can go in a pack</h2>
-<div class="pv-grid">
-<div class="rm-cem"><h3>Timeline banners</h3><p>Large printed banners of the town's history, decade by decade, for the hall or the rink.</p></div>
-<div class="rm-cem"><h3>Families board</h3><p>The names of families from the town's records, for a wall where visitors find their own.</p></div>
-<div class="rm-cem"><h3>Slideshow</h3><p>A looping show of the town's history and photos for a screen at the event.</p></div>
-<div class="rm-cem"><h3>Keepsake booklets</h3><p>A short printed history to hand out or sell to raise funds for the event.</p></div>
-<div class="rm-cem"><h3>Your town's book</h3><p>The full town history book, at a committee rate for resale at the event.</p></div>
-<div class="rm-cem"><h3>Memory collection</h3><p>A table where visitors share stories and photos, added to the town's page afterwards with their names as sources.</p></div>
-</div></section>
-
-<section class="wrap stack"><h2>How it works</h2>
-<ol class="pn-steps">
-<li><b>Tell us your town and date.</b> Six months ahead is ideal.</li>
-<li><b>We gather the history</b> from your town's page, plus anything your committee or museum adds.</li>
-<li><b>You check every panel</b> before anything is printed.</li>
-<li><b>We deliver</b> the printed pack in time for the event.</li>
-</ol>
-<div class="btns"><a class="btn" href="${esc(mail)}">Email ${EMAIL}</a></div>
-</section>`;
-  send(res, 200, page({
-    title: 'Town anniversary and reunion packs | TownTales',
-    desc: 'Timeline banners, families boards, slideshows and keepsake booklets for town anniversaries and reunions, built from your town\'s history.',
-    canonical: SITE + '/anniversary', main, noindex: true,
-  }));
+  const p = new URL(req.url, 'http://localhost').searchParams;
+  const slug = p.get('example') ? SAMPLE : String(p.get('pack') || '').toLowerCase();
+  if (slug && !Object.prototype.hasOwnProperty.call(TOWNS, slug)) return notFound(res);
+  const html = slug ? townPage(slug, p.get('lang') === 'fr' && !!TOWNS[slug].fr) : listPage();
+  if (!html) return notFound(res);
+  send(res, 200, html);
 };
