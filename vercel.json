@@ -910,6 +910,10 @@
       "destination": "/api/extra?kind=anniversary&example=1"
     },
     {
+      "source": "/anniversary/:pack([a-z0-9-]+)",
+      "destination": "/api/extra?kind=anniversary&pack=:pack"
+    },
+    {
       "source": "/anniversary",
       "destination": "/api/extra?kind=anniversary"
     },
