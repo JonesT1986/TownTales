@@ -123,10 +123,11 @@
     if (arch && list.length && !dot) arch.insertAdjacentHTML("beforeend", " " + NEW_PILL);
     if (dot && !list.length) dot.remove();
     if (bar || !list.length) return;
-    bar = document.createElement("div"); bar.className = "tt-newbar"; bar.setAttribute("data-sig", sig);
-    bar.innerHTML = NEW_PILL + "<b>" + (list.length === 1 ? "Someone just shared this:" : list.length + " new things people shared:") + "</b><ul>" + list.slice(0, 5).map(function (x) {
+    bar = document.createElement("div"); bar.className = "tt-newbar wrap"; bar.setAttribute("data-sig", sig);
+    bar.innerHTML = NEW_PILL + "<b>" + (list.length === 1 ? "Someone shared something new:" : list.length + " new things people shared:") + "</b><ul>" + list.slice(0, 5).map(function (x) {
       return '<li><a href="' + (x.clip ? "/" + esc(slug) + "/archive?clip=" + esc(x.id) : "#i-" + esc(x.id)) + '">' + esc(x.title) + "</a></li>"; }).join("") + "</ul>" + (list.length > 5 ? '<a href="#t-' + esc(slug) + '/archive">See the rest in the archive</a>' : "");
-    nav.parentNode.insertBefore(bar, nav);
+    var top = view.querySelector("section.feature"); // right at the top, so it is the first thing seen
+    if (top) top.parentNode.insertBefore(bar, top); else nav.parentNode.insertBefore(bar, nav);
   }
   // Opening a timeline card counts as looking at what it was written from.
   document.addEventListener("toggle", function (e) {
@@ -399,7 +400,7 @@
     ".sign .board .tt-mk{display:block;margin:0 auto 4px;width:max-content}.sign .board .tt-mk-svg{width:30px;height:30px}.sign .board .tt-mk-city .tt-mk-svg{width:20px;height:20px}" +
     ".tt-mk-line{margin:-4px 0 0;font:700 .9rem/1.2 var(--hand,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2,#46525A)}" +
     ".pill.tt-new{display:inline-flex;align-items:center;gap:4px;background:#B4512C;color:#fff;border-color:#B4512C;text-transform:none}.tt-new svg{width:.95em;height:.95em;fill:#F4C95D}" +
-    ".tt-newbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:12px 16px;border:2px solid #B4512C;background:#FFFCF3}.tt-newbar ul{margin:0;padding:0 0 0 20px;flex:1 1 100%}.tt-newbar li{padding:3px 0}" +
+    ".tt-newbar.wrap{width:min(100% - 32px,1120px);margin:18px auto 0;box-sizing:border-box}.tt-newbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:12px 16px;border:2px solid #B4512C;background:#FFFCF3}.tt-newbar ul{margin:0;padding:0 0 0 20px;flex:1 1 100%}.tt-newbar li{padding:3px 0}" +
     ".pill.tt-comm{background:#E4EEE0;color:#2F4F2A;border-color:#9DB894}" +
     ".tt-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}" +
     ".tt-yr-more{align-self:flex-start;margin:2px 0 6px}" +
